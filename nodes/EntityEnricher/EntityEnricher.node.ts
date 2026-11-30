@@ -604,6 +604,14 @@ export class EntityEnricher implements INodeType {
 				displayOptions: { show: { resource: ['schema'], operation: ['generateSchema'] } },
 			},
 			{
+				displayName: 'Keep the Structure of the Samples',
+				name: 'schemaGenKeepStructure',
+				type: 'boolean',
+				default: false,
+				description: 'Whether the schema mirrors the input items field for field. Off (default): the items are read for the business they describe — entities, the facts of each, their links — and the schema follows that model, whatever their layout.',
+				displayOptions: { show: { resource: ['schema'], operation: ['generateSchema'] } },
+			},
+			{
 				displayName: 'Commonality Threshold',
 				name: 'schemaGenCommonalityThreshold',
 				type: 'number',

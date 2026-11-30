@@ -16,16 +16,21 @@ interface GenerateSchemaSyncResponse {
 	input_tokens?: number;
 	output_tokens?: number;
 	processing_time_ms?: number;
+	structure?: 'business_model' | 'kept';
+	coverage?: { left_out: string[]; unplaced: string[] };
 }
 
 /**
  * Generate a JSON schema from the input items via the blocking sync endpoint.
  *
- * Runs ONCE for the whole input: every input item is one sample of the SAME
- * entity type (multi-sample generation — the schema covers the union of their
- * fields, a field missing/null in any item becomes nullable, and distinct
- * observed values seed the property examples). Items whose field sets diverge
- * below the commonality threshold fail with HTTP 400 before any LLM call.
+ * Runs ONCE for the whole input. By default the items are read as source
+ * material: the schema is the business model found in them (entities, facts,
+ * links), and the response's `coverage` lists what they hold and the schema
+ * does not. With "Keep the Structure of the Samples", every item is one sample
+ * of the SAME entity type (the schema covers the union of their fields, a field
+ * missing/null in any item becomes nullable, and distinct observed values seed
+ * the property examples), and items whose field sets diverge below the
+ * commonality threshold fail with HTTP 400 before any LLM call.
  */
 export async function execute(
 	context: IExecuteFunctions,
@@ -45,6 +50,9 @@ export async function execute(
 	const generateSemanticIds = context.getNodeParameter(
 		'schemaGenSemanticIds', 0, false,
 	) as boolean;
+	const keepStructure = context.getNodeParameter(
+		'schemaGenKeepStructure', 0, false,
+	) as boolean;
 	const commonalityThreshold = context.getNodeParameter(
 		'schemaGenCommonalityThreshold', 0, 0.5,
 	) as number;
@@ -55,6 +63,7 @@ export async function execute(
 		entity_samples: entitySamples,
 		model,
 		generate_semantic_ids: generateSemanticIds,
+		keep_structure: keepStructure,
 		sample_commonality_threshold: commonalityThreshold,
 		timeout_seconds: timeoutSeconds,
 	};
@@ -80,6 +89,8 @@ export async function execute(
 			input_tokens: response.input_tokens,
 			output_tokens: response.output_tokens,
 			processing_time_ms: response.processing_time_ms,
+			structure: response.structure,
+			coverage: response.coverage,
 		},
 		pairedItem: 0,
 	}];

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed — Generate Schema builds a business model by default (breaking)
+
+*Generate Schema* now reads the input items for the business they describe — entities, the facts of each, their links — and returns a schema that follows that model, whatever the layout of the items. The new **Keep the Structure of the Samples** option restores the previous behaviour, a schema that mirrors the items field for field: turn it on in existing workflows that rely on the generated schema having the shape of their items. The output gains `structure` (`business_model` or `kept`) and `coverage` (what the items hold and the schema does not).
+
 ### Added — SQL Server replicas
 
 A database sync can be registered on SQL Server (2022 or later) beside PostgreSQL; `dialect` on every *List Database Syncs* item says which, and the deltas come in that SQL. The README explains how to apply a SQL Server window (one batch per delta, in one transaction) with the Microsoft SQL node, and what to change in a workflow when the target database of a sync changes. *List Database Syncs* also returns `target_generation`, the number of such changes.

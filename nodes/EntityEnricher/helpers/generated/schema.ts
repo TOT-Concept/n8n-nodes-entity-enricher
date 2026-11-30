@@ -6979,7 +6979,7 @@ export type components = {
             analyzed_count: number;
             /**
              * Findings
-             * @description Medium/high findings only (properties admitting exactly one reading are omitted). Each carries the competing `interpretations` and, per its `kind`, either rename proposals ('ambiguous') or the readings rejected for a name this parent cannot answer at all ('unmappable').
+             * @description Medium/high findings only (properties admitting exactly one reading are omitted). Each carries the competing `interpretations` — on a schema, each with the description that pins it — and, per its `kind`, rename proposals ('ambiguous') or the readings rejected for a name this parent cannot answer at all ('unmappable').
              */
             findings?: components["schemas"]["AmbiguityFinding"][];
             /**
@@ -7013,9 +7013,9 @@ export type components = {
             applied_name?: string | null;
             /**
              * Interpretations
-             * @description 2-4 short, distinct readings the property admits, most likely first, in the requester's UI locale. For an `unmappable` finding these are the closest readings considered AND REJECTED (the note says why none fit), so it may legitimately carry fewer. Empty for clean low findings
+             * @description 2-4 distinct readings the property admits, most likely first, each with the description that pins it. For an `unmappable` finding these are the closest readings considered AND REJECTED (the note says why none fit), so it may legitimately carry fewer. Empty for clean low findings
              */
-            interpretations?: string[];
+            interpretations?: components["schemas"]["AmbiguityReading"][];
             /**
              * Kind
              * @description 'ambiguous' = several readings compete; 'unmappable' = no reading fits this parent at all, so the model will invent a value. Only meaningful on flagged findings
@@ -7041,13 +7041,8 @@ export type components = {
              */
             path: string;
             /**
-             * Suggested Description
-             * @description A rewritten description pinning ONE meaning (normally the first interpretation). The remedy once the schema is LIVE — emitted only on the user-triggered re-check, where descriptions are authoritative and a rename would break the data contract
-             */
-            suggested_description?: string | null;
-            /**
              * Suggested Names
-             * @description 1-3 name proposals that admit only the first interpretation (never duplicating parent context). The remedy BEFORE anything depends on the schema — at generation time nothing consumes it yet, so renaming is free and a description could not disambiguate a name it was derived from
+             * @description 1-3 name proposals that admit only the first interpretation (never duplicating parent context). Proposed freely before anything depends on the schema; on the user-triggered re-check only when the name itself misleads, since renaming a live property breaks the data contract
              */
             suggested_names?: string[];
         };
@@ -7072,9 +7067,9 @@ export type components = {
         AmbiguityInfo: {
             /**
              * Interpretations
-             * @description The competing readings the property admits, most likely first — or, for 'unmappable', the closest readings that were REJECTED. Omitted (never empty-list) for clean low-level markers, so an analyzed-clean property does not carry dead JSON forever.
+             * @description The competing readings the property admits, most likely first, each with the description that pins it — or, for 'unmappable', the closest readings that were REJECTED (no description). Omitted (never empty-list) for clean low-level markers, so an analyzed-clean property does not carry dead JSON forever.
              */
-            interpretations?: string[] | null;
+            interpretations?: components["schemas"]["AmbiguityReading"][] | null;
             /**
              * Kind
              * @description What the chip says: 'ambiguous' = several readings compete, pin one down; 'unmappable' = no reading fits this parent, the value will be invented. Omitted for clean low-level markers.
@@ -7091,11 +7086,26 @@ export type components = {
              * @description Human-readable reason + remedy, in the requester's UI locale. Omitted (never empty-string) for clean low-level markers.
              */
             note?: string | null;
+        };
+        /**
+         * AmbiguityReading
+         * @description One reading a flagged property admits, and the description that pins it.
+         *
+         *     The short `reading` is what the chip lists; `description` is what picking
+         *     it writes — the property's own description amended with the element that
+         *     settles this reading, so choosing one never discards the author's text.
+         */
+        AmbiguityReading: {
             /**
-             * Suggested Description
-             * @description A rewritten description pinning ONE meaning. Only the user-triggered re-check emits it: at generation time the description is derived from the name, so the remedy there is a rename instead.
+             * Description
+             * @description The property's description rewritten to pin this reading: its wording kept, the settling element (inclusion criterion, unit, period, range, aggregation, bound and order) added. Written on schema surfaces for competing readings only — None on a sample, and for an `unmappable` finding's rejected readings
              */
-            suggested_description?: string | null;
+            description?: string | null;
+            /**
+             * Reading
+             * @description Short label of the reading, in the UI locale
+             */
+            reading: string;
         };
         /**
          * AnalyzeSampleRequest
@@ -7330,6 +7340,11 @@ export type components = {
              */
             mode: "inline_text" | "binary";
             /**
+             * Page Count
+             * @description Pages of a PDF, counted at upload. NULL for every other format and for a PDF whose pages cannot be counted (encrypted, damaged). The plan's PDF page limits add it up over the files of one run.
+             */
+            page_count?: number | null;
+            /**
              * Requires Capability
              * @description If mode='binary' and this MIME requires a specific model capability (e.g. 'supports_pdf_input', 'supports_vision'), the UI filters the model picker accordingly. NULL = no auto-gating.
              */
@@ -7368,6 +7383,11 @@ export type components = {
              * @enum {string}
              */
             mode: "inline_text" | "binary";
+            /**
+             * Page Count
+             * @description Pages of a PDF. NULL for every other format and for a PDF whose pages cannot be counted (encrypted, damaged).
+             */
+            page_count?: number | null;
             /** Requires Capability */
             requires_capability?: string | null;
             /** Sha256 */
@@ -13646,6 +13666,8 @@ export type components = {
         GenerateSchemaResponse: {
             /** Cost Usd */
             cost_usd?: number | null;
+            /** @description Business-model runs only: what the sources hold and the schema does not. */
+            coverage?: components["schemas"]["SourceCoverage"] | null;
             /** Error Message */
             error_message?: string | null;
             /** Expertise Count */
@@ -13668,6 +13690,11 @@ export type components = {
              * @description ID of auto-saved schema
              */
             schema_id?: string | null;
+            /**
+             * Structure
+             * @description Where the schema's structure comes from: `business_model` — the entities, facts and links read in the sources; `kept` — the shape of the samples handed in.
+             */
+            structure?: ("business_model" | "kept") | null;
             /** Success */
             success: boolean;
             /** Suggestions */
@@ -16785,6 +16812,11 @@ export type components = {
              */
             language_discriminator?: boolean | null;
             /**
+             * Max Depth
+             * @description Relationship-only (a `$ref` to an entity, or an array of one), for a property whose target type leads back to the type holding it. How many times that target type may appear on one path of an enrichment output: the schema keeps the true recursion, and the model sent to the LLM stops carrying this property once the count is reached. Absent = 3.
+             */
+            max_depth?: number | null;
+            /**
              * Maximum
              * @description Inclusive upper bound of a numeric property (JSON Schema 'maximum'). See `minimum`.
              */
@@ -16846,6 +16878,11 @@ export type components = {
              * @description Display order of the keys in `properties`, set by the schema editor when the user arranges them by hand. JSONB storage re-orders object keys, so the order must ride in an ARRAY (which jsonb preserves) to survive a round-trip. Absent = alphabetical (the canonical order generation produces). Names not listed sort alphabetically after the listed ones; stale names are ignored.
              */
             property_order?: string[] | null;
+            /**
+             * Provenance
+             * @description Where the sources a schema was generated from state this fact: the document and the heading, label or field it was read from. Written by a business-model generation, shown in the editor, and never sent to an enrichment.
+             */
+            provenance?: string | null;
             /**
              * Renamed From
              * @description Transient rename marker (docs/ENTITY_LAYER.md → declared renames): the name this property had in the PUBLISHED contract, set by the editor and the property tools when a published schema's property is renamed — and only then; a draft that was never published carries none. Its old PATH is derived structurally (the parent chain's own markers + this name), so renaming an object never touches its members. Set once and kept: a second rename leaves the published name in place; renaming back to it removes the marker. Consumed by the publish, which renders the replica-side RENAME COLUMN / RENAME TABLE, rewrites the stored entity state, and strips the marker from both contents. A marker matching no published property is ignored with a preview warning.
@@ -17028,6 +17065,11 @@ export type components = {
              */
             language_discriminator?: boolean | null;
             /**
+             * Max Depth
+             * @description Relationship-only (a `$ref` to an entity, or an array of one), for a property whose target type leads back to the type holding it. How many times that target type may appear on one path of an enrichment output: the schema keeps the true recursion, and the model sent to the LLM stops carrying this property once the count is reached. Absent = 3.
+             */
+            max_depth?: number | null;
+            /**
              * Maximum
              * @description Inclusive upper bound of a numeric property (JSON Schema 'maximum'). See `minimum`.
              */
@@ -17089,6 +17131,11 @@ export type components = {
              * @description Display order of the keys in `properties`, set by the schema editor when the user arranges them by hand. JSONB storage re-orders object keys, so the order must ride in an ARRAY (which jsonb preserves) to survive a round-trip. Absent = alphabetical (the canonical order generation produces). Names not listed sort alphabetically after the listed ones; stale names are ignored.
              */
             property_order?: string[] | null;
+            /**
+             * Provenance
+             * @description Where the sources a schema was generated from state this fact: the document and the heading, label or field it was read from. Written by a business-model generation, shown in the editor, and never sent to an enrichment.
+             */
+            provenance?: string | null;
             /**
              * Renamed From
              * @description Transient rename marker (docs/ENTITY_LAYER.md → declared renames): the name this property had in the PUBLISHED contract, set by the editor and the property tools when a published schema's property is renamed — and only then; a draft that was never published carries none. Its old PATH is derived structurally (the parent chain's own markers + this name), so renaming an object never touches its members. Set once and kept: a second rename leaves the published name in place; renaming back to it removes the marker. Consumed by the publish, which renders the replica-side RENAME COLUMN / RENAME TABLE, rewrites the stored entity state, and strips the marker from both contents. A marker matching no published property is ignored with a preview warning.
@@ -19832,6 +19879,12 @@ export type components = {
              * @default false
              */
             generate_semantic_ids: boolean;
+            /**
+             * Keep Structure
+             * @description true (default): the schema mirrors the structure of the input samples — what every scenario created before the option measured. false: the samples are read as source material and the schema is the business model found in them (entities, facts, links).
+             * @default true
+             */
+            keep_structure: boolean;
         };
         /** SchemaIdentityDetail */
         SchemaIdentityDetail: {
@@ -20719,6 +20772,23 @@ export type components = {
              * @description The database's error, as the client's driver describes it
              */
             message: string;
+        };
+        /**
+         * SourceCoverage
+         * @description What a business-model generation read in its sources and did not put in
+         *     the schema — returned and stored so nothing is dropped silently.
+         */
+        SourceCoverage: {
+            /**
+             * Left Out
+             * @description Content of the sources that is no business fact (layout, boilerplate)
+             */
+            left_out?: string[];
+            /**
+             * Unplaced
+             * @description Business facts that no entity of the model could hold
+             */
+            unplaced?: string[];
         };
         /**
          * SourceRowRaw
@@ -22823,6 +22893,32 @@ export type components = {
             ts?: number;
         };
         /**
+         * SSEModelEntity
+         * @description One entity of the business model a schema generation proposes.
+         */
+        SSEModelEntity: {
+            /**
+             * Association
+             * @description Exists only as a link between other entities, carrying the facts of that link
+             */
+            association: boolean;
+            /**
+             * Definition
+             * @description One sentence saying what the entity is
+             */
+            definition: string;
+            /**
+             * Name
+             * @description PascalCase type name
+             */
+            name: string;
+            /**
+             * Root
+             * @description The entity one record is about
+             */
+            root: boolean;
+        };
+        /**
          * SSEModelsSkipped
          * @description Benchmark models dropped by the scenario's skip-incapable run policy.
          */
@@ -23508,6 +23604,72 @@ export type components = {
              * @description Job status: pending, running, paused, completed, failed, cancelled
              */
             status: string;
+            /**
+             * Ts
+             * @description When the event was emitted (Unix epoch milliseconds)
+             */
+            ts?: number;
+        };
+        /**
+         * SSESchemaModelPause
+         * @description A business-model schema generation shows the entities it read in the
+         *     sources and its open questions (status `paused`). The answer goes to
+         *     `POST /api/llm/continue/{job_id}`, keyed by question id, plus two reserved
+         *     ids: `remark` (free text asking for a change — the catalog is then proposed
+         *     again) and `structure` with option `keep` (generate from the structure of
+         *     the records handed in instead). Nobody answering proceeds with the catalog
+         *     as shown.
+         */
+        SSESchemaModelPause: {
+            /**
+             * Can Keep Structure
+             * @description True when records were handed in, whose own structure can be kept instead
+             */
+            can_keep_structure: boolean;
+            /** Entities */
+            entities: components["schemas"]["SSEModelEntity"][];
+            /**
+             * Event
+             * @constant
+             */
+            event: "schema_model_pause";
+            /**
+             * Job Id
+             * @description Unique job identifier
+             */
+            job_id: string;
+            /**
+             * Job Type
+             * @description Job type: single_enrichment, batch_enrichment, fusion, etc.
+             */
+            job_type: string;
+            /** Questions */
+            questions: components["schemas"]["SSESampleQuestion"][];
+            /**
+             * Round
+             * @description Zero-based proposal round
+             */
+            round: number;
+            /**
+             * Seq
+             * @description Position of this event in the job's event log (1-based, contiguous). Pass the last seq you saw as `after` on GET /api/llm/stream/{job_id} (a reconnect) to receive only what you missed. Absent on the per-connection `started` event, which is not logged.
+             */
+            seq?: number;
+            /**
+             * Source Fields
+             * @description Top-level field names of the records handed in — the structure `keep` would generate from
+             */
+            source_fields: string[];
+            /**
+             * Status
+             * @description Job status: pending, running, paused, completed, failed, cancelled
+             */
+            status: string;
+            /**
+             * Timeout Seconds
+             * @description How long the job waits before its timeout rule applies
+             */
+            timeout_seconds: number;
             /**
              * Ts
              * @description When the event was emitted (Unix epoch milliseconds)
@@ -24324,6 +24486,11 @@ export type components = {
         /**
          * StreamGenerateRequest
          * @description Request to start streaming schema generation.
+         *
+         *     The sources are the samples, the attached documents, or both. By default
+         *     the schema is the BUSINESS MODEL read in them — entities, the facts of each
+         *     and their links — whatever shape the sources arrive in. `keep_structure`
+         *     asks for the samples' own shape instead.
          */
         StreamGenerateRequest: {
             /**
@@ -24333,9 +24500,9 @@ export type components = {
             attachment_ids?: string[] | null;
             /**
              * Entity Samples
-             * @description 1..N sample objects of the SAME entity type to analyze. The schema covers the union of their fields; a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
+             * @description 0..N sample objects (records) to read. Optional when attachment_ids is given. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their fields, a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
              */
-            entity_samples: {
+            entity_samples?: {
                 [key: string]: unknown;
             }[];
             /**
@@ -24345,8 +24512,18 @@ export type components = {
              */
             generate_semantic_ids: boolean;
             /**
+             * Instructions
+             * @description Business-model generation only: what the schema should cover, in the user's own words (scope, level of detail, entities to favour).
+             */
+            instructions?: string | null;
+            /**
+             * Keep Structure
+             * @description true: the schema mirrors the structure of the samples, field for field. false: the schema is the business model read in the samples and/or the attached documents. Omitted: true when sample_record_id is given (samples the platform generated already carry a settled shape), false otherwise.
+             */
+            keep_structure?: boolean | null;
+            /**
              * Language
-             * @description Language the schema describes ITSELF in — type names, entity and property descriptions, expertise names/descriptions, enum value descriptions and suggestions. Property names come from the samples and are never translated. Omitted (default) means follow the language the sample's property names are written in, so a French sample yields a French schema without stating it. Unrelated to the enrichment output languages and to key_language.
+             * @description Language the schema describes ITSELF in — type names, entity and property descriptions, expertise names/descriptions and enum value descriptions. Property names come from the samples and are never translated. Omitted (default) means follow the language the sample's property names are written in, so a French sample yields a French schema without stating it. Unrelated to the enrichment output languages and to key_language.
              */
             language?: string | null;
             /**
@@ -24355,6 +24532,13 @@ export type components = {
              * @default auto
              */
             model: string;
+            /**
+             * Naming Convention
+             * @description Business-model generation only: spelling of the property names. auto follows the field names of the samples when there are some, snake_case otherwise.
+             * @default auto
+             * @enum {string}
+             */
+            naming_convention: "auto" | "snake_case" | "camelCase";
             /**
              * Reasoning Effort
              * @description Reasoning opt-in for a reasoning-capable model; null = off
@@ -24941,9 +25125,9 @@ export type components = {
             attachment_ids?: string[] | null;
             /**
              * Entity Samples
-             * @description 1..N sample objects of the SAME entity type to analyze. The schema covers the union of their fields; a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
+             * @description 0..N sample objects (records) to read. Optional when attachment_ids is given. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their fields, a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
              */
-            entity_samples: {
+            entity_samples?: {
                 [key: string]: unknown;
             }[];
             /**
@@ -24953,8 +25137,18 @@ export type components = {
              */
             generate_semantic_ids: boolean;
             /**
+             * Instructions
+             * @description Business-model generation only: what the schema should cover, in the user's own words (scope, level of detail, entities to favour).
+             */
+            instructions?: string | null;
+            /**
+             * Keep Structure
+             * @description true: the schema mirrors the structure of the samples, field for field. false: the schema is the business model read in the samples and/or the attached documents. Omitted: true when sample_record_id is given (samples the platform generated already carry a settled shape), false otherwise.
+             */
+            keep_structure?: boolean | null;
+            /**
              * Language
-             * @description Language the schema describes ITSELF in — type names, entity and property descriptions, expertise names/descriptions, enum value descriptions and suggestions. Property names come from the samples and are never translated. Omitted (default) means follow the language the sample's property names are written in, so a French sample yields a French schema without stating it. Unrelated to the enrichment output languages and to key_language.
+             * @description Language the schema describes ITSELF in — type names, entity and property descriptions, expertise names/descriptions and enum value descriptions. Property names come from the samples and are never translated. Omitted (default) means follow the language the sample's property names are written in, so a French sample yields a French schema without stating it. Unrelated to the enrichment output languages and to key_language.
              */
             language?: string | null;
             /**
@@ -24963,6 +25157,13 @@ export type components = {
              * @default auto
              */
             model: string;
+            /**
+             * Naming Convention
+             * @description Business-model generation only: spelling of the property names. auto follows the field names of the samples when there are some, snake_case otherwise.
+             * @default auto
+             * @enum {string}
+             */
+            naming_convention: "auto" | "snake_case" | "camelCase";
             /**
              * Reasoning Effort
              * @description Reasoning opt-in for a reasoning-capable model; null = off
@@ -25937,6 +26138,7 @@ export type AllocateCreditsRequest = components['schemas']['AllocateCreditsReque
 export type AmbiguityCheckResponse = components['schemas']['AmbiguityCheckResponse'];
 export type AmbiguityFinding = components['schemas']['AmbiguityFinding'];
 export type AmbiguityInfo = components['schemas']['AmbiguityInfo'];
+export type AmbiguityReading = components['schemas']['AmbiguityReading'];
 export type AnalyzeSampleRequest = components['schemas']['AnalyzeSampleRequest'];
 export type ApiKeyCreate = components['schemas']['ApiKeyCreate'];
 export type ApiKeyCreateResponse = components['schemas']['ApiKeyCreateResponse'];
@@ -26366,6 +26568,7 @@ export type SharedEntityFieldConflict = components['schemas']['SharedEntityField
 export type SingleEnrichmentResponse = components['schemas']['SingleEnrichmentResponse'];
 export type SingleEnrichmentSyncResponse = components['schemas']['SingleEnrichmentSyncResponse'];
 export type SnapshotApplyErrorRequest = components['schemas']['SnapshotApplyErrorRequest'];
+export type SourceCoverage = components['schemas']['SourceCoverage'];
 export type SourceRowRaw = components['schemas']['SourceRowRaw'];
 export type SourceSyncSummary = components['schemas']['SourceSyncSummary'];
 export type SpecExport = components['schemas']['SpecExport'];
@@ -26406,6 +26609,7 @@ export type SsellmRequestPause = components['schemas']['SSELLMRequestPause'];
 export type SsellmRequestTimeout = components['schemas']['SSELLMRequestTimeout'];
 export type SseModelAutoSelected = components['schemas']['SSEModelAutoSelected'];
 export type SseModelCompleted = components['schemas']['SSEModelCompleted'];
+export type SseModelEntity = components['schemas']['SSEModelEntity'];
 export type SseModelsSkipped = components['schemas']['SSEModelsSkipped'];
 export type SseModelStarted = components['schemas']['SSEModelStarted'];
 export type SseModelValidated = components['schemas']['SSEModelValidated'];
@@ -26423,6 +26627,7 @@ export type SseSampleQuestion = components['schemas']['SSESampleQuestion'];
 export type SseSampleQuestionOption = components['schemas']['SSESampleQuestionOption'];
 export type SseSchemaAnnotationJobCompleted = components['schemas']['SSESchemaAnnotationJobCompleted'];
 export type SseSchemaGenerationJobCompleted = components['schemas']['SSESchemaGenerationJobCompleted'];
+export type SseSchemaModelPause = components['schemas']['SSESchemaModelPause'];
 export type SseScoringCompleted = components['schemas']['SSEScoringCompleted'];
 export type SseScoringDegraded = components['schemas']['SSEScoringDegraded'];
 export type SseScoringFailed = components['schemas']['SSEScoringFailed'];
@@ -33256,7 +33461,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": (components["schemas"]["SSEClassificationStarted"] | components["schemas"]["SSEClassificationCompleted"] | components["schemas"]["SSEClassificationMismatchPause"] | components["schemas"]["SSESampleClarificationPause"] | components["schemas"]["SSEClassificationMismatchTimeout"] | components["schemas"]["SSEResumed"] | components["schemas"]["SSELLMRequestPause"] | components["schemas"]["SSELLMRequestAnswered"] | components["schemas"]["SSELLMRequestTimeout"] | components["schemas"]["SSEAttachmentCoherence"] | components["schemas"]["SSESampleInstanceRoster"] | components["schemas"]["SSESampleInstanceProgress"] | components["schemas"]["SSEStrategySelected"] | components["schemas"]["SSEModelAutoSelected"] | components["schemas"]["SSEModelStarted"] | components["schemas"]["SSEModelCompleted"] | components["schemas"]["SSEExpertiseStarted"] | components["schemas"]["SSEExpertiseCompleted"] | components["schemas"]["SSEStepStarted"] | components["schemas"]["SSEStepCompleted"] | components["schemas"]["SSEAttempt"] | components["schemas"]["SSEFusionStarted"] | components["schemas"]["SSEConflictsDetected"] | components["schemas"]["SSEArbitrationStarted"] | components["schemas"]["SSEArbitrationCompleted"] | components["schemas"]["SSEFusionCompleted"] | components["schemas"]["SSEDatabaseSaved"] | components["schemas"]["SSEDatabaseRejected"] | components["schemas"]["SSEBatchStarted"] | components["schemas"]["SSEEntityStarted"] | components["schemas"]["SSEEntityCompleted"] | components["schemas"]["SSEEntitySkipped"] | components["schemas"]["SSEBatchCompleted"] | components["schemas"]["SSEScoringWaiting"] | components["schemas"]["SSEScoringStarted"] | components["schemas"]["SSEScoringModelStarted"] | components["schemas"]["SSEScoringProgress"] | components["schemas"]["SSEScoringDegraded"] | components["schemas"]["SSEScoringFailed"] | components["schemas"]["SSEScoringCompleted"] | components["schemas"]["SSEScoringReferenceUpdated"] | components["schemas"]["SSEBenchmarkRunStarted"] | components["schemas"]["SSEBenchmarkRunCompleted"] | components["schemas"]["SSEModelsSkipped"] | components["schemas"]["SSEQueued"] | components["schemas"]["SSEQueueMerged"] | components["schemas"]["SSESourceStarted"] | components["schemas"]["SSESourceCompleted"] | components["schemas"]["SSEModelValidated"] | components["schemas"]["SSEStarted"] | components["schemas"]["SSEJobRunning"] | components["schemas"]["SSEJobFailed"] | components["schemas"]["SSEJobCancelled"] | components["schemas"]["SSEJobCompleted"] | components["schemas"]["SSEEnrichmentJobCompleted"] | components["schemas"]["SSEFusionJobCompleted"] | components["schemas"]["SSEBatchJobCompleted"] | components["schemas"]["SSESampleGenerationJobCompleted"] | components["schemas"]["SSESchemaGenerationJobCompleted"] | components["schemas"]["SSESchemaAnnotationJobCompleted"] | components["schemas"]["SSEDbModelClassificationJobCompleted"] | components["schemas"]["SSEModelValidationJobCompleted"] | components["schemas"]["SSEPricingSyncJobCompleted"])[];
+                    "application/json": (components["schemas"]["SSEClassificationStarted"] | components["schemas"]["SSEClassificationCompleted"] | components["schemas"]["SSEClassificationMismatchPause"] | components["schemas"]["SSESampleClarificationPause"] | components["schemas"]["SSESchemaModelPause"] | components["schemas"]["SSEClassificationMismatchTimeout"] | components["schemas"]["SSEResumed"] | components["schemas"]["SSELLMRequestPause"] | components["schemas"]["SSELLMRequestAnswered"] | components["schemas"]["SSELLMRequestTimeout"] | components["schemas"]["SSEAttachmentCoherence"] | components["schemas"]["SSESampleInstanceRoster"] | components["schemas"]["SSESampleInstanceProgress"] | components["schemas"]["SSEStrategySelected"] | components["schemas"]["SSEModelAutoSelected"] | components["schemas"]["SSEModelStarted"] | components["schemas"]["SSEModelCompleted"] | components["schemas"]["SSEExpertiseStarted"] | components["schemas"]["SSEExpertiseCompleted"] | components["schemas"]["SSEStepStarted"] | components["schemas"]["SSEStepCompleted"] | components["schemas"]["SSEAttempt"] | components["schemas"]["SSEFusionStarted"] | components["schemas"]["SSEConflictsDetected"] | components["schemas"]["SSEArbitrationStarted"] | components["schemas"]["SSEArbitrationCompleted"] | components["schemas"]["SSEFusionCompleted"] | components["schemas"]["SSEDatabaseSaved"] | components["schemas"]["SSEDatabaseRejected"] | components["schemas"]["SSEBatchStarted"] | components["schemas"]["SSEEntityStarted"] | components["schemas"]["SSEEntityCompleted"] | components["schemas"]["SSEEntitySkipped"] | components["schemas"]["SSEBatchCompleted"] | components["schemas"]["SSEScoringWaiting"] | components["schemas"]["SSEScoringStarted"] | components["schemas"]["SSEScoringModelStarted"] | components["schemas"]["SSEScoringProgress"] | components["schemas"]["SSEScoringDegraded"] | components["schemas"]["SSEScoringFailed"] | components["schemas"]["SSEScoringCompleted"] | components["schemas"]["SSEScoringReferenceUpdated"] | components["schemas"]["SSEBenchmarkRunStarted"] | components["schemas"]["SSEBenchmarkRunCompleted"] | components["schemas"]["SSEModelsSkipped"] | components["schemas"]["SSEQueued"] | components["schemas"]["SSEQueueMerged"] | components["schemas"]["SSESourceStarted"] | components["schemas"]["SSESourceCompleted"] | components["schemas"]["SSEModelValidated"] | components["schemas"]["SSEStarted"] | components["schemas"]["SSEJobRunning"] | components["schemas"]["SSEJobFailed"] | components["schemas"]["SSEJobCancelled"] | components["schemas"]["SSEJobCompleted"] | components["schemas"]["SSEEnrichmentJobCompleted"] | components["schemas"]["SSEFusionJobCompleted"] | components["schemas"]["SSEBatchJobCompleted"] | components["schemas"]["SSESampleGenerationJobCompleted"] | components["schemas"]["SSESchemaGenerationJobCompleted"] | components["schemas"]["SSESchemaAnnotationJobCompleted"] | components["schemas"]["SSEDbModelClassificationJobCompleted"] | components["schemas"]["SSEModelValidationJobCompleted"] | components["schemas"]["SSEPricingSyncJobCompleted"])[];
                 };
             };
         };

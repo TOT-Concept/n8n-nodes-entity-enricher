@@ -13,7 +13,7 @@ run as-is once you point it at your own schema and credential.
 | 06 | [06-delta-sync-to-postgres.json](06-delta-sync-to-postgres.json) | The delta trigger → your own PostgreSQL, in one transaction, acknowledged |
 
 Workflows 05 → 06 are the n8n version of the platform's end-to-end sync test
-(`scenario-tests/scenarios/001`): author a schema from generated samples, register a database on it,
+(`scenario-tests/scenarios/samples-platform`): author a schema from generated samples, register a database on it,
 enrich, and keep your own database converged. See [The full arc](#the-full-arc-05--06) below.
 
 ---
@@ -241,7 +241,7 @@ admission gate refused — a ready-made review queue, with the missing fields in
 
 ## The full arc (05 → 06)
 
-The platform's end-to-end test (`scenario-tests/scenarios/001`) walks exactly this path with chemical
+The platform's end-to-end test (`scenario-tests/scenarios/samples-platform`) walks exactly this path with chemical
 elements: three generated samples (Gold, Iron, Carbon) → a schema whose `isotopes` are an owned
 component → a registered database → enrichments in `en` + `fr` → a replica of 4 tables, 18 indexes
 and 4 primary keys, converged over the delta feed. In n8n:
