@@ -1512,6 +1512,29 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/benchmarks/{scenario_id}/reference/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Reference Inventory
+         * @description Have one model read a business-model scenario's sources and draft their fact
+         *     inventory (owner+). Nothing is saved: the draft is returned for its author to
+         *     correct and verify through `PUT /reference`, like every other reference. Billed
+         *     like a judge call, and kept as a record.
+         */
+        post: operations["draft_reference_inventory_api_benchmarks__scenario_id__reference_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/benchmarks/{scenario_id}/reference/revert": {
         parameters: {
             query?: never;
@@ -3487,19 +3510,16 @@ export type paths = {
             cookie?: never;
         };
         /**
-         * List Jobs
-         * @description The schema's past jobs — the organization's, with no schema given —
-         *     each list oldest first. Its enrichments: one per job and input — a batch
-         *     job's entities each their own — with the record of each model and the
-         *     fused record, and the ids of the documents attached to the run. Its
-         *     staged runs: the sample generation that seeded it, the generation that
-         *     made it, its annotation passes and its database-model classifications,
-         *     one record each; the outputs route then serves every record's account, a
-         *     staged record's with each step's decision. Each job names its schema,
-         *     null for a sample generation no schema was generated from yet and for the
-         *     jobs of a deleted schema, listed with the organization's.
+         * Read Jobs
+         * @description The job the Monitor page stands on stage, read by its key — an
+         *     enrichment with the record of each model, the fused record and the ids of
+         *     its documents, or a staged run with its record; the outputs route then
+         *     serves every record's account — and the `previous` enrichments started
+         *     before it, what the page stands behind it. A key naming no job of the
+         *     organization returns none; a job running live, which the page holds
+         *     itself, is asked for its previous enrichments alone, by `before`.
          */
-        get: operations["list_jobs_api_monitor_jobs_get"];
+        get: operations["read_jobs_api_monitor_jobs_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3552,6 +3572,34 @@ export type paths = {
          *     closes it.
          */
         get: operations["stream_monitored_jobs_api_monitor_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/monitor/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Timeline
+         * @description The timeline of the schema's past jobs — the organization's, with no
+         *     schema given — started within the range, counted by the database rather
+         *     than listed: its enrichments, one per job and input, and its staged runs
+         *     (the sample generation that seeded it, the generation that made it, its
+         *     annotation passes and its database-model classifications). A range
+         *     holding few jobs comes one point per job; a larger one in equal slices of
+         *     the time its jobs span, each with its jobs by outcome, a slice holding
+         *     one job naming it. A named job carries the key the jobs route reads its
+         *     run by.
+         */
+        get: operations["read_timeline_api_monitor_timeline_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6911,6 +6959,24 @@ export type components = {
             target_organization_name: string;
         };
         /**
+         * AddedEntity
+         * @description An entity a business-model generation put in the schema although the
+         *     model it proposed did not hold it: the reading of the facts declared it,
+         *     and a link reaches it.
+         */
+        AddedEntity: {
+            /**
+             * Definition
+             * @description One sentence saying what the entity is
+             */
+            definition: string;
+            /**
+             * Name
+             * @description PascalCase type name of the entity
+             */
+            name: string;
+        };
+        /**
          * AdminOrganizationRow
          * @description One row of the system admin's Organizations tab.
          */
@@ -7868,6 +7934,11 @@ export type components = {
              */
             quality_scoring_ms?: number | null;
             /**
+             * Quality Stability
+             * @description Business-model scenarios: share of the inventory's facts the model's repetitions treated alike (same entity, same list and number shape). Shown beside the quality, never part of it; null with one scored repetition
+             */
+            quality_stability?: number | null;
+            /**
              * Quality Stale
              * @description True when scored against a reference that has since changed
              * @default false
@@ -8052,6 +8123,11 @@ export type components = {
              */
             quality_scoring_ms?: number | null;
             /**
+             * Quality Stability
+             * @description Business-model scenarios: share of the inventory's facts the model's repetitions treated alike (same entity, same list and number shape). Shown beside the quality, never part of it; null with one scored repetition
+             */
+            quality_stability?: number | null;
+            /**
              * Quality Stale
              * @description True when scored against a reference that has since changed
              * @default false
@@ -8135,7 +8211,7 @@ export type components = {
             error_message?: string | null;
             /**
              * Generation Meta
-             * @description Type-specific run metadata (sample_generation: ambiguity_report, resolved_type; schema_generation: property_count, expertise_count)
+             * @description Type-specific run metadata (sample_generation: ambiguity_report, resolved_type; schema_generation: sample_property_count, expertise_count and, for a business model, coverage — what the generation read in the sources and left out of the schema)
              */
             generation_meta?: {
                 [key: string]: unknown;
@@ -8165,6 +8241,11 @@ export type components = {
              * @description 1-based repetition index
              */
             rep: number;
+            /**
+             * Stability
+             * @description schema_generation, business model: share of the inventory's facts this model's scored repetitions treated alike — the same value on each of them, written at scoring time; null with a single scored repetition
+             */
+            stability?: number | null;
             /**
              * Structured Output
              * @description This rep's output (kept so re-scoring needs no re-enrichment)
@@ -8223,6 +8304,11 @@ export type components = {
              * @description 1-based repetition index
              */
             rep: number;
+            /**
+             * Stability
+             * @description schema_generation, business model: share of the inventory's facts this model's scored repetitions treated alike — the same value on each of them, written at scoring time; null with a single scored repetition
+             */
+            stability?: number | null;
             /** Success */
             success: boolean;
         };
@@ -8257,7 +8343,7 @@ export type components = {
             };
             /**
              * Entity Samples
-             * @description schema_generation only: the 1..20 fixed input samples of one entity type every model converts to a schema — the same list generation accepts, frozen on the scenario so the reference and the scoring evidence (nullable, types, identity partitions) read the very samples the candidates were derived from
+             * @description schema_generation only: the fixed input samples (up to 20) every model converts to a schema — the same list generation accepts, frozen on the scenario so the reference and the scoring evidence read the very samples the candidates were derived from. Required when the scenario keeps their structure; optional when it reads attached documents as a business model
              */
             entity_samples?: {
                 [key: string]: unknown;
@@ -8382,6 +8468,15 @@ export type components = {
             reasoning_effort?: ("low" | "medium" | "high") | null;
             /** Reference Base Hash */
             reference_base_hash?: string | null;
+            /**
+             * Reference Kind
+             * @description What the scenario's gold reference is, which decides how results are
+             *     scored: an enrichment `output` (field by field), a `schema` (compared
+             *     property by property — the samples' structure is kept), a fact
+             *     `inventory` (a business model, measured on what it does with each fact).
+             *     Null for sample generation, which is rubric-scored without a reference.
+             */
+            readonly reference_kind: ("output" | "schema" | "inventory") | null;
             reference_meta?: components["schemas"]["BenchmarkReferenceMeta"] | null;
             /** Reference Output */
             reference_output?: {
@@ -8489,6 +8584,15 @@ export type components = {
             /** Reference Base Hash */
             reference_base_hash?: string | null;
             /**
+             * Reference Kind
+             * @description What the scenario's gold reference is, which decides how results are
+             *     scored: an enrichment `output` (field by field), a `schema` (compared
+             *     property by property — the samples' structure is kept), a fact
+             *     `inventory` (a business model, measured on what it does with each fact).
+             *     Null for sample generation, which is rubric-scored without a reference.
+             */
+            readonly reference_kind: ("output" | "schema" | "inventory") | null;
+            /**
              * Reference Verified
              * @default false
              */
@@ -8563,7 +8667,7 @@ export type components = {
             } | null;
             /**
              * Entity Samples
-             * @description schema_generation: replacement input samples (1..20)
+             * @description schema_generation: replacement input samples (up to 20; an empty list leaves the attached documents as the only source of a business-model scenario)
              */
             entity_samples?: {
                 [key: string]: unknown;
@@ -10729,7 +10833,7 @@ export type components = {
             key_collisions?: components["schemas"]["EntityKeyCollision"][];
             /**
              * Missing Fields
-             * @description Non-nullable property paths the run left unfilled — the cause of the rejection when saved=false, and the cause of every skipped_items drop and detached_references cut when status='partial'
+             * @description Property paths the run left unfilled that cost a row. Non-nullable ones: the cause of the rejection when saved=false, and of a skip_children drop or a detached_references cut when status='partial'. And the reference a list item is identified by, nullable or not: without it the item has no identity and is dropped
              */
             missing_fields?: string[];
             /**
@@ -10746,7 +10850,7 @@ export type components = {
             shared_entity_conflicts?: components["schemas"]["SharedEntityConflict"][];
             /**
              * Skipped Items
-             * @description Array items dropped by databases in on_gaps='skip_children' mode (their own non-nullable fields were unfilled); the rest of the entity was admitted
+             * @description Array items dropped: by databases in on_gaps='skip_children' mode (their own non-nullable fields were unfilled), because the reference that identifies them is unknown, or because a database of natural keys cannot hold an item one of whose identifying references is null; `reason` says which, naming that database, and the rest of the entity was admitted
              */
             skipped_items?: string[];
             /**
@@ -12317,6 +12421,28 @@ export type components = {
             success: boolean;
         };
         /**
+         * DraftInventoryRequest
+         * @description Ask one model to read the scenario's sources and draft their fact inventory.
+         */
+        DraftInventoryRequest: {
+            /**
+             * Model Key
+             * @description Composite key of the model that reads the sources
+             */
+            model_key: string;
+        };
+        /**
+         * DraftInventoryResponse
+         * @description A drafted inventory: unsaved and unverified, for the author to correct.
+         */
+        DraftInventoryResponse: {
+            /** Cost Usd */
+            cost_usd?: number | null;
+            inventory: components["schemas"]["FactInventory"];
+            /** Model Key */
+            model_key: string;
+        };
+        /**
          * DuplicatePair
          * @description Two concepts a person is being asked to look at.
          *
@@ -13031,14 +13157,14 @@ export type components = {
             path: string;
             /**
              * Reference Keys
-             * @description Array-owned types carrying a promoted 1-1 reference (the junction grain, issues #130/#133/#199): the reference columns that CLOSE the row identity — natural FK copies of the target's keys (`<prop>_<key>`) under natural, the `<prop>_id` columns under surrogate. Rows are identified by (owner, reference[, database_keys]): a database_key on such a type is a discriminator EXTENDING the reference identity (the same referenced thing twice under one owner — a role, a seat), never a replacement for it
+             * @description Array-owned types carrying a promoted 1-1 reference (the junction grain, issues #130/#133/#199): the reference columns that CLOSE the row identity — natural FK copies of the target's keys (`<prop>_<key>`) under natural, the `<prop>_id` columns under surrogate. Rows are identified by (owner, reference, database_keys): a database_key on such a type is a discriminator EXTENDING the reference identity (the same referenced thing twice under one owner — a role, a seat), never a replacement for it. With none (source 'position'), the row's position in the list does that job
              */
             reference_keys?: string[];
             /**
              * Source
              * @enum {string}
              */
-            source: "semantic_id" | "id_field" | "natural_keys" | "manual" | "adopted" | "owner" | "reference" | "owned_identity";
+            source: "semantic_id" | "id_field" | "natural_keys" | "manual" | "adopted" | "owner" | "owned_identity" | "position";
         };
         /**
          * EntityUniqueConflict
@@ -13267,6 +13393,34 @@ export type components = {
             target_organization_id?: string | null;
         };
         /**
+         * ExcludedEntity
+         * @description An entity a business-model generation read in its sources and left out
+         *     of the schema.
+         */
+        ExcludedEntity: {
+            /**
+             * Definition
+             * @description One sentence saying what the entity is
+             */
+            definition: string;
+            /**
+             * Name
+             * @description PascalCase type name the entity would have had
+             */
+            name: string;
+            /**
+             * Reason
+             * @description `user`: excluded at the pause · `unlinked`: the sources link it to nothing the root reaches · `cascade`: only reached through an excluded entity, or an association whose linked entities were all excluded
+             * @enum {string}
+             */
+            reason: "user" | "unlinked" | "cascade";
+            /**
+             * Sources
+             * @description The sources it was read in: document file names, `pasted records` for the records handed in
+             */
+            sources?: string[];
+        };
+        /**
          * ExpertiseBreakdown
          * @description Breakdown of a single expertise result in multi-expertise strategy.
          */
@@ -13301,6 +13455,23 @@ export type components = {
              * @description Well-formatted display name for this expertise domain
              */
             name: string;
+        };
+        /**
+         * FactInventory
+         * @description What the sources of a business-model scenario hold, written by reading them:
+         *     the reference a generated model is measured against. Independent of any
+         *     structure — two models placing the same facts well both score well.
+         */
+        FactInventory: {
+            /** Entities */
+            entities: components["schemas"]["InventoryEntity"][];
+            /** Facts */
+            facts: components["schemas"]["InventoryFact"][];
+            /**
+             * Instance Terms
+             * @description Lower-case names of the things THESE sources describe (a brand, a person, a company): a type, a property or a description carrying one serves this record, not every record of its kind
+             */
+            instance_terms?: string[];
         };
         /**
          * FailedModelSummary
@@ -13678,7 +13849,10 @@ export type components = {
             model: string;
             /** Output Tokens */
             output_tokens?: number | null;
-            /** Processing Time Ms */
+            /**
+             * Processing Time Ms
+             * @description Sum of the durations of the run's model calls. The calls overlap, so it can exceed the time the run took, which is `wall_clock_ms`. On a run delegated to the client's model it is that elapsed time: a call there only waits for the client's answer, and the sum measured nothing.
+             */
             processing_time_ms?: number | null;
             /** Record Id */
             record_id?: string | null;
@@ -13699,6 +13873,11 @@ export type components = {
             success: boolean;
             /** Suggestions */
             suggestions?: string[] | null;
+            /**
+             * Wall Clock Ms
+             * @description Elapsed time of the run, from its first model call to its last.
+             */
+            wall_clock_ms?: number | null;
             /**
              * Warnings
              * @description Non-fatal degradations of a run that still delivered a schema — self-repair notes the generator recorded, and any bookkeeping that failed (an unsaved audit record). Absent when the run was clean.
@@ -14103,6 +14282,157 @@ export type components = {
             properties: string[];
             /** Replaces */
             replaces: string[][];
+        };
+        /**
+         * InventoryCriterion
+         * @description One weighted criterion of a business model's score.
+         */
+        InventoryCriterion: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "coverage" | "placement" | "shape" | "entities" | "identity" | "generality" | "expertise" | "unfounded";
+            /**
+             * Met
+             * @description What it counted as met (facts, entities, types, names…)
+             */
+            met: number;
+            /**
+             * Score
+             * @description 0..1; null when it could not be graded and left the overall
+             */
+            score: number | null;
+            /** Total */
+            total: number;
+            /**
+             * Weight
+             * @description Its share of the overall, renormalized over the graded criteria
+             */
+            weight: number;
+        };
+        /**
+         * InventoryEntity
+         * @description A kind of thing the sources describe.
+         */
+        InventoryEntity: {
+            /**
+             * Core
+             * @description True when a model that has no type for it misses what the sources are about; false for a secondary thing a model may fold into another type
+             * @default true
+             */
+            core: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @description What kind of thing it is, in a sentence that names no instance
+             */
+            kind: string;
+            /**
+             * Many
+             * @description The sources describe several of that kind for one record
+             * @default false
+             */
+            many: boolean;
+        };
+        /**
+         * InventoryFact
+         * @description One piece of information the sources state.
+         */
+        InventoryFact: {
+            /**
+             * Entity
+             * @description Id of the inventory entity the fact is about
+             */
+            entity: string;
+            /**
+             * Fact
+             * @description The fact, stated without the values of the instance
+             */
+            fact: string;
+            /** Id */
+            id: string;
+            /**
+             * Many
+             * @description One record holds several values of it, so its home must sit under a list
+             * @default false
+             */
+            many: boolean;
+            /**
+             * Rubric
+             * @description The subject area the fact belongs to; facts are covered per rubric
+             */
+            rubric: string;
+            /**
+             * Value
+             * @description What the fact is: text, number (a count, a rate, a measure without unit), quantity (a number stated with a unit), range (two bounds), date, code (an identifier or a coded value), enum (one of a closed set), boolean
+             * @default text
+             * @enum {string}
+             */
+            value: "text" | "number" | "quantity" | "range" | "date" | "code" | "enum" | "boolean";
+        };
+        /**
+         * InventoryFactResult
+         * @description What one generated model did with one fact of the inventory.
+         */
+        InventoryFactResult: {
+            /**
+             * Checks
+             * @description What its nature asks of its home: `list` (held under a list), `type`
+             */
+            checks?: {
+                [key: string]: boolean;
+            };
+            /**
+             * Credit
+             * @description 0..1: right entity and fitting shape; 0 without a home
+             */
+            credit: number;
+            /**
+             * Holder
+             * @description The type that property sits on
+             */
+            holder?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Path
+             * @description The property that holds it; null = no home
+             */
+            path?: string | null;
+            /** Right Entity */
+            right_entity?: boolean | null;
+            /** Rubric */
+            rubric: string;
+        };
+        /** InventoryIdentityResult */
+        InventoryIdentityResult: {
+            /**
+             * Keys
+             * @description What two rows of the type are matched on
+             */
+            keys: string[];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Score */
+            score: number;
+            /** Type */
+            type: string;
+            /**
+             * Verdict
+             * @description designation: no two things of the sources share the key; collides: two do; positional: no key, rows matched by position; measures: a key made of numbers and yes/no answers alone
+             * @enum {string}
+             */
+            verdict: "designation" | "collides" | "positional" | "measures";
         };
         /**
          * JobsListResponse
@@ -15522,7 +15852,7 @@ export type components = {
         /**
          * MonitorEnrichment
          * @description One enrichment of a schema — an entity enriched by 1..N models, fused
-         *     when several ran — as the Monitor page's timeline lists it. The run is one
+         *     when several ran — as the Monitor page stands it on stage. The run is one
          *     job and one input: a batch job spans every entity of the batch.
          */
         MonitorEnrichment: {
@@ -15552,6 +15882,11 @@ export type components = {
             fused_record_id?: string | null;
             /** Job Id */
             job_id: string;
+            /**
+             * Key
+             * @description What names the run on the Monitor page, in its URL and on its live stream alike: `<job_id>|<entity_label>`, a digest of the input in the label's place for an input that names nothing
+             */
+            key: string;
             /**
              * Languages
              * @description The run's output languages, the primary first; empty for records written before they were kept
@@ -15583,9 +15918,9 @@ export type components = {
         };
         /**
          * MonitorJobsResponse
-         * @description The jobs of a schema's timeline — of the organization's, asked with no
-         *     schema — each list oldest first: its enrichments, and the staged jobs
-         *     that built it or classified it.
+         * @description The jobs the Monitor page stands on stage, each list oldest first: the
+         *     job asked for, an enrichment or a staged run, and the enrichments that
+         *     started before it.
          */
         MonitorJobsResponse: {
             /** Enrichments */
@@ -15749,7 +16084,7 @@ export type components = {
          * MonitorStagedRun
          * @description One staged job of a schema — the sample generation that seeded it, the
          *     generation that made it, an annotation pass, a database-model
-         *     classification — as the Monitor page's timeline lists it: one record,
+         *     classification — as the Monitor page stands it on stage: one record,
          *     whose prompts hold each step's decision (GET /api/monitor/records).
          */
         MonitorStagedRun: {
@@ -15764,6 +16099,11 @@ export type components = {
             ended_at: string;
             /** Job Id */
             job_id: string;
+            /**
+             * Key
+             * @description What names the run on the Monitor page, in its URL and on its live stream alike: its `job_id`, followed by `|<record_id>` for a benchmark's job, which holds one run per model and repetition
+             */
+            key: string;
             /**
              * Kind
              * @enum {string}
@@ -15802,6 +16142,74 @@ export type components = {
             started_at: string;
             /** Success */
             success: boolean;
+        };
+        /**
+         * MonitorTimelineJob
+         * @description One job of the Monitor timeline standing alone: what its dot shows
+         *     and what selects it. The run itself is read by its key (GET
+         *     /api/monitor/jobs).
+         */
+        MonitorTimelineJob: {
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: "enrichment" | ("sample_generation" | "schema_generation" | "schema_annotation" | "db_classification");
+            /**
+             * Label
+             * @description An enrichment's entity; null for a staged run, named by its schema
+             */
+            label?: string | null;
+            /** Origin */
+            origin?: string | null;
+            /** Saved Schema Id */
+            saved_schema_id?: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "failed" | "cancelled";
+        };
+        /**
+         * MonitorTimelinePoint
+         * @description One point of the Monitor timeline: the jobs started between
+         *     `first_at` and `last_at`, counted by outcome — and the job itself when
+         *     the point holds exactly one.
+         */
+        MonitorTimelinePoint: {
+            /** Cancelled */
+            cancelled: number;
+            /** Completed */
+            completed: number;
+            /** Failed */
+            failed: number;
+            /**
+             * First At
+             * Format: date-time
+             */
+            first_at: string;
+            job?: components["schemas"]["MonitorTimelineJob"] | null;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+        };
+        /**
+         * MonitorTimelineResponse
+         * @description The Monitor timeline over a range, oldest first: one point per job
+         *     while the range holds few, else one per slice of the range, a slice
+         *     holding one job naming it. `latest` is the range's newest job, named
+         *     even when its slice holds others: what the page follows.
+         */
+        MonitorTimelineResponse: {
+            latest?: components["schemas"]["MonitorTimelineJob"] | null;
+            /** Points */
+            points: components["schemas"]["MonitorTimelinePoint"][];
         };
         /**
          * NestRegionRequest
@@ -17763,9 +18171,10 @@ export type components = {
          * @description Full per-result scoring breakdown stored in ``benchmark_results.quality_detail``.
          *
          *     ``fields``/``arrays`` are populated for enrichment scenarios; ``rubric`` for
-         *     sample-generation; ``schema_comparison`` for schema-generation. ``findings`` (both
-         *     reference-scored types) is what this result showed the reference should be —
-         *     folded across models and applied at the end of the scoring pass.
+         *     sample-generation; for schema-generation, ``schema_comparison`` when the samples'
+         *     structure is kept and ``schema_inventory`` for a business model. ``findings``
+         *     (enrichment and schema comparison) is what this result showed the reference should
+         *     be — folded across models and applied at the end of the scoring pass.
          */
         QualityDetail: {
             /** Arrays */
@@ -17784,6 +18193,7 @@ export type components = {
             overall: number;
             rubric?: components["schemas"]["SampleRubricDetail"] | null;
             schema_comparison?: components["schemas"]["SchemaComparisonDetail"] | null;
+            schema_inventory?: components["schemas"]["SchemaInventoryDetail"] | null;
         };
         /**
          * QualityFieldScore
@@ -19881,7 +20291,7 @@ export type components = {
             generate_semantic_ids: boolean;
             /**
              * Keep Structure
-             * @description true (default): the schema mirrors the structure of the input samples — what every scenario created before the option measured. false: the samples are read as source material and the schema is the business model found in them (entities, facts, links).
+             * @description true (default): the schema mirrors the structure of the input samples, and the reference is a schema. false: the sources — the samples, the attached documents, or both — are read as material and the schema is the business model found in them (entities, facts, links); the reference is then a fact inventory, since two good models need not share a shape.
              * @default true
              */
             keep_structure: boolean;
@@ -19935,6 +20345,82 @@ export type components = {
             ref_keys?: string[];
             /** Ref Participants */
             ref_participants?: string[] | null;
+        };
+        /**
+         * SchemaInventoryDetail
+         * @description Per-result breakdown of a business model scored against a fact inventory.
+         */
+        SchemaInventoryDetail: {
+            /**
+             * Column Groups
+             * @description Sibling properties that are the members of one list written as columns
+             */
+            column_groups?: string[][];
+            /** Criteria */
+            criteria?: components["schemas"]["InventoryCriterion"][];
+            /**
+             * Entity Types
+             * @description Inventory entity id → the type that is that kind of thing
+             */
+            entity_types?: {
+                [key: string]: string | null;
+            };
+            /**
+             * Expertise
+             * @description Per inventory rubric: {rubric, domain, f1}
+             */
+            expertise?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Expertise Ceiling
+             * @default 0
+             */
+            expertise_ceiling: number;
+            /**
+             * Expertise Domains
+             * @default 0
+             */
+            expertise_domains: number;
+            /** Facts */
+            facts?: components["schemas"]["InventoryFactResult"][];
+            /** Identities */
+            identities?: components["schemas"]["InventoryIdentityResult"][];
+            /** Instance Descriptions */
+            instance_descriptions?: string[];
+            /** Instance Names */
+            instance_names?: string[];
+            /**
+             * Judgement Errors
+             * @description What the judge cited that the schema lacks — counted as not answered
+             */
+            judgement_errors?: string[];
+            /**
+             * Missing From Inventory
+             * @description Value properties no fact lives in that the sources DO state: facts the inventory lacks, for its author to add
+             */
+            missing_from_inventory?: string[];
+            /**
+             * Stability
+             * @description Share of the facts this model's repetitions treated alike (same entity, same list and number shape), averaged over the pairs of repetitions; null with a single scored repetition. Shown, never part of the overall
+             */
+            stability?: number | null;
+            /**
+             * Unasked
+             * @description Value properties left out of the unfounded check (its cap)
+             * @default 0
+             */
+            unasked: number;
+            /**
+             * Unfounded
+             * @description Value properties no fact lives in and the sources do not state
+             */
+            unfounded?: string[];
+            /**
+             * Unmapped Types
+             * @description Types no inventory entity is and no inventory fact is held on or reached through
+             */
+            unmapped_types?: string[];
         };
         /**
          * SchemaPromptRequest
@@ -20573,7 +21059,7 @@ export type components = {
             reference_meta?: components["schemas"]["BenchmarkReferenceMeta"] | null;
             /**
              * Reference Output
-             * @description The expected output; null clears the reference
+             * @description The reference, by the scenario's reference_kind: the expected enrichment output, the gold schema, or the fact inventory (instance_terms, entities, facts); null clears it
              */
             reference_output?: {
                 [key: string]: unknown;
@@ -20775,20 +21261,27 @@ export type components = {
         };
         /**
          * SourceCoverage
-         * @description What a business-model generation read in its sources and did not put in
-         *     the schema — returned and stored so nothing is dropped silently.
+         * @description Where a business-model generation departs from the model it proposed:
+         *     what it read in its sources and did not put in the schema, and the
+         *     entities it added afterwards — returned and stored so neither happens
+         *     silently.
          */
         SourceCoverage: {
+            /**
+             * Added
+             * @description Entities of the schema that the model shown at the pause did not hold: the reading of the facts declared them, so nobody reviewed them
+             */
+            added?: components["schemas"]["AddedEntity"][];
+            /**
+             * Excluded
+             * @description Entities read in the sources and left out of the schema, with the reason
+             */
+            excluded?: components["schemas"]["ExcludedEntity"][];
             /**
              * Left Out
              * @description Content of the sources that is no business fact (layout, boilerplate)
              */
             left_out?: string[];
-            /**
-             * Unplaced
-             * @description Business facts that no entity of the model could hold
-             */
-            unplaced?: string[];
         };
         /**
          * SourceRowRaw
@@ -21416,6 +21909,11 @@ export type components = {
              */
             event: "classification_mismatch_pause";
             /**
+             * Expires At
+             * @description ISO-8601 deadline; past it the pause's timeout rule applies
+             */
+            expires_at: string;
+            /**
              * Job Id
              * @description Unique job identifier
              */
@@ -21435,11 +21933,6 @@ export type components = {
              * @description Job status: pending, running, paused, completed, failed, cancelled
              */
             status: string;
-            /**
-             * Timeout Seconds
-             * @description How long the job waits before its timeout rule applies
-             */
-            timeout_seconds: number;
             /**
              * Ts
              * @description When the event was emitted (Unix epoch milliseconds)
@@ -22632,7 +23125,7 @@ export type components = {
             event: "llm_request";
             /**
              * Expires At
-             * @description ISO-8601 deadline; past it the job fails
+             * @description ISO-8601 deadline; past it the pause's timeout rule applies
              */
             expires_at: string;
             /**
@@ -22667,11 +23160,6 @@ export type components = {
              * @description Job status: pending, running, paused, completed, failed, cancelled
              */
             status: string;
-            /**
-             * Timeout Seconds
-             * @description How long the job waits before its timeout rule applies
-             */
-            timeout_seconds: number;
             /**
              * Tool Names
              * @description Tools the request declares, the output tool first
@@ -22908,6 +23396,11 @@ export type components = {
              */
             definition: string;
             /**
+             * Linked
+             * @description A record reaches it from the root. False: the sources link it to nothing the root reaches, and it is left out of the schema whatever the answer
+             */
+            linked: boolean;
+            /**
              * Name
              * @description PascalCase type name
              */
@@ -22917,6 +23410,53 @@ export type components = {
              * @description The entity one record is about
              */
             root: boolean;
+            /**
+             * Sources
+             * @description Ids (see the payload's `sources`) of the sources the entity was read in
+             */
+            sources: string[];
+        };
+        /**
+         * SSEModelRelationship
+         * @description One link of the business model: a property of `source` holding `target`.
+         */
+        SSEModelRelationship: {
+            /**
+             * Many
+             * @description The source holds a list of targets
+             */
+            many: boolean;
+            /**
+             * Name
+             * @description Property name
+             */
+            name: string;
+            /**
+             * Source
+             * @description Entity holding the property
+             */
+            source: string;
+            /**
+             * Target
+             * @description Entity the property holds
+             */
+            target: string;
+        };
+        /**
+         * SSEModelSource
+         * @description One source a business-model generation read.
+         */
+        SSEModelSource: {
+            /**
+             * Id
+             * @description `D1`…`Dn` for a document, `records` for pasted records
+             */
+            id: string;
+            /**
+             * Label
+             * @description The document's file name, or `pasted records`
+             */
+            label: string;
         };
         /**
          * SSEModelsSkipped
@@ -23302,6 +23842,11 @@ export type components = {
              */
             event: "sample_clarification_pause";
             /**
+             * Expires At
+             * @description ISO-8601 deadline; past it the pause's timeout rule applies
+             */
+            expires_at: string;
+            /**
              * Job Id
              * @description Unique job identifier
              */
@@ -23333,11 +23878,6 @@ export type components = {
              * @description Job status: pending, running, paused, completed, failed, cancelled
              */
             status: string;
-            /**
-             * Timeout Seconds
-             * @description How long the job waits before its timeout rule applies
-             */
-            timeout_seconds: number;
             /**
              * Ts
              * @description When the event was emitted (Unix epoch milliseconds)
@@ -23612,13 +24152,19 @@ export type components = {
         };
         /**
          * SSESchemaModelPause
-         * @description A business-model schema generation shows the entities it read in the
-         *     sources and its open questions (status `paused`). The answer goes to
-         *     `POST /api/llm/continue/{job_id}`, keyed by question id, plus two reserved
-         *     ids: `remark` (free text asking for a change — the catalog is then proposed
-         *     again) and `structure` with option `keep` (generate from the structure of
-         *     the records handed in instead). Nobody answering proceeds with the catalog
-         *     as shown.
+         * @description A business-model schema generation shows the model it read in the
+         *     sources — entities, the sources of each, how they are linked — and its
+         *     open questions (status `paused`). The answer goes to
+         *     `POST /api/llm/continue/{job_id}`, keyed by question id, plus four reserved
+         *     ids: `exclude` (`option_ids` = the entities to leave out of the schema; it
+         *     replaces `excluded`), `root` (`option_ids` = one entity of
+         *     `root_candidates` to take as the root — the model is then read and proposed
+         *     again), `remark` (free text asking for a change — proposed again too) and
+         *     `structure` with option `keep` (generate from the structure of the records
+         *     handed in instead). The schema gets the entities a record reaches from the
+         *     root through entities that are not excluded; an association left with none
+         *     of the entities it linked goes too. Nobody answering proceeds with the
+         *     model as shown: every linked entity, `excluded` aside.
          */
         SSESchemaModelPause: {
             /**
@@ -23634,6 +24180,16 @@ export type components = {
              */
             event: "schema_model_pause";
             /**
+             * Excluded
+             * @description Entities excluded by an earlier answer of this run; an answer without `exclude` keeps them
+             */
+            excluded: string[];
+            /**
+             * Expires At
+             * @description ISO-8601 deadline; past it the pause's timeout rule applies
+             */
+            expires_at: string;
+            /**
              * Job Id
              * @description Unique job identifier
              */
@@ -23645,6 +24201,13 @@ export type components = {
             job_type: string;
             /** Questions */
             questions: components["schemas"]["SSESampleQuestion"][];
+            /** Relationships */
+            relationships: components["schemas"]["SSEModelRelationship"][];
+            /**
+             * Root Candidates
+             * @description Other entities one record could be about, most plausible first
+             */
+            root_candidates: string[];
             /**
              * Round
              * @description Zero-based proposal round
@@ -23661,15 +24224,15 @@ export type components = {
              */
             source_fields: string[];
             /**
+             * Sources
+             * @description The sources read, under the ids the entities cite
+             */
+            sources: components["schemas"]["SSEModelSource"][];
+            /**
              * Status
              * @description Job status: pending, running, paused, completed, failed, cancelled
              */
             status: string;
-            /**
-             * Timeout Seconds
-             * @description How long the job waits before its timeout rule applies
-             */
-            timeout_seconds: number;
             /**
              * Ts
              * @description When the event was emitted (Unix epoch milliseconds)
@@ -26133,6 +26696,7 @@ export type components = {
 export type AccountTypeChangeRequest = components['schemas']['AccountTypeChangeRequest'];
 export type ActAsResponse = components['schemas']['ActAsResponse'];
 export type ActingAsInfo = components['schemas']['ActingAsInfo'];
+export type AddedEntity = components['schemas']['AddedEntity'];
 export type AdminOrganizationRow = components['schemas']['AdminOrganizationRow'];
 export type AllocateCreditsRequest = components['schemas']['AllocateCreditsRequest'];
 export type AmbiguityCheckResponse = components['schemas']['AmbiguityCheckResponse'];
@@ -26323,6 +26887,8 @@ export type DevLoginRequest = components['schemas']['DevLoginRequest'];
 export type DevPersona = components['schemas']['DevPersona'];
 export type DiscoveredModel = components['schemas']['DiscoveredModel'];
 export type DiscoverModelsResponse = components['schemas']['DiscoverModelsResponse'];
+export type DraftInventoryRequest = components['schemas']['DraftInventoryRequest'];
+export type DraftInventoryResponse = components['schemas']['DraftInventoryResponse'];
 export type DuplicatePair = components['schemas']['DuplicatePair'];
 export type DuplicatePairList = components['schemas']['DuplicatePairList'];
 export type EmbeddingModelSetting = components['schemas']['EmbeddingModelSetting'];
@@ -26351,8 +26917,10 @@ export type EnumDefinition = components['schemas']['EnumDefinition'];
 export type EnvironmentSyncProbe = components['schemas']['EnvironmentSyncProbe'];
 export type EnvironmentSyncSettingsResponse = components['schemas']['EnvironmentSyncSettingsResponse'];
 export type EnvironmentSyncSettingsUpdate = components['schemas']['EnvironmentSyncSettingsUpdate'];
+export type ExcludedEntity = components['schemas']['ExcludedEntity'];
 export type ExpertiseBreakdown = components['schemas']['ExpertiseBreakdown'];
 export type ExpertiseDomain = components['schemas']['ExpertiseDomain'];
+export type FactInventory = components['schemas']['FactInventory'];
 export type FailedModelSummary = components['schemas']['FailedModelSummary'];
 export type FieldConflict = components['schemas']['FieldConflict'];
 export type FindingPatch = components['schemas']['FindingPatch'];
@@ -26379,6 +26947,11 @@ export type ImportRequest = components['schemas']['ImportRequest'];
 export type ImportResult = components['schemas']['ImportResult'];
 export type IndexMergeSuggestion = components['schemas']['IndexMergeSuggestion'];
 export type IndexSuggestionDismissRequest = components['schemas']['IndexSuggestionDismissRequest'];
+export type InventoryCriterion = components['schemas']['InventoryCriterion'];
+export type InventoryEntity = components['schemas']['InventoryEntity'];
+export type InventoryFact = components['schemas']['InventoryFact'];
+export type InventoryFactResult = components['schemas']['InventoryFactResult'];
+export type InventoryIdentityResult = components['schemas']['InventoryIdentityResult'];
 export type JobsListResponse = components['schemas']['JobsListResponse'];
 export type JobSummary = components['schemas']['JobSummary'];
 export type JoinOrganizationRequest = components['schemas']['JoinOrganizationRequest'];
@@ -26428,6 +27001,9 @@ export type MonitorPromptRun = components['schemas']['MonitorPromptRun'];
 export type MonitorRecordOutput = components['schemas']['MonitorRecordOutput'];
 export type MonitorRecordOutputsResponse = components['schemas']['MonitorRecordOutputsResponse'];
 export type MonitorStagedRun = components['schemas']['MonitorStagedRun'];
+export type MonitorTimelineJob = components['schemas']['MonitorTimelineJob'];
+export type MonitorTimelinePoint = components['schemas']['MonitorTimelinePoint'];
+export type MonitorTimelineResponse = components['schemas']['MonitorTimelineResponse'];
 export type NestRegionRequest = components['schemas']['NestRegionRequest'];
 export type NestRegionResponse = components['schemas']['NestRegionResponse'];
 export type OAuthGrantListItem = components['schemas']['OAuthGrantListItem'];
@@ -26537,6 +27113,7 @@ export type SchemaExpertiseDetail = components['schemas']['SchemaExpertiseDetail
 export type SchemaGenTaskParams = components['schemas']['SchemaGenTaskParams'];
 export type SchemaIdentityDetail = components['schemas']['SchemaIdentityDetail'];
 export type SchemaIdentityScope = components['schemas']['SchemaIdentityScope'];
+export type SchemaInventoryDetail = components['schemas']['SchemaInventoryDetail'];
 export type SchemaPromptRequest = components['schemas']['SchemaPromptRequest'];
 export type SchemaPromptResponse = components['schemas']['SchemaPromptResponse'];
 export type SchemaPromptStreamRequest = components['schemas']['SchemaPromptStreamRequest'];
@@ -26610,6 +27187,8 @@ export type SsellmRequestTimeout = components['schemas']['SSELLMRequestTimeout']
 export type SseModelAutoSelected = components['schemas']['SSEModelAutoSelected'];
 export type SseModelCompleted = components['schemas']['SSEModelCompleted'];
 export type SseModelEntity = components['schemas']['SSEModelEntity'];
+export type SseModelRelationship = components['schemas']['SSEModelRelationship'];
+export type SseModelSource = components['schemas']['SSEModelSource'];
 export type SseModelsSkipped = components['schemas']['SSEModelsSkipped'];
 export type SseModelStarted = components['schemas']['SSEModelStarted'];
 export type SseModelValidated = components['schemas']['SSEModelValidated'];
@@ -29677,6 +30256,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BenchmarkScenarioResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_reference_inventory_api_benchmarks__scenario_id__reference_draft_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+                "X-Client-Origin"?: string | null;
+            };
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftInventoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftInventoryResponse"];
                 };
             };
             /** @description Validation Error */
@@ -33505,12 +34126,16 @@ export interface operations {
             };
         };
     };
-    list_jobs_api_monitor_jobs_get: {
+    read_jobs_api_monitor_jobs_get: {
         parameters: {
             query?: {
-                /** @description Newest jobs kept, per list */
-                limit?: number;
-                /** @description The schema whose jobs to list; omitted, every job of the organization */
+                /** @description The instant the previous enrichments started before; the job's own start by default */
+                before?: string | null;
+                /** @description The key of the job to read, as the timeline names it */
+                job?: string | null;
+                /** @description How many enrichments started before it to read with it */
+                previous?: number;
+                /** @description The schema the previous enrichments are of; omitted, any schema */
                 saved_schema_id?: string | null;
                 /** @description JWT token for SSE (EventSource doesn't support headers) */
                 token?: string | null;
@@ -33605,6 +34230,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_timeline_api_monitor_timeline_get: {
+        parameters: {
+            query?: {
+                /** @description Job ids left out of the count: the jobs the page already follows live */
+                exclude?: string[] | null;
+                /** @description The schema whose jobs to count; omitted, every job of the organization */
+                saved_schema_id?: string | null;
+                /** @description Jobs started from this instant on */
+                since?: string | null;
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+                /** @description Jobs started up to this instant */
+                until?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitorTimelineResponse"];
                 };
             };
             /** @description Validation Error */

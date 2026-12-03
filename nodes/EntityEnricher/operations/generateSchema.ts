@@ -16,8 +16,13 @@ interface GenerateSchemaSyncResponse {
 	input_tokens?: number;
 	output_tokens?: number;
 	processing_time_ms?: number;
+	wall_clock_ms?: number;
 	structure?: 'business_model' | 'kept';
-	coverage?: { left_out: string[]; unplaced: string[] };
+	coverage?: {
+		excluded: { name: string; definition: string; sources: string[]; reason: 'user' | 'unlinked' | 'cascade' }[];
+		left_out: string[];
+		added: { name: string; definition: string }[];
+	};
 }
 
 /**
@@ -26,7 +31,9 @@ interface GenerateSchemaSyncResponse {
  * Runs ONCE for the whole input. By default the items are read as source
  * material: the schema is the business model found in them (entities, facts,
  * links), and the response's `coverage` lists what they hold and the schema
- * does not. With "Keep the Structure of the Samples", every item is one sample
+ * does not — the entities left out because nothing links them to the root
+ * (`excluded`), the content that is no business fact (`left_out`), and the entities the
+ * schema holds although the first reading of the entities did not name them (`added`). With "Keep the Structure of the Samples", every item is one sample
  * of the SAME entity type (the schema covers the union of their fields, a field
  * missing/null in any item becomes nullable, and distinct observed values seed
  * the property examples), and items whose field sets diverge below the
@@ -89,6 +96,7 @@ export async function execute(
 			input_tokens: response.input_tokens,
 			output_tokens: response.output_tokens,
 			processing_time_ms: response.processing_time_ms,
+			wall_clock_ms: response.wall_clock_ms,
 			structure: response.structure,
 			coverage: response.coverage,
 		},
