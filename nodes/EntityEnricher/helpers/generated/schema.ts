@@ -8761,7 +8761,10 @@ export type components = {
         };
         /** Body_attach_document_api_admin_demo_schemas__slug__document_post */
         Body_attach_document_api_admin_demo_schemas__slug__document_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_attachments_api_attachments_post */
@@ -16483,6 +16486,8 @@ export type components = {
             billing_company_name?: string | null;
             /** Billing Country */
             billing_country?: string | null;
+            /** Billing Interval */
+            billing_interval?: ("month" | "year") | null;
             /**
              * Cancel At Period End
              * @default false
@@ -16840,6 +16845,8 @@ export type components = {
         PlansWithContext: {
             /** Credit Balance */
             credit_balance?: string | null;
+            /** Current Billing Interval */
+            current_billing_interval?: ("month" | "year") | null;
             /** Current Plan Id */
             current_plan_id?: string | null;
             /** Plans */
@@ -25149,6 +25156,12 @@ export type components = {
         /** SubscriptionCheckoutRequest */
         SubscriptionCheckoutRequest: {
             /**
+             * Interval
+             * @default month
+             * @enum {string}
+             */
+            interval: "month" | "year";
+            /**
              * Plan Id
              * Format: uuid
              */
@@ -25156,6 +25169,10 @@ export type components = {
         };
         /** SubscriptionPlan */
         SubscriptionPlan: {
+            /** Annual Discount Percent */
+            annual_discount_percent?: string | null;
+            /** Annual Price Usd */
+            readonly annual_price_usd: string | null;
             /**
              * Billing Enabled
              * @default false
@@ -25203,6 +25220,10 @@ export type components = {
          * @description Full plan details for admin management, including linked profile data.
          */
         SubscriptionPlanAdmin: {
+            /** Annual Discount Percent */
+            annual_discount_percent?: string | null;
+            /** Annual Price Usd */
+            readonly annual_price_usd: string | null;
             /**
              * Billing Enabled
              * @default false
@@ -25270,6 +25291,8 @@ export type components = {
             } | null;
             /** Sort Order */
             sort_order: number;
+            /** Stripe Annual Price Id */
+            stripe_annual_price_id?: string | null;
             /** Stripe Credit Product Id */
             stripe_credit_product_id?: string | null;
             /** Stripe Price Id */
@@ -25287,6 +25310,8 @@ export type components = {
         };
         /** SubscriptionPlanInput */
         SubscriptionPlanInput: {
+            /** Annual Discount Percent */
+            annual_discount_percent?: number | string | null;
             /**
              * Billing Enabled
              * @default false
@@ -25359,14 +25384,16 @@ export type components = {
             sort_order: number;
             /** Stripe Credit Product Id */
             stripe_credit_product_id?: string | null;
-            /** Stripe Price Id */
-            stripe_price_id?: string | null;
         };
         /**
          * SubscriptionPlanWithLimits
          * @description Plan with its linked feature profile limits for the upgrade modal.
          */
         SubscriptionPlanWithLimits: {
+            /** Annual Discount Percent */
+            annual_discount_percent?: string | null;
+            /** Annual Price Usd */
+            readonly annual_price_usd: string | null;
             /**
              * Billing Enabled
              * @default false
