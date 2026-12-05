@@ -2435,6 +2435,9 @@ export type paths = {
         /**
          * List Org Databases
          * @description All registered databases of the org, across schemas — Databases page.
+         *
+         *     Readable by operators: their Database Sync page shows only the Query tab
+         *     (issue #251), and it needs the list to pick a database.
          */
         get: operations["list_org_databases_api_databases_get"];
         put?: never;
@@ -2487,6 +2490,46 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/databases/{database_id}/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Database Catalog
+         * @description The database's objects, columns and foreign keys, the synced ones annotated with the schema.
+         */
+        get: operations["database_catalog_api_databases__database_id__catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/catalog/ddl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Object Ddl
+         * @description One object's definition (CREATE statement).
+         */
+        get: operations["object_ddl_api_databases__database_id__catalog_ddl_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/databases/{database_id}/changes": {
         parameters: {
             query?: never;
@@ -2522,6 +2565,7 @@ export type paths = {
          * @description Cheap convergence verification: per-table hash over (identity, revision).
          *
          *     Entities of every linked schema hash into their (possibly shared) table.
+         *     409 in live state mode: there is no entity state to hash.
          */
         get: operations["database_checksum_api_databases__database_id__checksum_get"];
         put?: never;
@@ -2632,6 +2676,203 @@ export type paths = {
         get: operations["delta_summary_api_databases__database_id__deltas_summary_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/entities/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Database
+         * @description Translate a question into SQL with schema paths, then (with `run`) read its answer.
+         *
+         *     The translation is one LLM call, billed and recorded; the query it gives
+         *     runs read-only through the client. A question the paths cannot answer
+         *     comes back with `translation.unanswerable` and no result.
+         */
+        post: operations["ask_database_api_databases__database_id__entities_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/entities/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pin Entity Path
+         * @description Pin one value as it is stored — the entity's own, or an owned item's (`participants[3].profession`):
+         *     every later enrichment keeps it, until it is released.
+         */
+        post: operations["pin_entity_path_api_databases__database_id__entities_pin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/entities/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List Entity Pins
+         * @description The values of one entity set by hand, which enrichments leave as they are.
+         */
+        post: operations["list_entity_pins_api_databases__database_id__entities_pins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/entities/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query Entities
+         * @description Read entities with SQL with schema paths: one row per entity of the queried type.
+         *
+         *     The query is translated to the database's SQL through the tables the sync
+         *     built (a reference becomes a join, a list an EXISTS — at least one item
+         *     matches), then run read-only through the client like any query of the tab.
+         */
+        post: operations["query_entities_api_databases__database_id__entities_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/entities/query/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Schema Query
+         * @description Problems of SQL with schema paths, located in the text — parsed and translated, never run.
+         *
+         *     Needs no connected client: the paths are checked against the linked
+         *     schemas, and `concept('…')` against the organization's concepts.
+         */
+        post: operations["check_schema_query_api_databases__database_id__entities_query_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/entities/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Entity
+         * @description One entity rebuilt from the database's rows — the detail of a schema-path read's row.
+         */
+        post: operations["read_entity_api_databases__database_id__entities_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/entities/unpin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpin Entity Path
+         * @description Release one pinned value: the next enrichment of the entity writes it again.
+         */
+        post: operations["unpin_entity_path_api_databases__database_id__entities_unpin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/entities/write/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Write
+         * @description Apply a previewed write: each entity whose revision has not moved is written, the others reported.
+         *     With `pin`, the values it sets are pinned: every later enrichment keeps them.
+         */
+        post: operations["confirm_write_api_databases__database_id__entities_write_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/entities/write/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Write
+         * @description What a write would do — entity by entity, before → after. Writes nothing.
+         *
+         *     The write is a statement (UPDATE, INSERT, DELETE or ENRICH), or edits made by
+         *     hand in the grid or an entity's form: one entity each, all previewed and
+         *     confirmed together.
+         */
+        post: operations["preview_write_api_databases__database_id__entities_write_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2771,6 +3012,169 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/databases/{database_id}/queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Saved Queries
+         * @description The organization's query history, or its favorites, newest first.
+         */
+        get: operations["list_saved_queries_api_databases__database_id__queries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/queries/{query_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Saved Query */
+        delete: operations["delete_saved_query_api_databases__database_id__queries__query_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Favorite */
+        patch: operations["update_favorite_api_databases__database_id__queries__query_id__patch"];
+        trace?: never;
+    };
+    "/api/databases/{database_id}/queries/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Favorite */
+        post: operations["create_favorite_api_databases__database_id__queries_favorites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Query
+         * @description Run SQL read-only on the database, statement by statement, stopping at the first error.
+         *
+         *     The client runs each statement in a transaction it always rolls back:
+         *     PostgreSQL refuses any write inside it; SQL Server's client also refuses a
+         *     statement naming a write keyword. Writes to entities go through the entity
+         *     layer instead (SQL with schema paths), never through this endpoint.
+         */
+        post: operations["run_query_api_databases__database_id__query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/query/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Query
+         * @description Stop the statement a run is executing; the run returns with that statement marked cancelled.
+         */
+        post: operations["cancel_query_api_databases__database_id__query__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/query/paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Query Paths
+         * @description Every entity type and property path SQL with schema paths can name, with their descriptions.
+         */
+        get: operations["query_paths_api_databases__database_id__query_paths_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/query/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Query Status
+         * @description Whether the Query tab can run queries now: a client is connected, recent enough, not --queries=off.
+         */
+        get: operations["query_status_api_databases__database_id__query_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/query/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate Query
+         * @description Errors the database finds in each statement, without running anything (as-you-type checks).
+         *
+         *     PostgreSQL prepares the statement; SQL Server compiles it under NOEXEC.
+         *     Parameters are checked with no value.
+         */
+        post: operations["validate_query_api_databases__database_id__query_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/databases/{database_id}/relational-map": {
         parameters: {
             query?: never;
@@ -2821,6 +3225,10 @@ export type paths = {
          *     The sync host that manages the registration keeps it when it can serve
          *     the new database (same database type, a current ee-database), unless
          *     `target_host` names another one.
+         *
+         *     In live state mode the current database is the only copy: its client must
+         *     be connected and answer queries, and every entity is read from it into
+         *     the entity state first (409 `live_state_needs_client` otherwise).
          *
          *     An API-key consumer (n8n, Make, MCP, REST) is not disconnected: a workflow
          *     still pointed at the current database would apply the new feed there, so
@@ -3090,7 +3498,9 @@ export type paths = {
         put?: never;
         /**
          * Create Session
-         * @description Exchange a Turnstile token for a demo session (bypassed on local deployments).
+         * @description Exchange a Turnstile token for the public visitor session (bypassed on local deployments).
+         *
+         *     The session is the one the needs chat accepts too (`services/security/public_session.py`).
          */
         post: operations["create_session_api_demo_session_post"];
         delete?: never;
@@ -3602,6 +4012,99 @@ export type paths = {
         get: operations["read_timeline_api_monitor_timeline_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/needs/chat/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stream Need Chat
+         * @description Relay one message of an anonymous visitor to the needs advisor.
+         *
+         *     The message is stored before the relay is called and the answer once the stream
+         *     ends, in the visitor's conversation (a new one when the body names none — the
+         *     first frame says which). It is counted at the same point, so a message the relay
+         *     then fails to answer still counts. A conversation an account has claimed is no
+         *     longer reachable here: it continues in the signed-in chat.
+         */
+        post: operations["stream_need_chat_api_needs_chat_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/needs/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Config
+         * @description What the public chat needs before the first message.
+         */
+        get: operations["get_config_api_needs_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/needs/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Conversation
+         * @description The visitor's conversation, read back by the browser that kept its id.
+         *
+         *     The id is the visitor's only handle: whoever holds it reads the conversation,
+         *     any reply from the team included, until an account claims it. Reading it is
+         *     reading the team's reply.
+         */
+        get: operations["read_conversation_api_needs_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/needs/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Session
+         * @description Exchange a Turnstile token for the public visitor session (bypassed on local deployments).
+         *
+         *     The same session the demo mints and accepts: a visitor who ran the demo opens
+         *     the chat with no second captcha. The captcha keys are the demo settings' own.
+         */
+        post: operations["create_session_api_needs_session_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5838,7 +6341,8 @@ export type paths = {
          * @description Browse the current entity state of a schema (shared by all its databases).
          *
          *     Empty when purge_entity_state removed delivered rows — the pending delta
-         *     feed is then the only remaining view of the data.
+         *     feed is then the only remaining view of the data. 409 when the schema's
+         *     database is in live state mode: it keeps no entity state.
          */
         get: operations["list_schema_entities_api_schemas__schema_id__entities_get"];
         put?: never;
@@ -6498,6 +7002,10 @@ export type paths = {
          *     org-scoped, and forwarded as inline content only — the relay and Hermes never receive an
          *     attachment id, path or URL. ``origin`` (the ``X-Client-Origin`` rule) is kept on a thread
          *     this call opens, so the admin inbox tells an agent's thread (``mcp``) from a person's.
+         *
+         *     ``assistant`` chooses who a new thread is with. A message to the needs advisor counts
+         *     against the same quota, takes no attachment, and fires no ``support.*`` event: its
+         *     thread is reported as a whole by ``need.*`` once it goes quiet.
          */
         post: operations["stream_support_chat_api_support_chat_stream_post"];
         delete?: never;
@@ -6550,6 +7058,54 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/support/conversations/{conversation_id}/actions/{action_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Support Action
+         * @description Confirm or decline a change Rupert proposed in the caller's open conversation.
+         *
+         *     The change runs, with the caller's rights, inside Rupert's waiting tool call, which
+         *     returns the outcome to him. 404 when nothing waits under that id: already answered,
+         *     expired, or not the caller's.
+         */
+        post: operations["decide_support_action_api_support_conversations__conversation_id__actions__action_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support/conversations/{conversation_id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim Conversation
+         * @description Attach the conversation an anonymous visitor had with the needs advisor to the caller.
+         *
+         *     The browser that kept the conversation's id presents it once its visitor has
+         *     signed in. From then on the conversation is the user's: listed with the
+         *     advisor's threads, continued in the panel, kept until they delete it.
+         */
+        post: operations["claim_conversation_api_support_conversations__conversation_id__claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/support/conversations/{conversation_id}/messages": {
         parameters: {
             query?: never;
@@ -6561,7 +7117,9 @@ export type paths = {
         put?: never;
         /**
          * Add Admin Message
-         * @description A system admin's follow-up on a user's thread; the user's bell picks it up.
+         * @description A system admin's follow-up on a thread; its owner's bell picks it up.
+         *
+         *     An anonymous visitor reads it when their browser reopens the conversation.
          */
         post: operations["add_admin_message_api_support_conversations__conversation_id__messages_post"];
         delete?: never;
@@ -7196,6 +7754,26 @@ export type components = {
             sample_json: {
                 [key: string]: unknown;
             };
+        };
+        /** AndCondition */
+        "AndCondition-Input": {
+            /** Items */
+            items: (components["schemas"]["Comparison"] | components["schemas"]["InList"] | components["schemas"]["IsNull"] | components["schemas"]["Between"] | components["schemas"]["AndCondition-Input"] | components["schemas"]["OrCondition-Input"] | components["schemas"]["NotCondition-Input"])[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "and";
+        };
+        /** AndCondition */
+        "AndCondition-Output": {
+            /** Items */
+            items: (components["schemas"]["Comparison"] | components["schemas"]["InList"] | components["schemas"]["IsNull"] | components["schemas"]["Between"] | components["schemas"]["AndCondition-Output"] | components["schemas"]["OrCondition-Output"] | components["schemas"]["NotCondition-Output"])[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "and";
         };
         /** ApiKeyCreate */
         ApiKeyCreate: {
@@ -8734,6 +9312,20 @@ export type components = {
             sample_generation?: components["schemas"]["BenchmarkScoreWeights"];
             schema_generation?: components["schemas"]["BenchmarkScoreWeights"];
         };
+        /** Between */
+        Between: {
+            /** High */
+            high: components["schemas"]["LiteralValue"] | components["schemas"]["ParamValue"] | components["schemas"]["ConceptValue"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "between";
+            /** Low */
+            low: components["schemas"]["LiteralValue"] | components["schemas"]["ParamValue"] | components["schemas"]["ConceptValue"];
+            /** Path */
+            path: string;
+        };
         /** BillingOverview */
         BillingOverview: {
             /** Available Plans */
@@ -8936,6 +9528,72 @@ export type components = {
              */
             route?: string | null;
         };
+        /** CatalogColumnModel */
+        CatalogColumnModel: {
+            /** Default */
+            default?: string | null;
+            /** Name */
+            name: string;
+            /** Nullable */
+            nullable: boolean;
+            /** Position */
+            position: number;
+            /** Schema */
+            schema: string;
+            /** Table */
+            table: string;
+            /** Type */
+            type: string;
+        };
+        /** CatalogForeignKeyModel */
+        CatalogForeignKeyModel: {
+            /** Columns */
+            columns: string[];
+            /** Name */
+            name: string;
+            /** Ref Columns */
+            ref_columns: string[];
+            /** Ref Schema */
+            ref_schema: string;
+            /** Ref Table */
+            ref_table: string;
+            /** Schema */
+            schema: string;
+            /** Table */
+            table: string;
+        };
+        /** CatalogObjectModel */
+        CatalogObjectModel: {
+            /**
+             * Columns
+             * @description Columns a key, constraint or index covers, in key order; the column owning a sequence
+             */
+            columns?: string[];
+            /**
+             * Ident
+             * @description Identifier to ask the object's DDL with
+             */
+            ident: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "table" | "view" | "index" | "constraint" | "sequence" | "function" | "procedure" | "trigger" | "type" | "extension";
+            /** Name */
+            name: string;
+            /**
+             * Parent
+             * @description Table an index, constraint or trigger belongs to; the table whose column owns a sequence
+             */
+            parent?: string | null;
+            /** Schema */
+            schema: string;
+            /**
+             * Subkind
+             * @description A constraint's flavour (primary_key, unique, foreign_key, check, exclusion, default), or an index's (primary, unique; null for a plain index)
+             */
+            subkind?: ("primary_key" | "unique" | "foreign_key" | "check" | "exclusion" | "default" | "primary") | null;
+        };
         /** ChangeOrganizationRequest */
         ChangeOrganizationRequest: {
             /**
@@ -9104,6 +9762,58 @@ export type components = {
              */
             deleted: number;
         };
+        /** ColumnAnnotationModel */
+        ColumnAnnotationModel: {
+            /**
+             * Closed Values
+             * @description The values a closed set allows
+             */
+            closed_values?: string[] | null;
+            /** Description */
+            description?: string | null;
+            /**
+             * Editable
+             * @description A schema-path read: the cell can be set from the grid — an own value that does not identify the entity, or a reference re-pointed by its target's label
+             * @default false
+             */
+            editable: boolean;
+            /**
+             * Json
+             * @description A JSON value (free-form object)
+             * @default false
+             */
+            json: boolean;
+            /**
+             * List Of
+             * @description A schema-path read's list column, which shows its number of items: their entity type, or the value type of a list of values
+             */
+            list_of?: string | null;
+            /**
+             * Multilingual
+             * @default false
+             */
+            multilingual: boolean;
+            /**
+             * Path
+             * @description The schema property the column carries, as Type.property.path ([] = list item)
+             */
+            path: string;
+            /**
+             * Reference Label
+             * @description The target's property a reference shows (a schema-path read): `WHERE <it> = <value>` opens it
+             */
+            reference_label?: string | null;
+            /**
+             * Reference To
+             * @description Entity type a reference column points at
+             */
+            reference_to?: string | null;
+            /**
+             * Semantic Id
+             * @default false
+             */
+            semantic_id: boolean;
+        };
         /**
          * CommonTypeCompare
          * @description One entity type a candidate schema shares with a database's schemas.
@@ -9131,6 +9841,23 @@ export type components = {
              * @description Set (with identity_keys_candidate) when both sides key on a minted semantic_id but their identifying properties (incl. 1-1 nested) differ — semantic IDs would diverge, the link is blocked
              */
             identity_keys_existing?: string[];
+        };
+        /** Comparison */
+        Comparison: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "compare";
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "=" | "<>" | "<" | "<=" | ">" | ">=" | "like" | "not_like";
+            /** Path */
+            path: string;
+            /** Value */
+            value: components["schemas"]["LiteralValue"] | components["schemas"]["ParamValue"] | components["schemas"]["ConceptValue"];
         };
         /**
          * ConceptAlias
@@ -9517,6 +10244,19 @@ export type components = {
             record_id: string;
             /** Schema Name */
             schema_name?: string | null;
+        };
+        /**
+         * ConceptValue
+         * @description The semantic ID of the concept whose text is `text` (exact text or alias, case-insensitive).
+         */
+        ConceptValue: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "concept";
+            /** Text */
+            text: string;
         };
         /**
          * ConfigExport
@@ -10206,6 +10946,38 @@ export type components = {
              */
             target_generation: number;
         };
+        /** DatabaseCatalogResponse */
+        DatabaseCatalogResponse: {
+            /**
+             * Annotations
+             * @description Tables the sync owns, by table name: what the schema says about them and their columns
+             */
+            annotations?: {
+                [key: string]: components["schemas"]["TableAnnotationModel"];
+            };
+            /** Columns */
+            columns: components["schemas"]["CatalogColumnModel"][];
+            /**
+             * Dialect
+             * @enum {string}
+             */
+            dialect: "postgres" | "sqlserver";
+            /** Foreign Keys */
+            foreign_keys: components["schemas"]["CatalogForeignKeyModel"][];
+            /** Objects */
+            objects: components["schemas"]["CatalogObjectModel"][];
+            /**
+             * Query Mode
+             * @description The connected client's --queries mode (null: client older than 1.8.0)
+             */
+            query_mode?: ("off" | "read" | "write") | null;
+            /**
+             * Truncated
+             * @description The database has more objects than one read returns
+             * @default false
+             */
+            truncated: boolean;
+        };
         /**
          * DatabaseCredentialCreateResponse
          * @description One-time response on creation — the only chance to read the refresh token.
@@ -10276,6 +11048,11 @@ export type components = {
             preflight?: components["schemas"]["DatabasePreflightReport"] | null;
             /** Preflight At */
             preflight_at?: string | null;
+            /**
+             * Query Mode
+             * @description The client's --queries mode, announced on connect (ee-database >= 1.8.0): 'write' allows editing entities from the Query tab, 'read' only reading, 'off' no query at all; null = a client older than 1.8.0, which cannot run queries
+             */
+            query_mode?: ("off" | "read" | "write") | null;
             /** Revoked At */
             revoked_at?: string | null;
             /**
@@ -10423,6 +11200,156 @@ export type components = {
             /** User */
             user?: string | null;
         };
+        /**
+         * DatabaseQueryRequest
+         * @description SQL to run, read-only, on the database the sync writes to.
+         */
+        DatabaseQueryRequest: {
+            /**
+             * Cursor Offset
+             * @description Run only the statement under this offset of `sql` (0-based) — the editor's "run the statement under the cursor"; the whole script when absent
+             */
+            cursor_offset?: number | null;
+            /**
+             * Max Rows
+             * @description Rows returned per statement at most
+             * @default 1000
+             */
+            max_rows: number;
+            /**
+             * Parameters
+             * @description Values of the `:name` parameters the SQL uses (null, boolean, number or string)
+             */
+            parameters?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Record History
+             * @description Save the run in the organization's query history
+             * @default true
+             */
+            record_history: boolean;
+            /**
+             * Run Id
+             * @description An id the caller picks, to cancel the run with POST …/query/{run_id}/cancel
+             */
+            run_id?: string | null;
+            /**
+             * Sql
+             * @description One statement or a script. A script is cut into statements on `;` (and on lines holding only GO for SQL Server); they run in order, each in its own read-only transaction, and the run stops at the first error
+             */
+            sql: string;
+            /**
+             * Timeout S
+             * @description Time limit per statement, in seconds
+             * @default 30
+             */
+            timeout_s: number;
+        };
+        /** DatabaseQueryResponse */
+        DatabaseQueryResponse: {
+            /**
+             * Dialect
+             * @enum {string}
+             */
+            dialect: "postgres" | "sqlserver";
+            /** History Id */
+            history_id?: string | null;
+            /** Results */
+            results: components["schemas"]["StatementResult"][];
+        };
+        /**
+         * DatabaseQueryTranslation
+         * @description A plain-language question translated into SQL with schema paths (issue #254).
+         */
+        DatabaseQueryTranslation: {
+            /**
+             * Assumptions
+             * @description How the model read what the question left open
+             */
+            assumptions?: string[];
+            /**
+             * Cost Usd
+             * @description Billed cost of the translation
+             */
+            cost_usd?: number | null;
+            /** Error Message */
+            error_message?: string | null;
+            /**
+             * Input Tokens
+             * @default 0
+             */
+            input_tokens: number;
+            /** Model */
+            model: string;
+            /**
+             * Output Tokens
+             * @default 0
+             */
+            output_tokens: number;
+            /** @description The same query as a tree */
+            query?: components["schemas"]["SchemaQuery-Output"] | null;
+            /** Question */
+            question: string;
+            /** Record Id */
+            record_id?: string | null;
+            /**
+             * Success
+             * @description The model answered with a query, or with why it cannot
+             */
+            success: boolean;
+            /**
+             * Text
+             * @description The query as SQL with schema paths, ready to run
+             */
+            text?: string | null;
+            /**
+             * Unanswerable
+             * @description Why the question cannot be answered from the schema's paths
+             */
+            unanswerable?: string | null;
+        };
+        /**
+         * DatabaseQuestionRequest
+         * @description A question about the database, answered with a query in the schema's terms.
+         */
+        DatabaseQuestionRequest: {
+            /**
+             * Max Rows
+             * @default 200
+             */
+            max_rows: number;
+            /**
+             * Model
+             * @description Model composite key; omitted or 'auto' = the organization's best for enrichment
+             */
+            model?: string | null;
+            /** Parameters */
+            parameters?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Previous
+             * @description The query (SQL with schema paths) the question refines, if any
+             */
+            previous?: string | null;
+            /** Question */
+            question: string;
+            /**
+             * Run
+             * @description Run the translated query (a read) once translated
+             * @default true
+             */
+            run: boolean;
+        };
+        /** DatabaseQuestionResponse */
+        DatabaseQuestionResponse: {
+            /** Job Id */
+            job_id: string;
+            /** @description The translated query's rows, when it was run */
+            result?: components["schemas"]["SchemaQueryResponse"] | null;
+            translation: components["schemas"]["DatabaseQueryTranslation"];
+        };
         /** DatabaseSync */
         DatabaseSync: {
             /**
@@ -10506,7 +11433,10 @@ export type components = {
              * @default false
              */
             propagate_not_null: boolean;
-            /** Purge Entity State */
+            /**
+             * Purge Entity State
+             * @description Delete delivered entity state (stored mode only; ignored under live)
+             */
             purge_entity_state: boolean;
             /**
              * Purge Entity State Delay Days
@@ -10543,6 +11473,13 @@ export type components = {
              * @default false
              */
             snapshot_required: boolean;
+            /**
+             * State Mode
+             * @description 'stored' (entity state kept server-side) or 'live' (the database is read before each write; nothing is kept once delivered)
+             * @default stored
+             * @enum {string}
+             */
+            state_mode: "stored" | "live";
             /**
              * Target Generation
              * @description How many times the target database of this registration was changed (0 = never). Send it back as expected_generation to POST /api/databases/{id}/retarget
@@ -10663,6 +11600,13 @@ export type components = {
              */
             purge_on_ack_delay_days?: number | null;
             /**
+             * State Mode
+             * @description Where the entity state lives between writes (docs/ENTITY_LAYER.md → Live state mode). 'stored' (default): server-side, the merge base of every write. 'live': nowhere — before each write the server reads the entity from the database through the connected ee-database client (1.8.0 or later, run with --queries read or write), writes only what differs, and keeps nothing once delivered. While no such client is connected, enrichments still succeed: their records wait (db_sync_state 'waiting') and are written, oldest first, when one connects. Under 'live' the purge_entity_state options are ignored, and the entity-state and checksum endpoints answer 409 (read the database from the Query tab instead). Switching to 'live' deletes the delivered state; switching back to 'stored' loads it from the database and needs that client
+             * @default stored
+             * @enum {string}
+             */
+            state_mode: "stored" | "live";
+            /**
              * Target Host
              * @description Sync host (id or name) that provisions this registration. Omitted: auto-assigned when exactly one eligible host is connected, else the registration is created unassigned (the response lists connected_hosts to pick from; assign later via PATCH).
              */
@@ -10689,7 +11633,7 @@ export type components = {
             connected_hosts?: components["schemas"]["ConnectedHostRef"][];
             /**
              * Custody Warning
-             * @description Set when purge_entity_state is enabled: delivered entity rows are deleted server-side, making the replica the ONLY complete copy — backups become the consumer's responsibility, snapshots turn partial, and unlinking loses the un-replicated window permanently
+             * @description Set when purge_entity_state is enabled, or the state mode is 'live': delivered entity rows are not kept server-side, making the replica the ONLY complete copy — backups become the consumer's responsibility, snapshots turn partial, and unlinking loses the un-replicated window permanently
              */
             custody_warning?: string | null;
             database: components["schemas"]["DatabaseSync"];
@@ -10858,15 +11802,21 @@ export type components = {
             skipped_items?: string[];
             /**
              * Status
-             * @description Three-state view of `saved`: 'rejected' (nothing was written), 'saved' (everything the run produced was written), or 'partial' — the entity landed but some of what it produced did NOT and nothing re-sends it (skipped_items dropped by a skip_children database, detached_references cut by one, key_collisions dropped as duplicate identities). A partial write is silent data loss until the schema is fixed and the entity re-enriched, so treat it as a warning, not a success
+             * @description View of `saved`: 'rejected' (nothing was written), 'saved' (everything the run produced was written), or 'partial' — the entity landed but some of what it produced did NOT and nothing re-sends it (skipped_items dropped by a skip_children database, detached_references cut by one, key_collisions dropped as duplicate identities). A partial write is silent data loss until the schema is fixed and the entity re-enriched, so treat it as a warning, not a success. 'waiting': not written yet (see `waiting`)
              * @enum {string}
              */
-            readonly status: "saved" | "partial" | "rejected";
+            readonly status: "saved" | "partial" | "rejected" | "waiting";
             /**
              * Unique Conflicts
              * @description Declared unique groups this enrichment would have violated on a database that materializes them. The write was refused whole (nothing stored, no delta queued): the alternative is a delta the replica's UNIQUE index rejects, which stalls its entire feed
              */
             unique_conflicts?: components["schemas"]["EntityUniqueConflict"][];
+            /**
+             * Waiting
+             * @description Nothing was written yet: the schema's database is in live state mode and no ee-database client answering queries is connected, or older records of the schema still wait. The record is written when one connects, oldest first (saved=false until then)
+             * @default false
+             */
+            waiting: boolean;
         };
         /**
          * DatabaseSyncRelationalMapResponse
@@ -10951,6 +11901,11 @@ export type components = {
             purge_on_ack?: boolean | null;
             /** Purge On Ack Delay Days */
             purge_on_ack_delay_days?: number | null;
+            /**
+             * State Mode
+             * @description 'stored' → 'live' deletes the state no undelivered delta needs; 'live' → 'stored' first loads every entity from the database, and is refused (409 live_state_needs_client) without a connected client answering queries
+             */
+            state_mode?: ("stored" | "live") | null;
             /**
              * Target Host
              * @description Sync host (id or name) to assign. Present-with-null clears the assignment; absent leaves it untouched.
@@ -12789,6 +13744,50 @@ export type components = {
                 [key: string]: unknown;
             } | null;
         };
+        /** EntityChangePreview */
+        EntityChangePreview: {
+            /**
+             * After
+             * @description Each changed path's value after
+             */
+            after?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Before
+             * @description Each changed path's value before
+             */
+            before?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Edit
+             * @description Edits made by hand: the position of the edit this change previews
+             */
+            edit?: number | null;
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Identity
+             * @description Its key columns and values
+             */
+            identity?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Label
+             * @description How the entity reads to a person: its label, else its keys
+             */
+            label: string;
+            /** Reason */
+            reason?: string | null;
+            semantic_id?: components["schemas"]["SemanticIdChange"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "applied" | "refused" | "conflict" | "not_found";
+        };
         /**
          * EntityDefinition
          * @description Entity type definition used for both root and $defs entities.
@@ -12878,6 +13877,28 @@ export type components = {
              * @constant
              */
             type: "object";
+        };
+        /**
+         * EntityEdit
+         * @description The changes made by hand to one entity, in the grid or its form.
+         */
+        EntityEdit: {
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Identity
+             * @description The entity's identity columns, as `identities` of a schema-path read names them
+             */
+            identity: {
+                [key: string]: unknown;
+            };
+            /**
+             * Set
+             * @description Its changes, by path: a single value (a multilingual one in the key language, or `name.fr`), a database key (which re-keys the entity), a reference re-pointed by its target's label, a list of values written whole, or a value of an item it owns by the item's position (`participants[3].role`)
+             */
+            set: {
+                [key: string]: unknown;
+            };
         };
         /**
          * EntityIndexSpec
@@ -13027,6 +14048,87 @@ export type components = {
             record_id: string | null;
             /** Success */
             success: boolean;
+        };
+        /** EntityPinModel */
+        EntityPinModel: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Id */
+            created_by_id?: string | null;
+            /** Path */
+            path: string;
+            /** Record Id */
+            record_id?: string | null;
+        };
+        /**
+         * EntityPinsRequest
+         * @description One entity, by its keys (`keys` of an entity read), and for a pin or an unpin the value's path.
+         */
+        EntityPinsRequest: {
+            /**
+             * Document
+             * @description The entity as the caller read it (`document` of an entity read): an item's position is its position there, the item found by what identifies it; without it, its position in the stored state
+             */
+            document?: {
+                [key: string]: unknown;
+            } | null;
+            /** Entity Type */
+            entity_type: string;
+            /** Keys */
+            keys: {
+                [key: string]: unknown;
+            };
+            /**
+             * Path
+             * @description Pin / unpin: the value's path; an owned item's by its position (`participants[3].profession`)
+             */
+            path?: string | null;
+        };
+        /** EntityPinsResponse */
+        EntityPinsResponse: {
+            /** Pins */
+            pins: components["schemas"]["EntityPinModel"][];
+        };
+        /**
+         * EntityReadRequest
+         * @description One entity to rebuild from the database's rows, by the identity a schema-path read returned.
+         */
+        EntityReadRequest: {
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Identity
+             * @description The row's identity columns, as `identities` of a schema-path read names them
+             */
+            identity: {
+                [key: string]: unknown;
+            };
+        };
+        /** EntityReadResponse */
+        EntityReadResponse: {
+            /**
+             * Document
+             * @description The entity as one nested document: owned items inlined, a reference as its target's identity
+             */
+            document: {
+                [key: string]: unknown;
+            };
+            /** Entity Type */
+            entity_type: string;
+            /** Keys */
+            keys?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Revision
+             * @description The row's _sync_revision
+             */
+            revision?: number | null;
+            /** Semantic Id */
+            semantic_id?: string | null;
         };
         /**
          * EntityRegion
@@ -13485,6 +14587,36 @@ export type components = {
             error_message?: string | null;
             /** Model */
             model: string;
+        };
+        /** FavoriteCreateRequest */
+        FavoriteCreateRequest: {
+            /**
+             * Language
+             * @default sql
+             * @enum {string}
+             */
+            language: "sql" | "schema";
+            /** Parameters */
+            parameters?: {
+                [key: string]: unknown;
+            } | null;
+            /** Question */
+            question?: string | null;
+            /** Sql Text */
+            sql_text: string;
+            /** Title */
+            title: string;
+        };
+        /** FavoriteUpdateRequest */
+        FavoriteUpdateRequest: {
+            /** Parameters */
+            parameters?: {
+                [key: string]: unknown;
+            } | null;
+            /** Sql Text */
+            sql_text?: string | null;
+            /** Title */
+            title?: string | null;
         };
         /**
          * FieldConflict
@@ -14286,6 +15418,23 @@ export type components = {
             /** Replaces */
             replaces: string[][];
         };
+        /** InList */
+        InList: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "in";
+            /**
+             * Negated
+             * @default false
+             */
+            negated: boolean;
+            /** Path */
+            path: string;
+            /** Values */
+            values: (components["schemas"]["LiteralValue"] | components["schemas"]["ParamValue"] | components["schemas"]["ConceptValue"])[];
+        };
         /**
          * InventoryCriterion
          * @description One weighted criterion of a business model's score.
@@ -14436,6 +15585,21 @@ export type components = {
              * @enum {string}
              */
             verdict: "designation" | "collides" | "positional" | "measures";
+        };
+        /** IsNull */
+        IsNull: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "is_null";
+            /**
+             * Negated
+             * @default false
+             */
+            negated: boolean;
+            /** Path */
+            path: string;
         };
         /**
          * JobsListResponse
@@ -14624,6 +15788,16 @@ export type components = {
              * @description Delta-available notification endpoint for THIS schema's deltas. Registered by the consumer (the n8n trigger sets it automatically); null detaches it. The signing secret is minted on first attach and kept across re-points
              */
             webhook_url?: string | null;
+        };
+        /** LiteralValue */
+        LiteralValue: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "literal";
+            /** Value */
+            value: string | number | boolean | null;
         };
         /**
          * LLMModel
@@ -14854,6 +16028,20 @@ export type components = {
              * Format: uuid
              */
             id: string;
+        };
+        /**
+         * MissingFeature
+         * @description One need the conversation raised that the product does not cover.
+         */
+        MissingFeature: {
+            /** Complementary Tools */
+            complementary_tools?: string[];
+            /** Confirmed By Visitor */
+            confirmed_by_visitor: boolean;
+            /** In Scope */
+            in_scope: boolean;
+            /** Need */
+            need: string;
         };
         /**
          * ModelBenchmarkScores
@@ -16215,6 +17403,95 @@ export type components = {
             points: components["schemas"]["MonitorTimelinePoint"][];
         };
         /**
+         * NeedChatRequest
+         * @description One message of an anonymous visitor to the needs advisor.
+         *
+         *     ``conversation_id`` is the conversation the visitor's browser kept, or null to
+         *     open one — the stream's first frame names it. ``entry`` says how the visitor
+         *     arrived (the invitation's id) and is kept on a conversation this call opens.
+         */
+        NeedChatRequest: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Entry */
+            entry?: string | null;
+            /** Message */
+            message: string;
+            /** Page */
+            page?: string | null;
+        };
+        /**
+         * NeedPublicConversation
+         * @description An unattached conversation read back by the browser that holds its id.
+         */
+        NeedPublicConversation: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Messages */
+            messages: components["schemas"]["NeedPublicMessage"][];
+        };
+        /**
+         * NeedPublicMessage
+         * @description One turn as an anonymous visitor reads it back: no author, no account data.
+         */
+        NeedPublicMessage: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant" | "admin";
+            /** Text */
+            text: string;
+        };
+        /**
+         * NeedReport
+         * @description The advisor's structured account of a conversation, written in French.
+         */
+        NeedReport: {
+            /** Features Covering */
+            features_covering?: string[];
+            /** Features Missing */
+            features_missing?: components["schemas"]["MissingFeature"][];
+            /** Features Presented */
+            features_presented?: string[];
+            /** Questions Asked */
+            questions_asked?: string[];
+            /** Summary */
+            summary: string;
+            /**
+             * Visitor Context
+             * @default
+             */
+            visitor_context: string;
+        };
+        /**
+         * NeedsConfigResponse
+         * @description What the public chat needs before the first message.
+         */
+        NeedsConfigResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Max Message Chars */
+            max_message_chars: number;
+            /** Max Messages Per Conversation */
+            max_messages_per_conversation: number;
+            /** Turnstile Site Key */
+            turnstile_site_key?: string | null;
+        };
+        /**
          * NestRegionRequest
          * @description Materialize a logical entity region in the physical schema.
          *
@@ -16300,6 +17577,26 @@ export type components = {
              */
             success: boolean;
         };
+        /** NotCondition */
+        "NotCondition-Input": {
+            /** Item */
+            item: components["schemas"]["Comparison"] | components["schemas"]["InList"] | components["schemas"]["IsNull"] | components["schemas"]["Between"] | components["schemas"]["AndCondition-Input"] | components["schemas"]["OrCondition-Input"] | components["schemas"]["NotCondition-Input"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "not";
+        };
+        /** NotCondition */
+        "NotCondition-Output": {
+            /** Item */
+            item: components["schemas"]["Comparison"] | components["schemas"]["InList"] | components["schemas"]["IsNull"] | components["schemas"]["Between"] | components["schemas"]["AndCondition-Output"] | components["schemas"]["OrCondition-Output"] | components["schemas"]["NotCondition-Output"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "not";
+        };
         /** OAuthGrantListItem */
         OAuthGrantListItem: {
             /** Client Id */
@@ -16334,6 +17631,41 @@ export type components = {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** ObjectDdlResponse */
+        ObjectDdlResponse: {
+            /** Ddl */
+            ddl: string;
+        };
+        /** OrCondition */
+        "OrCondition-Input": {
+            /** Items */
+            items: (components["schemas"]["Comparison"] | components["schemas"]["InList"] | components["schemas"]["IsNull"] | components["schemas"]["Between"] | components["schemas"]["AndCondition-Input"] | components["schemas"]["OrCondition-Input"] | components["schemas"]["NotCondition-Input"])[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "or";
+        };
+        /** OrCondition */
+        "OrCondition-Output": {
+            /** Items */
+            items: (components["schemas"]["Comparison"] | components["schemas"]["InList"] | components["schemas"]["IsNull"] | components["schemas"]["Between"] | components["schemas"]["AndCondition-Output"] | components["schemas"]["OrCondition-Output"] | components["schemas"]["NotCondition-Output"])[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "or";
+        };
+        /** OrderItem */
+        OrderItem: {
+            /**
+             * Descending
+             * @default false
+             */
+            descending: boolean;
+            /** Path */
+            path: string;
         };
         /**
          * OrganizationDetailResponse
@@ -16415,6 +17747,11 @@ export type components = {
             slug: string;
             /** State Region */
             state_region?: string | null;
+            /**
+             * Support Data Access
+             * @default true
+             */
+            support_data_access: boolean;
             /** Website */
             website?: string | null;
         };
@@ -16579,6 +17916,8 @@ export type components = {
             schema_retention_days?: number | null;
             /** State Region */
             state_region?: string | null;
+            /** Support Data Access */
+            support_data_access?: boolean | null;
             /** Website */
             website?: string | null;
         };
@@ -16623,6 +17962,16 @@ export type components = {
             last_used_at?: string | null;
             /** Redirect Uris */
             redirect_uris: string[];
+        };
+        /** ParamValue */
+        ParamValue: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "param";
+            /** Name */
+            name: string;
         };
         /**
          * PendingUserResponse
@@ -18370,6 +19719,101 @@ export type components = {
             removed: number;
         };
         /**
+         * QueryChannelStatus
+         * @description Whether the Query tab can run anything right now, and why not.
+         */
+        QueryChannelStatus: {
+            /** Available */
+            available: boolean;
+            /**
+             * Dialect
+             * @enum {string}
+             */
+            dialect: "postgres" | "sqlserver";
+            /** Message */
+            message?: string | null;
+            /** Query Mode */
+            query_mode?: ("off" | "read" | "write") | null;
+            /** Reason */
+            reason?: ("not_connected" | "queries_unsupported" | "queries_off") | null;
+        };
+        /** QueryPathInfo */
+        QueryPathInfo: {
+            /** Closed Values */
+            closed_values?: string[] | null;
+            /** Description */
+            description?: string | null;
+            /**
+             * Identifies
+             * @description The value identifies its entity: a database key (setting it re-keys the entity in place) or its semantic ID (composed from the identifying values, never set)
+             * @default false
+             */
+            identifies: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "value" | "object" | "reference" | "list";
+            /**
+             * Multilingual
+             * @default false
+             */
+            multilingual: boolean;
+            /**
+             * Owned
+             * @description A list of entities its owner owns: their values are edited from it
+             * @default false
+             */
+            owned: boolean;
+            /** Path */
+            path: string;
+            /**
+             * Semantic Id
+             * @default false
+             */
+            semantic_id: boolean;
+            /** Target Type */
+            target_type?: string | null;
+            /** Value Type */
+            value_type?: string | null;
+        };
+        /**
+         * QueryPathsResponse
+         * @description Every type and path a query can name: autocompletion, and what a model is shown (#254).
+         */
+        QueryPathsResponse: {
+            /** Key Language */
+            key_language?: string | null;
+            /** Types */
+            types: components["schemas"]["QueryTypeInfo"][];
+        };
+        /** QueryResultColumn */
+        QueryResultColumn: {
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @description The database's type name, lower case
+             */
+            type: string;
+        };
+        /** QueryTypeInfo */
+        QueryTypeInfo: {
+            /** Description */
+            description?: string | null;
+            /** Entity Type */
+            entity_type: string;
+            /** Is Root */
+            is_root: boolean;
+            /**
+             * Label
+             * @description The property a reference to this type shows, and opens it by (`WHERE <it> = …`)
+             */
+            label?: string | null;
+            /** Paths */
+            paths: components["schemas"]["QueryPathInfo"][];
+        };
+        /**
          * QuestionAnswer
          * @description A user's answer to one interactive clarifying question.
          */
@@ -18441,7 +19885,7 @@ export type components = {
             db_sync_error?: string | null;
             /**
              * Db Sync State
-             * @description Entity-layer outcome of this record: 'saved' (admitted, deltas queued for every linked database), 'partial' (the entity landed but some rows did not), or 'rejected' (the admission gate refused it; nothing was stored). Null = never attempted — the schema has no linked database, the run opted out with database_sync=false, or the record predates this tracking. NOTE 'saved' means queued, not applied by the consumer's replica: apply state is per-database and lives on the delta feed, never on a record.
+             * @description Entity-layer outcome of this record: 'saved' (admitted, deltas queued for every linked database), 'partial' (the entity landed but some rows did not), 'rejected' (the admission gate refused it; nothing was stored), or 'waiting' (the database is in live state mode and no client answering queries is connected yet). Null = never attempted — the schema has no linked database, the run opted out with database_sync=false, or the record predates this tracking. NOTE 'saved' means queued, not applied by the consumer's replica: apply state is per-database and lives on the delta feed, never on a record.
              */
             db_sync_state?: string | null;
             /**
@@ -18678,6 +20122,11 @@ export type components = {
              * @default 0
              */
             skipped: number;
+            /**
+             * Waiting
+             * @default 0
+             */
+            waiting: number;
         };
         /**
          * RecordInjectionResult
@@ -18709,10 +20158,10 @@ export type components = {
             source_record_id?: string | null;
             /**
              * Status
-             * @description 'saved'/'partial'/'rejected' mirror the entity-layer outcome; 'skipped' means nothing was attempted — the item named no linked, published schema, or it is a base record of a fusion in the same request (the fused result is what the entity layer stores).
+             * @description 'saved'/'partial'/'rejected'/'waiting' mirror the entity-layer outcome; 'skipped' means nothing was attempted — the item named no linked, published schema, or it is a base record of a fusion in the same request (the fused result is what the entity layer stores).
              * @enum {string}
              */
-            status: "saved" | "partial" | "rejected" | "skipped";
+            status: "saved" | "partial" | "rejected" | "waiting" | "skipped";
             /**
              * Validation Errors
              * @description Schema-validation errors against the current published contract. Non-empty means the output was refused before the admission gate — typically the schema changed since the record was produced.
@@ -18806,7 +20255,7 @@ export type components = {
             db_sync_error?: string | null;
             /**
              * Db Sync State
-             * @description Entity-layer outcome of this record: 'saved' (admitted, deltas queued for every linked database), 'partial' (the entity landed but some rows did not), or 'rejected' (the admission gate refused it; nothing was stored). Null = never attempted — the schema has no linked database, the run opted out with database_sync=false, or the record predates this tracking. NOTE 'saved' means queued, not applied by the consumer's replica: apply state is per-database and lives on the delta feed, never on a record.
+             * @description Entity-layer outcome of this record: 'saved' (admitted, deltas queued for every linked database), 'partial' (the entity landed but some rows did not), 'rejected' (the admission gate refused it; nothing was stored), or 'waiting' (the database is in live state mode and no client answering queries is connected yet). Null = never attempted — the schema has no linked database, the run opted out with database_sync=false, or the record predates this tracking. NOTE 'saved' means queued, not applied by the consumer's replica: apply state is per-database and lives on the delta feed, never on a record.
              */
             db_sync_state?: string | null;
             /**
@@ -19016,7 +20465,7 @@ export type components = {
             gate_missing_fields?: string[];
             /**
              * Gate State
-             * @description The stored admission-gate outcome: 'saved', 'partial' or 'rejected'
+             * @description The stored admission-gate outcome: 'saved', 'partial', 'rejected' or 'waiting'
              */
             gate_state?: string | null;
             /**
@@ -19036,9 +20485,9 @@ export type components = {
             record_id: string;
             /**
              * State
-             * @description Resolved outcome, worst-state-wins across every database: 'rejected' (the admission gate refused it — nothing was queued), 'failed' (a replica refused the batch; its rows are quarantined), 'pending' (queued, not yet acknowledged), 'partial' (admitted but some rows were dropped and nothing re-sends them), 'applied' (every queued row was acknowledged), 'queued' (admitted, but the record predates the delta link so apply state is unknowable). Null when no write was ever attempted
+             * @description Resolved outcome, worst-state-wins across every database: 'rejected' (the admission gate refused it — nothing was queued), 'failed' (a replica refused the batch; its rows are quarantined), 'waiting' (not written yet: the database is in live state mode and no client answering queries is connected), 'pending' (queued, not yet acknowledged), 'partial' (admitted but some rows were dropped and nothing re-sends them), 'applied' (every queued row was acknowledged), 'queued' (admitted, but the record predates the delta link so apply state is unknowable). Null when no write was ever attempted
              */
-            state?: ("rejected" | "failed" | "pending" | "partial" | "applied" | "queued") | null;
+            state?: ("rejected" | "failed" | "waiting" | "pending" | "partial" | "applied" | "queued") | null;
             /** Synced At */
             synced_at?: string | null;
         };
@@ -19831,6 +21280,68 @@ export type components = {
              * @description Reject samples whose array-item objects share no field at all — a field-rename drift leaves such items with no always-present property, hence no possible row identity. Omitted means strict; set false to generate anyway (every drifting field then becomes nullable).
              */
             strict_field_conformance?: boolean | null;
+        };
+        /**
+         * SavedQuery
+         * @description A history entry or a favorite, shared with the organization.
+         */
+        SavedQuery: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Id */
+            created_by_id?: string | null;
+            /** Created By Name */
+            created_by_name?: string | null;
+            /** Credits */
+            credits?: number | null;
+            /** Elapsed Ms */
+            elapsed_ms?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "history" | "favorite";
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "sql" | "schema";
+            /** Parameters */
+            parameters?: {
+                [key: string]: unknown;
+            } | null;
+            /** Question */
+            question?: string | null;
+            /** Row Count */
+            row_count?: number | null;
+            /**
+             * Schema Database Id
+             * Format: uuid
+             */
+            schema_database_id: string;
+            /** Sql Text */
+            sql_text: string;
+            /** Status */
+            status?: ("ok" | "error") | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** SavedQueryListResponse */
+        SavedQueryListResponse: {
+            /** Items */
+            items: components["schemas"]["SavedQuery"][];
+            /** Total */
+            total: number;
         };
         /**
          * SavedSchemaCreate
@@ -20761,6 +22272,158 @@ export type components = {
             unserved?: components["schemas"]["DatabaseUnservedIntents"][];
         };
         /**
+         * SchemaQuery
+         * @description A read in the schema's terms: one entity type, the paths to show, a filter, an order.
+         */
+        "SchemaQuery-Input": {
+            /**
+             * Entity Type
+             * @description The entity type queried (a root or shared type)
+             */
+            entity_type: string;
+            /**
+             * Fields
+             * @description Paths shown as columns; empty = the type's own scalar properties
+             */
+            fields?: string[];
+            /** Limit */
+            limit?: number | null;
+            /** Offset */
+            offset?: number | null;
+            /** Order By */
+            order_by?: components["schemas"]["OrderItem"][];
+            /** Where */
+            where?: (components["schemas"]["Comparison"] | components["schemas"]["InList"] | components["schemas"]["IsNull"] | components["schemas"]["Between"] | components["schemas"]["AndCondition-Input"] | components["schemas"]["OrCondition-Input"] | components["schemas"]["NotCondition-Input"]) | null;
+        };
+        /**
+         * SchemaQuery
+         * @description A read in the schema's terms: one entity type, the paths to show, a filter, an order.
+         */
+        "SchemaQuery-Output": {
+            /**
+             * Entity Type
+             * @description The entity type queried (a root or shared type)
+             */
+            entity_type: string;
+            /**
+             * Fields
+             * @description Paths shown as columns; empty = the type's own scalar properties
+             */
+            fields?: string[];
+            /** Limit */
+            limit?: number | null;
+            /** Offset */
+            offset?: number | null;
+            /** Order By */
+            order_by?: components["schemas"]["OrderItem"][];
+            /** Where */
+            where?: (components["schemas"]["Comparison"] | components["schemas"]["InList"] | components["schemas"]["IsNull"] | components["schemas"]["Between"] | components["schemas"]["AndCondition-Output"] | components["schemas"]["OrCondition-Output"] | components["schemas"]["NotCondition-Output"]) | null;
+        };
+        /**
+         * SchemaQueryRequest
+         * @description A read in the schema's terms: the typed text, or its query tree.
+         */
+        SchemaQueryRequest: {
+            /**
+             * Max Rows
+             * @default 200
+             */
+            max_rows: number;
+            /**
+             * Parameters
+             * @description Values of the :name parameters
+             */
+            parameters?: {
+                [key: string]: unknown;
+            };
+            /** @description The query tree, instead of `text` */
+            query?: components["schemas"]["SchemaQuery-Input"] | null;
+            /**
+             * Question
+             * @description The plain-language question this query answers (kept in the history)
+             */
+            question?: string | null;
+            /**
+             * Record History
+             * @default true
+             */
+            record_history: boolean;
+            /** Run Id */
+            run_id?: string | null;
+            /**
+             * Text
+             * @description SELECT <Type> [(path, …)] [WHERE …] [ORDER BY path [DESC], …] [LIMIT n] [OFFSET n], paths being the schema's property names joined by dots
+             */
+            text?: string | null;
+            /**
+             * Timeout S
+             * @default 30
+             */
+            timeout_s: number;
+        };
+        /** SchemaQueryResponse */
+        SchemaQueryResponse: {
+            /**
+             * Column Notes
+             * @description What each shown path carries in the schema
+             */
+            column_notes?: {
+                [key: string]: components["schemas"]["ColumnAnnotationModel"];
+            };
+            /**
+             * Columns
+             * @description The shown paths, in order
+             */
+            columns: string[];
+            /**
+             * Elapsed Ms
+             * @default 0
+             */
+            elapsed_ms: number;
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Error
+             * @description The database's message when it refused the SQL
+             */
+            error?: string | null;
+            /** History Id */
+            history_id?: string | null;
+            /**
+             * Identities
+             * @description Each row's entity identity (database key columns, or `_id`)
+             */
+            identities?: {
+                [key: string]: unknown;
+            }[];
+            query: components["schemas"]["SchemaQuery-Output"];
+            /**
+             * Row Count
+             * @default 0
+             */
+            row_count: number;
+            /**
+             * Rows
+             * @description One row per entity, values in `columns` order
+             */
+            rows?: unknown[][];
+            /**
+             * Sql
+             * @description The SQL the database ran
+             */
+            sql: string;
+            /**
+             * Text
+             * @description The query as SQL with schema paths (the tree rendered back)
+             */
+            text: string;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+        };
+        /**
          * SchemaRegionMatch
          * @description One reference region and the candidate region its members mostly landed in.
          */
@@ -21008,6 +22671,45 @@ export type components = {
              * @description The identity participants actually composing this concept's text, IN COMPOSITION ORDER (relative dotted paths) — the semantic_source_keys selection when set, else the schema's default composition. Two schemas mint the same ids only when their lists match position by position. None only when the object has no usable identifying property at all
              */
             source_keys?: string[] | null;
+        };
+        /**
+         * SemanticIdChange
+         * @description The semantic ID a change recomposes, because it changed a value the ID is composed from.
+         */
+        SemanticIdChange: {
+            /**
+             * After
+             * @description The concept it resolves to; null for a new one, minted on confirmation
+             */
+            after?: string | null;
+            /** Before */
+            before?: string | null;
+            /**
+             * Matched Text
+             * @description The existing concept's text
+             */
+            matched_text?: string | null;
+            /**
+             * Merge Into
+             * @description The semantic ID is the entity's database key and another entity holds it already: confirming merges the two concepts and writes the change on that entity (its label)
+             */
+            merge_into?: string | null;
+            /**
+             * Outcome
+             * @description How it resolved: the same text, the same code, the judge's pick among close concepts, or a new concept
+             * @enum {string}
+             */
+            outcome: "exact" | "code" | "judge" | "new";
+            /**
+             * Path
+             * @description The semantic-ID property
+             */
+            path: string;
+            /**
+             * Text
+             * @description The identity text composed from the values
+             */
+            text: string;
         };
         /**
          * SemanticIdentityMerge
@@ -21376,6 +23078,28 @@ export type components = {
             source: string;
             /** Supports Embeddings */
             supports_embeddings?: boolean | null;
+        };
+        /** SqlProblem */
+        SqlProblem: {
+            /** End */
+            end: number;
+            /** Message */
+            message: string;
+            /**
+             * Start
+             * @description Offset of the statement in the text (0-based)
+             */
+            start: number;
+        };
+        /** SqlValidateRequest */
+        SqlValidateRequest: {
+            /** Sql */
+            sql: string;
+        };
+        /** SqlValidateResponse */
+        SqlValidateResponse: {
+            /** Problems */
+            problems: components["schemas"]["SqlProblem"][];
         };
         /**
          * SSEArbitrationCompleted
@@ -22066,6 +23790,43 @@ export type components = {
             status: string;
             /** Total Fields */
             total_fields: number;
+            /**
+             * Ts
+             * @description When the event was emitted (Unix epoch milliseconds)
+             */
+            ts?: number;
+        };
+        /** SSEDatabaseQueryJobCompleted */
+        SSEDatabaseQueryJobCompleted: {
+            /**
+             * Event
+             * @constant
+             */
+            event: "completed";
+            /**
+             * Job Id
+             * @description Unique job identifier
+             */
+            job_id: string;
+            /**
+             * Job Type
+             * @constant
+             */
+            job_type: "database_query";
+            /** Last Error Summary */
+            last_error_summary: null;
+            /** Result */
+            result: components["schemas"]["DatabaseQueryTranslation"][];
+            /**
+             * Seq
+             * @description Position of this event in the job's event log (1-based, contiguous). Pass the last seq you saw as `after` on GET /api/llm/stream/{job_id} (a reconnect) to receive only what you missed. Absent on the per-connection `started` event, which is not logged.
+             */
+            seq?: number;
+            /**
+             * Status
+             * @description Job status: pending, running, paused, completed, failed, cancelled
+             */
+            status: string;
             /**
              * Ts
              * @description When the event was emitted (Unix epoch milliseconds)
@@ -24955,6 +26716,39 @@ export type components = {
              */
             ts?: number;
         };
+        /** StatementResult */
+        StatementResult: {
+            /** Columns */
+            columns?: components["schemas"]["QueryResultColumn"][];
+            /**
+             * Elapsed Ms
+             * @default 0
+             */
+            elapsed_ms: number;
+            /**
+             * Error
+             * @description The database's message when it refused the statement
+             */
+            error?: string | null;
+            /**
+             * Row Count
+             * @default 0
+             */
+            row_count: number;
+            /**
+             * Rows
+             * @description Row values: null, booleans and numbers as JSON; decimals, big integers, dates, UUIDs and JSON as strings; binary as {"$binary": "<base64>"} (cut at 64 KiB with "truncated": true)
+             */
+            rows?: unknown[][];
+            /** Sql */
+            sql: string;
+            /**
+             * Truncated
+             * @description More rows existed than max_rows
+             * @default false
+             */
+            truncated: boolean;
+        };
         /**
          * StrategyInfo
          * @description Enrichment strategy information for UI display.
@@ -25441,6 +27235,14 @@ export type components = {
             sort_order: number;
         };
         /**
+         * SupportActionDecision
+         * @description The member's answer to a change Rupert proposed.
+         */
+        SupportActionDecision: {
+            /** Approved */
+            approved: boolean;
+        };
+        /**
          * SupportAdminMessageRequest
          * @description A system admin's follow-up on a user's thread.
          */
@@ -25457,9 +27259,17 @@ export type components = {
          *     are ordinary uploads (``POST /api/attachments``) referenced by id; the backend
          *     resolves them itself and forwards only inline content to the relay, never an id,
          *     a path or a URL. ``page`` is the SPA route the user is on — a path only, so Rupert
-         *     can answer in the context of the screen being looked at.
+         *     can answer in the context of the screen being looked at. ``assistant`` chooses who
+         *     a NEW thread is with; a thread keeps its assistant, so the field is ignored when
+         *     ``conversation_id`` names one. The needs advisor takes no attachment.
          */
         SupportChatRequest: {
+            /**
+             * Assistant
+             * @default support
+             * @enum {string}
+             */
+            assistant: "support" | "need";
             /** Attachment Ids */
             attachment_ids?: string[];
             /** Conversation Id */
@@ -25475,6 +27285,9 @@ export type components = {
         /**
          * SupportConversation
          * @description A thread's header row, as both the user's history and the admin inbox list it.
+         *
+         *     The owner fields are null on a ``need`` conversation no account has claimed: it
+         *     belongs to an anonymous visitor of the public site.
          */
         SupportConversation: {
             /**
@@ -25482,27 +27295,35 @@ export type components = {
              * Format: date-time
              */
             created_at: string;
+            /** Entry */
+            entry?: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
             /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "support" | "need";
+            /**
              * Last Message At
              * Format: date-time
              */
             last_message_at: string;
+            /** Locale */
+            locale?: string | null;
             /** Message Count */
             message_count: number;
-            /**
-             * Organization Id
-             * Format: uuid
-             */
-            organization_id: string;
+            /** Organization Id */
+            organization_id?: string | null;
             /** Organization Name */
-            organization_name: string;
+            organization_name?: string | null;
             /** Origin */
             origin: string;
+            /** Reported At */
+            reported_at?: string | null;
             /** Title */
             title: string;
             /** Unread For Admin */
@@ -25512,12 +27333,11 @@ export type components = {
             /** User Display Name */
             user_display_name?: string | null;
             /** User Email */
-            user_email: string;
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
+            user_email?: string | null;
+            /** User Id */
+            user_id?: string | null;
+            /** Visitor Email */
+            visitor_email?: string | null;
         };
         /** SupportConversationDetail */
         SupportConversationDetail: {
@@ -25526,29 +27346,38 @@ export type components = {
              * Format: date-time
              */
             created_at: string;
+            /** Entry */
+            entry?: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
             /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "support" | "need";
+            /**
              * Last Message At
              * Format: date-time
              */
             last_message_at: string;
+            /** Locale */
+            locale?: string | null;
             /** Message Count */
             message_count: number;
             /** Messages */
             messages: components["schemas"]["SupportMessage"][];
-            /**
-             * Organization Id
-             * Format: uuid
-             */
-            organization_id: string;
+            /** Organization Id */
+            organization_id?: string | null;
             /** Organization Name */
-            organization_name: string;
+            organization_name?: string | null;
             /** Origin */
             origin: string;
+            report?: components["schemas"]["NeedReport"] | null;
+            /** Reported At */
+            reported_at?: string | null;
             /** Title */
             title: string;
             /** Unread For Admin */
@@ -25558,12 +27387,11 @@ export type components = {
             /** User Display Name */
             user_display_name?: string | null;
             /** User Email */
-            user_email: string;
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
+            user_email?: string | null;
+            /** User Id */
+            user_id?: string | null;
+            /** Visitor Email */
+            visitor_email?: string | null;
         };
         /**
          * SupportMessage
@@ -25967,6 +27795,24 @@ export type components = {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** TableAnnotationModel */
+        TableAnnotationModel: {
+            /** Columns */
+            columns?: {
+                [key: string]: components["schemas"]["ColumnAnnotationModel"];
+            };
+            /** Description */
+            description?: string | null;
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entity" | "list" | "link";
+            /** Path */
+            path: string;
         };
         /**
          * TaskModelDefaults
@@ -26563,6 +28409,11 @@ export type components = {
              */
             id: string;
             /**
+             * Include Manual Edits
+             * @default true
+             */
+            include_manual_edits: boolean;
+            /**
              * Is Active
              * @default true
              */
@@ -26603,6 +28454,12 @@ export type components = {
              * @description Event names or `<webhook>.*` wildcards
              */
             events?: string[];
+            /**
+             * Include Manual Edits
+             * @description Also deliver the events a manual edit fires (an UPDATE, INSERT or DELETE from a database's Query tab, `data.origin = manual_edit`)
+             * @default true
+             */
+            include_manual_edits: boolean;
             /**
              * Platform
              * @description System admin only: register a platform endpoint spanning every organization instead of one scoped to the caller's org
@@ -26650,6 +28507,11 @@ export type components = {
             description?: string | null;
             /** Events */
             events?: string[] | null;
+            /**
+             * Include Manual Edits
+             * @description Deliver the events a manual edit fires
+             */
+            include_manual_edits?: boolean | null;
             /**
              * Is Active
              * @description Re-enabling clears the auto-disable and its failure counter
@@ -26713,6 +28575,119 @@ export type components = {
             /** Type */
             type: string;
         };
+        /** WriteConfirmRequest */
+        WriteConfirmRequest: {
+            /**
+             * Every Entity
+             * @description Required true to confirm an UPDATE or DELETE without WHERE
+             * @default false
+             */
+            every_entity: boolean;
+            /**
+             * Pin
+             * @description Pin the values the write sets: every later enrichment keeps them until they are released
+             * @default false
+             */
+            pin: boolean;
+            /** Token */
+            token: string;
+        };
+        /** WritePreview */
+        WritePreview: {
+            /** Changes */
+            changes: components["schemas"]["EntityChangePreview"][];
+            /**
+             * Count
+             * @description Entities the statement selects
+             */
+            count: number;
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "update" | "insert" | "delete" | "enrich";
+            /**
+             * Statement
+             * @description The statement as understood, rendered back
+             */
+            statement: string;
+            /**
+             * Token
+             * @description Confirm with this token; it expires, and is refused if an entity changed since
+             */
+            token: string;
+            /**
+             * Without Where
+             * @description An UPDATE or DELETE with no WHERE: it applies to every entity
+             */
+            without_where: boolean;
+        };
+        /**
+         * WritePreviewRequest
+         * @description A write previewed before it runs: a statement (UPDATE / INSERT / DELETE / ENRICH), or edits made by hand.
+         */
+        WritePreviewRequest: {
+            /**
+             * Edits
+             * @description Changes made by hand to one or more entities (the grid, the entity form), instead of `text`
+             */
+            edits?: components["schemas"]["EntityEdit"][] | null;
+            /** Parameters */
+            parameters?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Question
+             * @description The plain-language request it came from
+             */
+            question?: string | null;
+            /** Text */
+            text?: string | null;
+        };
+        /** WriteResult */
+        WriteResult: {
+            /**
+             * Applied
+             * @default 0
+             */
+            applied: number;
+            /** Changes */
+            changes?: components["schemas"]["EntityChangePreview"][];
+            /**
+             * Conflicts
+             * @default 0
+             */
+            conflicts: number;
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Job Id
+             * @description ENRICH: the batch enrichment job
+             */
+            job_id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "update" | "insert" | "delete" | "enrich";
+            /**
+             * Record Id
+             * @description The record holding the statement and its changes
+             */
+            record_id?: string | null;
+            /**
+             * Refused
+             * @default 0
+             */
+            refused: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -26731,6 +28706,8 @@ export type AmbiguityFinding = components['schemas']['AmbiguityFinding'];
 export type AmbiguityInfo = components['schemas']['AmbiguityInfo'];
 export type AmbiguityReading = components['schemas']['AmbiguityReading'];
 export type AnalyzeSampleRequest = components['schemas']['AnalyzeSampleRequest'];
+export type AndConditionInput = components['schemas']['AndCondition-Input'];
+export type AndConditionOutput = components['schemas']['AndCondition-Output'];
 export type ApiKeyCreate = components['schemas']['ApiKeyCreate'];
 export type ApiKeyCreateResponse = components['schemas']['ApiKeyCreateResponse'];
 export type ApiKeyResponse = components['schemas']['ApiKeyResponse'];
@@ -26765,6 +28742,7 @@ export type BenchmarkScenarioSummary = components['schemas']['BenchmarkScenarioS
 export type BenchmarkScenarioUpdate = components['schemas']['BenchmarkScenarioUpdate'];
 export type BenchmarkScoreWeights = components['schemas']['BenchmarkScoreWeights'];
 export type BenchmarkScoreWeightsByType = components['schemas']['BenchmarkScoreWeightsByType'];
+export type Between = components['schemas']['Between'];
 export type BillingOverview = components['schemas']['BillingOverview'];
 export type BillingPortalResponse = components['schemas']['BillingPortalResponse'];
 export type BillingSettingsUpdate = components['schemas']['BillingSettingsUpdate'];
@@ -26780,6 +28758,9 @@ export type BulkToggleRequest = components['schemas']['BulkToggleRequest'];
 export type BulkToggleResult = components['schemas']['BulkToggleResult'];
 export type BulkUpdateResult = components['schemas']['BulkUpdateResult'];
 export type CapabilityProbeOutcome = components['schemas']['CapabilityProbeOutcome'];
+export type CatalogColumnModel = components['schemas']['CatalogColumnModel'];
+export type CatalogForeignKeyModel = components['schemas']['CatalogForeignKeyModel'];
+export type CatalogObjectModel = components['schemas']['CatalogObjectModel'];
 export type ChangeOrganizationRequest = components['schemas']['ChangeOrganizationRequest'];
 export type CheckoutSessionResponse = components['schemas']['CheckoutSessionResponse'];
 export type ClassificationContext = components['schemas']['ClassificationContext'];
@@ -26788,7 +28769,9 @@ export type CleanupDeactivatedRequest = components['schemas']['CleanupDeactivate
 export type CleanupDeactivatedResponse = components['schemas']['CleanupDeactivatedResponse'];
 export type CleanupSpecInfo = components['schemas']['CleanupSpecInfo'];
 export type ClearPromptHistoryResponse = components['schemas']['ClearPromptHistoryResponse'];
+export type ColumnAnnotationModel = components['schemas']['ColumnAnnotationModel'];
 export type CommonTypeCompare = components['schemas']['CommonTypeCompare'];
+export type Comparison = components['schemas']['Comparison'];
 export type ConceptAlias = components['schemas']['ConceptAlias'];
 export type ConceptCreateRequest = components['schemas']['ConceptCreateRequest'];
 export type ConceptDeleteImpact = components['schemas']['ConceptDeleteImpact'];
@@ -26806,6 +28789,7 @@ export type ConceptProbeRequest = components['schemas']['ConceptProbeRequest'];
 export type ConceptProbeResponse = components['schemas']['ConceptProbeResponse'];
 export type ConceptProjection = components['schemas']['ConceptProjection'];
 export type ConceptRecordLink = components['schemas']['ConceptRecordLink'];
+export type ConceptValue = components['schemas']['ConceptValue'];
 export type ConfigExport = components['schemas']['ConfigExport'];
 export type ConflictReport = components['schemas']['ConflictReport'];
 export type ConnectedHostRef = components['schemas']['ConnectedHostRef'];
@@ -26833,6 +28817,7 @@ export type CustomPromptRecord = components['schemas']['CustomPromptRecord'];
 export type CustomPromptRequest = components['schemas']['CustomPromptRequest'];
 export type CustomPromptResponse = components['schemas']['CustomPromptResponse'];
 export type DatabaseAccessTokenResponse = components['schemas']['DatabaseAccessTokenResponse'];
+export type DatabaseCatalogResponse = components['schemas']['DatabaseCatalogResponse'];
 export type DatabaseCredentialCreateResponse = components['schemas']['DatabaseCredentialCreateResponse'];
 export type DatabaseCredentialResponse = components['schemas']['DatabaseCredentialResponse'];
 export type DatabaseCredentialState = components['schemas']['DatabaseCredentialState'];
@@ -26841,6 +28826,11 @@ export type DatabaseDevicePollResponse = components['schemas']['DatabaseDevicePo
 export type DatabaseMigrationPreview = components['schemas']['DatabaseMigrationPreview'];
 export type DatabaseModelClassifyRequest = components['schemas']['DatabaseModelClassifyRequest'];
 export type DatabasePreflightReport = components['schemas']['DatabasePreflightReport'];
+export type DatabaseQueryRequest = components['schemas']['DatabaseQueryRequest'];
+export type DatabaseQueryResponse = components['schemas']['DatabaseQueryResponse'];
+export type DatabaseQueryTranslation = components['schemas']['DatabaseQueryTranslation'];
+export type DatabaseQuestionRequest = components['schemas']['DatabaseQuestionRequest'];
+export type DatabaseQuestionResponse = components['schemas']['DatabaseQuestionResponse'];
 export type DatabaseSync = components['schemas']['DatabaseSync'];
 export type DatabaseSyncChecksumResponse = components['schemas']['DatabaseSyncChecksumResponse'];
 export type DatabaseSyncCreateRequest = components['schemas']['DatabaseSyncCreateRequest'];
@@ -26926,12 +28916,19 @@ export type EnrichmentInputContract = components['schemas']['EnrichmentInputCont
 export type EnrichmentOptionsResponse = components['schemas']['EnrichmentOptionsResponse'];
 export type EnrichmentPromptSummary = components['schemas']['EnrichmentPromptSummary'];
 export type EnrichmentPromptTexts = components['schemas']['EnrichmentPromptTexts'];
+export type EntityChangePreview = components['schemas']['EntityChangePreview'];
 export type EntityDefinitionInput = components['schemas']['EntityDefinition-Input'];
 export type EntityDefinitionOutput = components['schemas']['EntityDefinition-Output'];
+export type EntityEdit = components['schemas']['EntityEdit'];
 export type EntityIndexSpec = components['schemas']['EntityIndexSpec'];
 export type EntityKeyCollision = components['schemas']['EntityKeyCollision'];
 export type EntityMap = components['schemas']['EntityMap'];
 export type EntityModelOutcome = components['schemas']['EntityModelOutcome'];
+export type EntityPinModel = components['schemas']['EntityPinModel'];
+export type EntityPinsRequest = components['schemas']['EntityPinsRequest'];
+export type EntityPinsResponse = components['schemas']['EntityPinsResponse'];
+export type EntityReadRequest = components['schemas']['EntityReadRequest'];
+export type EntityReadResponse = components['schemas']['EntityReadResponse'];
 export type EntityRegion = components['schemas']['EntityRegion'];
 export type EntityStateListResponse = components['schemas']['EntityStateListResponse'];
 export type EntityStateRow = components['schemas']['EntityStateRow'];
@@ -26949,6 +28946,8 @@ export type ExpertiseBreakdown = components['schemas']['ExpertiseBreakdown'];
 export type ExpertiseDomain = components['schemas']['ExpertiseDomain'];
 export type FactInventory = components['schemas']['FactInventory'];
 export type FailedModelSummary = components['schemas']['FailedModelSummary'];
+export type FavoriteCreateRequest = components['schemas']['FavoriteCreateRequest'];
+export type FavoriteUpdateRequest = components['schemas']['FavoriteUpdateRequest'];
 export type FieldConflict = components['schemas']['FieldConflict'];
 export type FindingPatch = components['schemas']['FindingPatch'];
 export type FusionRequest = components['schemas']['FusionRequest'];
@@ -26974,11 +28973,13 @@ export type ImportRequest = components['schemas']['ImportRequest'];
 export type ImportResult = components['schemas']['ImportResult'];
 export type IndexMergeSuggestion = components['schemas']['IndexMergeSuggestion'];
 export type IndexSuggestionDismissRequest = components['schemas']['IndexSuggestionDismissRequest'];
+export type InList = components['schemas']['InList'];
 export type InventoryCriterion = components['schemas']['InventoryCriterion'];
 export type InventoryEntity = components['schemas']['InventoryEntity'];
 export type InventoryFact = components['schemas']['InventoryFact'];
 export type InventoryFactResult = components['schemas']['InventoryFactResult'];
 export type InventoryIdentityResult = components['schemas']['InventoryIdentityResult'];
+export type IsNull = components['schemas']['IsNull'];
 export type JobsListResponse = components['schemas']['JobsListResponse'];
 export type JobSummary = components['schemas']['JobSummary'];
 export type JoinOrganizationRequest = components['schemas']['JoinOrganizationRequest'];
@@ -26991,6 +28992,7 @@ export type LinkCandidatesResponse = components['schemas']['LinkCandidatesRespon
 export type LinkedSchemaRef = components['schemas']['LinkedSchemaRef'];
 export type LinkUpdateRequest = components['schemas']['LinkUpdateRequest'];
 export type LinkWebhookRequest = components['schemas']['LinkWebhookRequest'];
+export type LiteralValue = components['schemas']['LiteralValue'];
 export type LlmModel = components['schemas']['LLMModel'];
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type LoginResponse = components['schemas']['LoginResponse'];
@@ -27000,6 +29002,7 @@ export type MigrationPreviewResponse = components['schemas']['MigrationPreviewRe
 export type MigrationStartRequest = components['schemas']['MigrationStartRequest'];
 export type MigrationStatusResponse = components['schemas']['MigrationStatusResponse'];
 export type MissingAttachment = components['schemas']['MissingAttachment'];
+export type MissingFeature = components['schemas']['MissingFeature'];
 export type ModelBenchmarkScores = components['schemas']['ModelBenchmarkScores'];
 export type ModelCapabilityProbeResult = components['schemas']['ModelCapabilityProbeResult'];
 export type ModelChange = components['schemas']['ModelChange'];
@@ -27031,9 +29034,20 @@ export type MonitorStagedRun = components['schemas']['MonitorStagedRun'];
 export type MonitorTimelineJob = components['schemas']['MonitorTimelineJob'];
 export type MonitorTimelinePoint = components['schemas']['MonitorTimelinePoint'];
 export type MonitorTimelineResponse = components['schemas']['MonitorTimelineResponse'];
+export type NeedChatRequest = components['schemas']['NeedChatRequest'];
+export type NeedPublicConversation = components['schemas']['NeedPublicConversation'];
+export type NeedPublicMessage = components['schemas']['NeedPublicMessage'];
+export type NeedReport = components['schemas']['NeedReport'];
+export type NeedsConfigResponse = components['schemas']['NeedsConfigResponse'];
 export type NestRegionRequest = components['schemas']['NestRegionRequest'];
 export type NestRegionResponse = components['schemas']['NestRegionResponse'];
+export type NotConditionInput = components['schemas']['NotCondition-Input'];
+export type NotConditionOutput = components['schemas']['NotCondition-Output'];
 export type OAuthGrantListItem = components['schemas']['OAuthGrantListItem'];
+export type ObjectDdlResponse = components['schemas']['ObjectDdlResponse'];
+export type OrConditionInput = components['schemas']['OrCondition-Input'];
+export type OrConditionOutput = components['schemas']['OrCondition-Output'];
+export type OrderItem = components['schemas']['OrderItem'];
 export type OrganizationDetailResponse = components['schemas']['OrganizationDetailResponse'];
 export type OrganizationName = components['schemas']['OrganizationName'];
 export type OrganizationResponse = components['schemas']['OrganizationResponse'];
@@ -27043,6 +29057,7 @@ export type OrganizationUpdate = components['schemas']['OrganizationUpdate'];
 export type OrgDatabaseSyncListResponse = components['schemas']['OrgDatabaseSyncListResponse'];
 export type OrgOAuthClientCreateRequest = components['schemas']['OrgOAuthClientCreateRequest'];
 export type OrgOAuthClientItem = components['schemas']['OrgOAuthClientItem'];
+export type ParamValue = components['schemas']['ParamValue'];
 export type PendingUserResponse = components['schemas']['PendingUserResponse'];
 export type PerformanceStatsByInputTokenRange = components['schemas']['PerformanceStatsByInputTokenRange'];
 export type PerformanceStatsByLanguageCount = components['schemas']['PerformanceStatsByLanguageCount'];
@@ -27086,6 +29101,11 @@ export type QuarantineListResponse = components['schemas']['QuarantineListRespon
 export type QuarantineRedriveRequest = components['schemas']['QuarantineRedriveRequest'];
 export type QuarantineRedriveResponse = components['schemas']['QuarantineRedriveResponse'];
 export type QuarantineReinjectResponse = components['schemas']['QuarantineReinjectResponse'];
+export type QueryChannelStatus = components['schemas']['QueryChannelStatus'];
+export type QueryPathInfo = components['schemas']['QueryPathInfo'];
+export type QueryPathsResponse = components['schemas']['QueryPathsResponse'];
+export type QueryResultColumn = components['schemas']['QueryResultColumn'];
+export type QueryTypeInfo = components['schemas']['QueryTypeInfo'];
 export type QuestionAnswer = components['schemas']['QuestionAnswer'];
 export type RecordDetail = components['schemas']['RecordDetail'];
 export type RecordInjectionItem = components['schemas']['RecordInjectionItem'];
@@ -27124,6 +29144,8 @@ export type SampleGenerationResult = components['schemas']['SampleGenerationResu
 export type SampleGenTaskParams = components['schemas']['SampleGenTaskParams'];
 export type SampleRubricDetail = components['schemas']['SampleRubricDetail'];
 export type SampleSetRequest = components['schemas']['SampleSetRequest'];
+export type SavedQuery = components['schemas']['SavedQuery'];
+export type SavedQueryListResponse = components['schemas']['SavedQueryListResponse'];
 export type SavedSchemaCreate = components['schemas']['SavedSchemaCreate'];
 export type SavedSchemaListItem = components['schemas']['SavedSchemaListItem'];
 export type SavedSchemaListResponse = components['schemas']['SavedSchemaListResponse'];
@@ -27153,6 +29175,10 @@ export type SchemaPublishDiff = components['schemas']['SchemaPublishDiff'];
 export type SchemaPublishPreviewResponse = components['schemas']['SchemaPublishPreviewResponse'];
 export type SchemaPublishRequest = components['schemas']['SchemaPublishRequest'];
 export type SchemaPublishResponse = components['schemas']['SchemaPublishResponse'];
+export type SchemaQueryInput = components['schemas']['SchemaQuery-Input'];
+export type SchemaQueryOutput = components['schemas']['SchemaQuery-Output'];
+export type SchemaQueryRequest = components['schemas']['SchemaQueryRequest'];
+export type SchemaQueryResponse = components['schemas']['SchemaQueryResponse'];
 export type SchemaRegionMatch = components['schemas']['SchemaRegionMatch'];
 export type SchemaRegionsDetail = components['schemas']['SchemaRegionsDetail'];
 export type SchemaSemanticUsage = components['schemas']['SchemaSemanticUsage'];
@@ -27164,6 +29190,7 @@ export type SemanticConceptRef = components['schemas']['SemanticConceptRef'];
 export type SemanticConceptSummary = components['schemas']['SemanticConceptSummary'];
 export type SemanticConceptTypeInfo = components['schemas']['SemanticConceptTypeInfo'];
 export type SemanticConceptUsage = components['schemas']['SemanticConceptUsage'];
+export type SemanticIdChange = components['schemas']['SemanticIdChange'];
 export type SemanticIdentityMerge = components['schemas']['SemanticIdentityMerge'];
 export type SemanticKeyUsageResponse = components['schemas']['SemanticKeyUsageResponse'];
 export type SetBenchmarkReferenceRequest = components['schemas']['SetBenchmarkReferenceRequest'];
@@ -27176,6 +29203,9 @@ export type SourceCoverage = components['schemas']['SourceCoverage'];
 export type SourceRowRaw = components['schemas']['SourceRowRaw'];
 export type SourceSyncSummary = components['schemas']['SourceSyncSummary'];
 export type SpecExport = components['schemas']['SpecExport'];
+export type SqlProblem = components['schemas']['SqlProblem'];
+export type SqlValidateRequest = components['schemas']['SqlValidateRequest'];
+export type SqlValidateResponse = components['schemas']['SqlValidateResponse'];
 export type SseArbitrationCompleted = components['schemas']['SSEArbitrationCompleted'];
 export type SseArbitrationStarted = components['schemas']['SSEArbitrationStarted'];
 export type SseAttachmentCoherence = components['schemas']['SSEAttachmentCoherence'];
@@ -27191,6 +29221,7 @@ export type SseClassificationMismatchPause = components['schemas']['SSEClassific
 export type SseClassificationMismatchTimeout = components['schemas']['SSEClassificationMismatchTimeout'];
 export type SseClassificationStarted = components['schemas']['SSEClassificationStarted'];
 export type SseConflictsDetected = components['schemas']['SSEConflictsDetected'];
+export type SseDatabaseQueryJobCompleted = components['schemas']['SSEDatabaseQueryJobCompleted'];
 export type SseDatabaseRejected = components['schemas']['SSEDatabaseRejected'];
 export type SseDatabaseSaved = components['schemas']['SSEDatabaseSaved'];
 export type SseDbModelClassificationJobCompleted = components['schemas']['SSEDbModelClassificationJobCompleted'];
@@ -27248,6 +29279,7 @@ export type SseStarted = components['schemas']['SSEStarted'];
 export type SseStepCompleted = components['schemas']['SSEStepCompleted'];
 export type SseStepStarted = components['schemas']['SSEStepStarted'];
 export type SseStrategySelected = components['schemas']['SSEStrategySelected'];
+export type StatementResult = components['schemas']['StatementResult'];
 export type StrategyInfo = components['schemas']['StrategyInfo'];
 export type StreamEnrichRequest = components['schemas']['StreamEnrichRequest'];
 export type StreamEnrichResponse = components['schemas']['StreamEnrichResponse'];
@@ -27258,6 +29290,7 @@ export type SubscriptionPlan = components['schemas']['SubscriptionPlan'];
 export type SubscriptionPlanAdmin = components['schemas']['SubscriptionPlanAdmin'];
 export type SubscriptionPlanInput = components['schemas']['SubscriptionPlanInput'];
 export type SubscriptionPlanWithLimits = components['schemas']['SubscriptionPlanWithLimits'];
+export type SupportActionDecision = components['schemas']['SupportActionDecision'];
 export type SupportAdminMessageRequest = components['schemas']['SupportAdminMessageRequest'];
 export type SupportChatRequest = components['schemas']['SupportChatRequest'];
 export type SupportConversation = components['schemas']['SupportConversation'];
@@ -27272,6 +29305,7 @@ export type SyncHostCreateRequest = components['schemas']['SyncHostCreateRequest
 export type SyncHostCreateResponse = components['schemas']['SyncHostCreateResponse'];
 export type SyncHostListResponse = components['schemas']['SyncHostListResponse'];
 export type SyncHostResponse = components['schemas']['SyncHostResponse'];
+export type TableAnnotationModel = components['schemas']['TableAnnotationModel'];
 export type TaskModelDefaults = components['schemas']['TaskModelDefaults'];
 export type TestConnectionResponse = components['schemas']['TestConnectionResponse'];
 export type TunnelAccessTokenResponse = components['schemas']['TunnelAccessTokenResponse'];
@@ -27306,6 +29340,10 @@ export type WebhookSecretResponse = components['schemas']['WebhookSecretResponse
 export type WebhookSecretRevealResponse = components['schemas']['WebhookSecretRevealResponse'];
 export type WebhookTestResponse = components['schemas']['WebhookTestResponse'];
 export type WebhookTypeInfo = components['schemas']['WebhookTypeInfo'];
+export type WriteConfirmRequest = components['schemas']['WriteConfirmRequest'];
+export type WritePreview = components['schemas']['WritePreview'];
+export type WritePreviewRequest = components['schemas']['WritePreviewRequest'];
+export type WriteResult = components['schemas']['WriteResult'];
 export type $defs = Record<string, never>;
 export interface operations {
     serve_index__get: {
@@ -32258,6 +34296,84 @@ export interface operations {
             };
         };
     };
+    database_catalog_api_databases__database_id__catalog_get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseCatalogResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    object_ddl_api_databases__database_id__catalog_ddl_get: {
+        parameters: {
+            query: {
+                /** @description The object's ident from the catalog */
+                ident: string;
+                /** @description The object's kind, as the catalog lists it */
+                kind: "table" | "view" | "index" | "constraint" | "sequence" | "function" | "procedure" | "trigger" | "type" | "extension";
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectDdlResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     fetch_changes_api_databases__database_id__changes_get: {
         parameters: {
             query?: {
@@ -32600,6 +34716,377 @@ export interface operations {
             };
         };
     };
+    ask_database_api_databases__database_id__entities_ask_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+                "X-Client-Origin"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatabaseQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseQuestionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pin_entity_path_api_databases__database_id__entities_pin_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityPinsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityPinsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_entity_pins_api_databases__database_id__entities_pins_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityPinsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityPinsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_entities_api_databases__database_id__entities_query_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaQueryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_schema_query_api_databases__database_id__entities_query_check_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SqlValidateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SqlValidateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_entity_api_databases__database_id__entities_read_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityReadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unpin_entity_path_api_databases__database_id__entities_unpin_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityPinsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityPinsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_write_api_databases__database_id__entities_write_confirm_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+                "X-Client-Origin"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WriteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_write_api_databases__database_id__entities_write_preview_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WritePreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WritePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     migrate_projection_api_databases__database_id__migrate_projection_post: {
         parameters: {
             query?: {
@@ -32788,6 +35275,358 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuarantineReinjectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_saved_queries_api_databases__database_id__queries_get: {
+        parameters: {
+            query?: {
+                kind?: "history" | "favorite";
+                limit?: number;
+                offset?: number;
+                search?: string | null;
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedQueryListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_saved_query_api_databases__database_id__queries__query_id__delete: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+                query_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_favorite_api_databases__database_id__queries__query_id__patch: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+                query_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FavoriteUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedQuery"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_favorite_api_databases__database_id__queries_favorites_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FavoriteCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedQuery"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_query_api_databases__database_id__query_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatabaseQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseQueryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_query_api_databases__database_id__query__run_id__cancel_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_paths_api_databases__database_id__query_paths_get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryPathsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_status_api_databases__database_id__query_status_get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryChannelStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_query_api_databases__database_id__query_validate_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SqlValidateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SqlValidateResponse"];
                 };
             };
             /** @description Validation Error */
@@ -34109,7 +36948,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": (components["schemas"]["SSEClassificationStarted"] | components["schemas"]["SSEClassificationCompleted"] | components["schemas"]["SSEClassificationMismatchPause"] | components["schemas"]["SSESampleClarificationPause"] | components["schemas"]["SSESchemaModelPause"] | components["schemas"]["SSEClassificationMismatchTimeout"] | components["schemas"]["SSEResumed"] | components["schemas"]["SSELLMRequestPause"] | components["schemas"]["SSELLMRequestAnswered"] | components["schemas"]["SSELLMRequestTimeout"] | components["schemas"]["SSEAttachmentCoherence"] | components["schemas"]["SSESampleInstanceRoster"] | components["schemas"]["SSESampleInstanceProgress"] | components["schemas"]["SSEStrategySelected"] | components["schemas"]["SSEModelAutoSelected"] | components["schemas"]["SSEModelStarted"] | components["schemas"]["SSEModelCompleted"] | components["schemas"]["SSEExpertiseStarted"] | components["schemas"]["SSEExpertiseCompleted"] | components["schemas"]["SSEStepStarted"] | components["schemas"]["SSEStepCompleted"] | components["schemas"]["SSEAttempt"] | components["schemas"]["SSEFusionStarted"] | components["schemas"]["SSEConflictsDetected"] | components["schemas"]["SSEArbitrationStarted"] | components["schemas"]["SSEArbitrationCompleted"] | components["schemas"]["SSEFusionCompleted"] | components["schemas"]["SSEDatabaseSaved"] | components["schemas"]["SSEDatabaseRejected"] | components["schemas"]["SSEBatchStarted"] | components["schemas"]["SSEEntityStarted"] | components["schemas"]["SSEEntityCompleted"] | components["schemas"]["SSEEntitySkipped"] | components["schemas"]["SSEBatchCompleted"] | components["schemas"]["SSEScoringWaiting"] | components["schemas"]["SSEScoringStarted"] | components["schemas"]["SSEScoringModelStarted"] | components["schemas"]["SSEScoringProgress"] | components["schemas"]["SSEScoringDegraded"] | components["schemas"]["SSEScoringFailed"] | components["schemas"]["SSEScoringCompleted"] | components["schemas"]["SSEScoringReferenceUpdated"] | components["schemas"]["SSEBenchmarkRunStarted"] | components["schemas"]["SSEBenchmarkRunCompleted"] | components["schemas"]["SSEModelsSkipped"] | components["schemas"]["SSEQueued"] | components["schemas"]["SSEQueueMerged"] | components["schemas"]["SSESourceStarted"] | components["schemas"]["SSESourceCompleted"] | components["schemas"]["SSEModelValidated"] | components["schemas"]["SSEStarted"] | components["schemas"]["SSEJobRunning"] | components["schemas"]["SSEJobFailed"] | components["schemas"]["SSEJobCancelled"] | components["schemas"]["SSEJobCompleted"] | components["schemas"]["SSEEnrichmentJobCompleted"] | components["schemas"]["SSEFusionJobCompleted"] | components["schemas"]["SSEBatchJobCompleted"] | components["schemas"]["SSESampleGenerationJobCompleted"] | components["schemas"]["SSESchemaGenerationJobCompleted"] | components["schemas"]["SSESchemaAnnotationJobCompleted"] | components["schemas"]["SSEDbModelClassificationJobCompleted"] | components["schemas"]["SSEModelValidationJobCompleted"] | components["schemas"]["SSEPricingSyncJobCompleted"])[];
+                    "application/json": (components["schemas"]["SSEClassificationStarted"] | components["schemas"]["SSEClassificationCompleted"] | components["schemas"]["SSEClassificationMismatchPause"] | components["schemas"]["SSESampleClarificationPause"] | components["schemas"]["SSESchemaModelPause"] | components["schemas"]["SSEClassificationMismatchTimeout"] | components["schemas"]["SSEResumed"] | components["schemas"]["SSELLMRequestPause"] | components["schemas"]["SSELLMRequestAnswered"] | components["schemas"]["SSELLMRequestTimeout"] | components["schemas"]["SSEAttachmentCoherence"] | components["schemas"]["SSESampleInstanceRoster"] | components["schemas"]["SSESampleInstanceProgress"] | components["schemas"]["SSEStrategySelected"] | components["schemas"]["SSEModelAutoSelected"] | components["schemas"]["SSEModelStarted"] | components["schemas"]["SSEModelCompleted"] | components["schemas"]["SSEExpertiseStarted"] | components["schemas"]["SSEExpertiseCompleted"] | components["schemas"]["SSEStepStarted"] | components["schemas"]["SSEStepCompleted"] | components["schemas"]["SSEAttempt"] | components["schemas"]["SSEFusionStarted"] | components["schemas"]["SSEConflictsDetected"] | components["schemas"]["SSEArbitrationStarted"] | components["schemas"]["SSEArbitrationCompleted"] | components["schemas"]["SSEFusionCompleted"] | components["schemas"]["SSEDatabaseSaved"] | components["schemas"]["SSEDatabaseRejected"] | components["schemas"]["SSEBatchStarted"] | components["schemas"]["SSEEntityStarted"] | components["schemas"]["SSEEntityCompleted"] | components["schemas"]["SSEEntitySkipped"] | components["schemas"]["SSEBatchCompleted"] | components["schemas"]["SSEScoringWaiting"] | components["schemas"]["SSEScoringStarted"] | components["schemas"]["SSEScoringModelStarted"] | components["schemas"]["SSEScoringProgress"] | components["schemas"]["SSEScoringDegraded"] | components["schemas"]["SSEScoringFailed"] | components["schemas"]["SSEScoringCompleted"] | components["schemas"]["SSEScoringReferenceUpdated"] | components["schemas"]["SSEBenchmarkRunStarted"] | components["schemas"]["SSEBenchmarkRunCompleted"] | components["schemas"]["SSEModelsSkipped"] | components["schemas"]["SSEQueued"] | components["schemas"]["SSEQueueMerged"] | components["schemas"]["SSESourceStarted"] | components["schemas"]["SSESourceCompleted"] | components["schemas"]["SSEModelValidated"] | components["schemas"]["SSEStarted"] | components["schemas"]["SSEJobRunning"] | components["schemas"]["SSEJobFailed"] | components["schemas"]["SSEJobCancelled"] | components["schemas"]["SSEJobCompleted"] | components["schemas"]["SSEEnrichmentJobCompleted"] | components["schemas"]["SSEFusionJobCompleted"] | components["schemas"]["SSEBatchJobCompleted"] | components["schemas"]["SSESampleGenerationJobCompleted"] | components["schemas"]["SSESchemaGenerationJobCompleted"] | components["schemas"]["SSESchemaAnnotationJobCompleted"] | components["schemas"]["SSEDbModelClassificationJobCompleted"] | components["schemas"]["SSEDatabaseQueryJobCompleted"] | components["schemas"]["SSEModelValidationJobCompleted"] | components["schemas"]["SSEPricingSyncJobCompleted"])[];
                 };
             };
         };
@@ -34300,6 +37139,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonitorTimelineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_need_chat_api_needs_chat_stream_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Accept-Language"?: string | null;
+                "X-Public-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeedChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_config_api_needs_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeedsConfigResponse"];
+                };
+            };
+        };
+    };
+    read_conversation_api_needs_conversations__conversation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeedPublicConversation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_session_api_needs_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoSessionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -39665,6 +42624,8 @@ export interface operations {
     list_conversations_api_support_conversations_get: {
         parameters: {
             query?: {
+                /** @description Only the threads with this assistant; both when omitted */
+                assistant?: ("support" | "need") | null;
                 /** @description JWT token for SSE (EventSource doesn't support headers) */
                 token?: string | null;
             };
@@ -39757,6 +42718,83 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_support_action_api_support_conversations__conversation_id__actions__action_id__post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                action_id: string;
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportActionDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    claim_conversation_api_support_conversations__conversation_id__claim_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportConversation"];
+                };
             };
             /** @description Validation Error */
             422: {
