@@ -16127,7 +16127,7 @@ export type components = {
             composite_key: string;
             /**
              * Error Message
-             * @description Unreachable: the first route's baseline failure. Reachable: every probe that decided nothing (unavailable / inconclusive), joined — flags and route_capabilities are then empty and nothing was persisted; the previous probe row stands and a re-run decides.
+             * @description Unreachable: the first route's baseline failure. Reachable: the baselines of routes that failed transiently, joined — whether those endpoints serve the model is undecided, so flags and route_capabilities are empty and nothing was persisted. An undecided capability probe is not an error: it is left out of the persisted verdicts.
              */
             error_message?: string | null;
             /**
@@ -16595,6 +16595,13 @@ export type components = {
             benchmark_intelligence_reasoning?: number | null;
             /** Benchmark Math */
             benchmark_math?: number | null;
+            /**
+             * Benchmark Scores
+             * @description Live per-task benchmark scores (org scoring-source scenarios, blended with the org weights), served on every row the list returns, models outside the organization's plan included. Absent when never scored.
+             */
+            benchmark_scores?: {
+                [key: string]: components["schemas"]["ModelBenchmarkScores"];
+            } | null;
             /** Cache Creation Price Per Million 1Hr */
             cache_creation_price_per_million_1hr?: number | null;
             /** Cache Read Price Per Million */
@@ -16682,6 +16689,11 @@ export type components = {
             requires_streaming?: boolean | null;
             /** Rpm */
             rpm?: number | null;
+            /**
+             * Schema Generation Disabled
+             * @description Benchmark-driven gate: hidden from the schema- and sample-generation pickers.
+             */
+            schema_generation_disabled?: boolean | null;
             /**
              * Scope
              * @description Whether model is global or org-scoped
