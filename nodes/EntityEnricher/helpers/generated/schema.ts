@@ -956,10 +956,10 @@ export type paths = {
         put?: never;
         /**
          * Create Api Key
-         * @description Create a new API key.
+         * @description Create an organization access key (owner+ required).
          *
-         *     If `role` is set, creates an organization access key (owner+ required).
-         *     Otherwise, creates a legacy user key tied to the current user.
+         *     The key carries its own role, never admin: system administration is done
+         *     signed in, not with a key a server stores.
          */
         post: operations["create_api_key_api_auth_api_keys_post"];
         delete?: never;
@@ -987,7 +987,8 @@ export type paths = {
         head?: never;
         /**
          * Update Api Key
-         * @description Update an organization access key's role. Requires owner+ role.
+         * @description Change an organization access key's role (owner+), or grant or withdraw
+         *     its environment-sync read (system admin, owner keys only).
          */
         patch: operations["update_api_key_api_auth_api_keys__key_id__patch"];
         trace?: never;
@@ -1871,6 +1872,29 @@ export type paths = {
          *     Not billing-gated: all authenticated users can view plans (needed for upgrade modal).
          */
         get: operations["get_plans_api_billing_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/plans/environment-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Plans For Environment Sync
+         * @description Every plan as the Plans editor lists it, for another deployment's
+         *     environment sync — readable only by an owner access key a system admin
+         *     granted `environment_sync`, so no key that system-administers is ever stored
+         *     on the follower (docs/SCHEDULED_MAINTENANCE.md).
+         */
+        get: operations["list_plans_for_environment_sync_api_billing_plans_environment_sync_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7783,9 +7807,10 @@ export type components = {
             name: string;
             /**
              * Role
-             * @description Role for org access keys. NULL = legacy user key (inherits creator's role).
+             * @description The key's role (owner, editor, operator); never admin.
+             * @enum {string}
              */
-            role?: ("admin" | "owner" | "editor" | "operator") | null;
+            role: "admin" | "owner" | "editor" | "operator";
             /**
              * Scopes
              * @default [
@@ -7830,6 +7855,11 @@ export type components = {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Environment Sync
+             * @default false
+             */
+            environment_sync: boolean;
             /** Expires At */
             expires_at: string | null;
             /**
@@ -7855,11 +7885,15 @@ export type components = {
         /** ApiKeyUpdate */
         ApiKeyUpdate: {
             /**
+             * Environment Sync
+             * @description System admin only, owner keys only: the key may also read the subscription plans, for another deployment's environment sync.
+             */
+            environment_sync?: boolean | null;
+            /**
              * Role
              * @description New role for the access key (owner, editor, operator).
-             * @enum {string}
              */
-            role: "admin" | "owner" | "editor" | "operator";
+            role?: ("admin" | "owner" | "editor" | "operator") | null;
         };
         /** AssignPlanRequest */
         AssignPlanRequest: {
@@ -14456,6 +14490,12 @@ export type components = {
             /** Organization Name */
             organization_name?: string | null;
             /**
+             * Plans Granted
+             * @description The key may read the source's subscription plans: without it the plan phase is skipped and the rest runs
+             * @default false
+             */
+            plans_granted: boolean;
+            /**
              * Problems
              * @description Empty when ok; else what to fix (the key's role, the plan, the source itself)
              */
@@ -18273,7 +18313,7 @@ export type components = {
             research_model_key?: string | null;
             /**
              * Source
-             * @description Single pricing source (back-compat). Ignored when `sources` is set. One of 'litellm', 'pricepertoken', 'together', 'cohere', 'moonshot', 'zai', 'mistral'.
+             * @description Single pricing source (back-compat). Ignored when `sources` is set. One of 'litellm', 'pricepertoken', 'together', 'cohere', 'moonshot', 'zai', 'mistral', 'bedrock'.
              * @default litellm
              */
             source: string;
@@ -27066,6 +27106,12 @@ export type components = {
              * @default false
              */
             is_recommended: boolean;
+            /**
+             * Model Lists Automatic
+             * @description The daily model refresh rewrites this plan's model lists: an edit lasts
+             *     until its next run.
+             */
+            readonly model_lists_automatic: boolean;
             /** Monthly Price Usd */
             monthly_price_usd: string;
             /** Name */
@@ -33105,6 +33151,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlansWithContext"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_for_environment_sync_api_billing_plans_environment_sync_get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionPlanAdmin"][];
                 };
             };
             /** @description Validation Error */
