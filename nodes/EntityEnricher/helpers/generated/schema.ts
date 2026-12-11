@@ -24878,6 +24878,11 @@ export type components = {
              */
             event: "llm_request_answered";
             /**
+             * Expires At
+             * @description When the job now gives up on the requests still pending (ISO-8601 UTC): the answer moved their deadline. Null when none is left
+             */
+            expires_at: string | null;
+            /**
              * Job Id
              * @description Unique job identifier
              */
