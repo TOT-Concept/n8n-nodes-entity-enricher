@@ -2315,11 +2315,11 @@ export type paths = {
          * Claim Database
          * @description Mint the per-database credential for a registration assigned to this host.
          *
-         *     The hijack guard is the point: a claim succeeds only for the *assigned*
-         *     host, and only when the database has no active credential (or one this host
-         *     minted earlier — re-claim = rotation). A live classic pairing is never
-         *     evicted by a claim; moving a database under a host is an explicit owner
-         *     action (revoke, then assign), not something automation may do silently.
+         *     A claim succeeds only for the *assigned* host, and replaces the active
+         *     credential if there is one: the host's own (re-claim = rotation) — the
+         *     only one an assigned database can hold, since assigning a host revokes
+         *     any other client's credential and pairing a client by hand takes the
+         *     database off its host.
          *
          *     A host too old for the registration is refused (426
          *     client_upgrade_required) before anything is minted.
@@ -2626,13 +2626,15 @@ export type paths = {
         };
         /**
          * Get Database Credential
-         * @description The database's sync-client pairing state (null credential = unpaired).
+         * @description The database's sync-client pairing state (null credential = unpaired)
+         *     and why its client is or is not connected.
          */
         get: operations["get_database_credential_api_databases__database_id__credential_get"];
         put?: never;
         /**
          * Create Database Credential
-         * @description (Re)issue the database's sync-client credential — replaces any active one.
+         * @description (Re)issue the database's sync-client credential — replaces any active
+         *     one, and takes the database off its sync host.
          */
         post: operations["create_database_credential_api_databases__database_id__credential_post"];
         /** Revoke Database Credential */
@@ -2832,6 +2834,27 @@ export type paths = {
          * @description One entity rebuilt from the database's rows — the detail of a schema-path read's row.
          */
         post: operations["read_entity_api_databases__database_id__entities_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/entities/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Entities
+         * @description The entities a reference can point at, read from the database: those whose label contains
+         *     `text`, the most pointed-at first (every table and reference counted).
+         */
+        post: operations["suggest_entities_api_databases__database_id__entities_suggest_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3130,6 +3153,26 @@ export type paths = {
          * @description Stop the statement a run is executing; the run returns with that statement marked cancelled.
          */
         post: operations["cancel_query_api_databases__database_id__query__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/query/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Query Languages
+         * @description The languages the database holds multilingual values in: what an entity read can show them in.
+         */
+        get: operations["query_languages_api_databases__database_id__query_languages_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7571,6 +7614,16 @@ export type components = {
             /** Credit Balance */
             credit_balance: number;
             /**
+             * First Owner Email
+             * @description Email of the earliest-joined active owner; null when none
+             */
+            first_owner_email?: string | null;
+            /**
+             * First Owner Name
+             * @description Display name of the earliest-joined active owner
+             */
+            first_owner_name?: string | null;
+            /**
              * Id
              * Format: uuid
              */
@@ -7602,6 +7655,39 @@ export type components = {
              * @description Every user row, deactivated and pending included: an organization is deletable only at 0
              */
             user_count: number;
+        };
+        /**
+         * Aggregate
+         * @description A value computed over the entities of a group, or over the items of a list they hold.
+         */
+        Aggregate: {
+            /**
+             * Distinct
+             * @description COUNT(DISTINCT path): distinct values only
+             * @default false
+             */
+            distinct: boolean;
+            /**
+             * Function
+             * @enum {string}
+             */
+            function: "count" | "sum" | "avg" | "min" | "max";
+            /**
+             * Kind
+             * @default aggregate
+             * @constant
+             */
+            kind: "aggregate";
+            /**
+             * Label
+             * @description The column's name (`AS label`)
+             */
+            label?: string | null;
+            /**
+             * Path
+             * @description The path aggregated; null only for COUNT(*)
+             */
+            path?: string | null;
         };
         /** AllocateCreditsRequest */
         AllocateCreditsRequest: {
@@ -9828,6 +9914,12 @@ export type components = {
              */
             multilingual: boolean;
             /**
+             * Nested
+             * @description A schema-path read: a value of an object embedded in the entity (`address.city`), on its own row
+             * @default false
+             */
+            nested: boolean;
+            /**
              * Path
              * @description The schema property the column carries, as Type.property.path ([] = list item)
              */
@@ -9842,6 +9934,12 @@ export type components = {
              * @description Entity type a reference column points at
              */
             reference_to?: string | null;
+            /**
+             * Required
+             * @description A schema-path read: a value or reference its entity cannot leave empty (the admission gate's rule)
+             * @default false
+             */
+            required: boolean;
             /**
              * Semantic Id
              * @default false
@@ -11107,9 +11205,11 @@ export type components = {
         };
         /**
          * DatabaseCredentialState
-         * @description Card state: the database's active credential, or null when unpaired.
+         * @description Card state: the database's active credential (null when unpaired) and
+         *     why its client is or is not connected.
          */
         DatabaseCredentialState: {
+            connection: components["schemas"]["SyncConnection"];
             credential?: components["schemas"]["DatabaseCredentialResponse"] | null;
         };
         /** DatabaseDeviceCodeConfirmRequest */
@@ -11942,7 +12042,7 @@ export type components = {
             state_mode?: ("stored" | "live") | null;
             /**
              * Target Host
-             * @description Sync host (id or name) to assign. Present-with-null clears the assignment; absent leaves it untouched.
+             * @description Sync host (id or name) to assign: the host takes the database over, and the credential of the client that held it (another host or a manual pairing) is revoked. Present-with-null clears the assignment; absent leaves it untouched.
              */
             target_host?: string | null;
         };
@@ -13914,23 +14014,37 @@ export type components = {
         };
         /**
          * EntityEdit
-         * @description The changes made by hand to one entity, in the grid or its form.
+         * @description The changes made by hand to one entity, in the grid or its form — or a new entity.
+         *
+         *     A reference (the entity's own, or an item's) is re-pointed by its target's label, or by a target
+         *     named exactly: `{"$target": {"entity_type": T, "identity": {...}}}` (the identity a schema-path read
+         *     returned for the target's row), or `{"$target": {"edit": n}}` — the new entity edit `n` of the same
+         *     batch creates, written before what points at it.
          */
         EntityEdit: {
+            /**
+             * Add
+             * @description New items appended to the lists it owns, by list path: each item's document
+             */
+            add?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            };
             /** Entity Type */
             entity_type: string;
             /**
              * Identity
-             * @description The entity's identity columns, as `identities` of a schema-path read names them
+             * @description The entity's identity columns, as `identities` of a schema-path read names them; absent for a new entity (a root or a shared type), created from `set`
              */
-            identity: {
+            identity?: {
                 [key: string]: unknown;
-            };
+            } | null;
             /**
              * Set
-             * @description Its changes, by path: a single value (a multilingual one in the key language, or `name.fr`), a database key (which re-keys the entity), a reference re-pointed by its target's label, a list of values written whole, or a value of an item it owns by the item's position (`participants[3].role`)
+             * @description Its values, by path: a single value (a multilingual one in the key language, or `name.fr`), a database key (which re-keys the entity), a reference, a list of values written whole, or a value of an item it owns by the item's position (`participants[3].role`)
              */
-            set: {
+            set?: {
                 [key: string]: unknown;
             };
         };
@@ -14269,6 +14383,68 @@ export type components = {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** EntitySuggestion */
+        EntitySuggestion: {
+            /**
+             * Identity
+             * @description Its identity columns: what a reference is re-pointed by
+             */
+            identity: {
+                [key: string]: unknown;
+            };
+            /**
+             * Label
+             * @description How the entity reads: its label in the key language
+             */
+            label: string | null;
+            /**
+             * Namesakes
+             * @description The other entities of its type with the same label
+             * @default 0
+             */
+            namesakes: number;
+            /**
+             * Uses
+             * @description Rows of the database pointing at it, every table and reference counted
+             */
+            uses: number;
+            /**
+             * Values
+             * @description Its identifying values and semantic ID, by property, as a reference to it holds them: what tells two entities of one label apart
+             */
+            values?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * EntitySuggestRequest
+         * @description The entities a reference can point at, the most pointed-at first.
+         */
+        EntitySuggestRequest: {
+            /**
+             * Entity Type
+             * @description The type the reference points at
+             */
+            entity_type: string;
+            /**
+             * Limit
+             * @default 5
+             */
+            limit: number;
+            /**
+             * Text
+             * @description Text its label contains (case-insensitive)
+             * @default
+             */
+            text: string;
+        };
+        /** EntitySuggestResponse */
+        EntitySuggestResponse: {
+            /** Entity Type */
+            entity_type: string;
+            /** Items */
+            items: components["schemas"]["EntitySuggestion"][];
         };
         /**
          * EntityTypeKeys
@@ -15102,6 +15278,30 @@ export type components = {
              * @default 0
              */
             target_generation: number;
+        };
+        /**
+         * HostRegistrationReport
+         * @description What a sync host reported about one registration it could not start
+         *     (ee-database >= 1.9.0). Kept on the host's live session only: a host that
+         *     reconnects reports again as it retries.
+         */
+        HostRegistrationReport: {
+            /**
+             * Error
+             * @description The error as the host logged it
+             */
+            error: string;
+            /**
+             * Reported At
+             * Format: date-time
+             */
+            reported_at: string;
+            /**
+             * Stage
+             * @description Step that failed: claim (obtaining the database's credential), profile (the local profile or its DSN), create_database, connect (reaching the target database), sync (the sync stopped)
+             * @enum {string}
+             */
+            stage: "claim" | "profile" | "create_database" | "connect" | "sync";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -17716,7 +17916,10 @@ export type components = {
              * @default false
              */
             descending: boolean;
-            /** Path */
+            /**
+             * Path
+             * @description A path; in a grouped query, a column of the result: a grouped path, an aggregate's label, or the aggregate itself as written (`COUNT(*)`, `AVG(price)`)
+             */
             path: string;
         };
         /**
@@ -19789,6 +19992,19 @@ export type components = {
             /** Reason */
             reason?: ("not_connected" | "queries_unsupported" | "queries_off") | null;
         };
+        /**
+         * QueryLanguagesResponse
+         * @description The languages the database holds multilingual values in, read through its client.
+         */
+        QueryLanguagesResponse: {
+            /** Key Language */
+            key_language?: string | null;
+            /**
+             * Languages
+             * @description Found in the localized columns' first rows, the key language first
+             */
+            languages?: string[];
+        };
         /** QueryPathInfo */
         QueryPathInfo: {
             /** Closed Values */
@@ -19819,6 +20035,12 @@ export type components = {
             owned: boolean;
             /** Path */
             path: string;
+            /**
+             * Required
+             * @description A value, reference or list the schema does not allow to be empty: a write leaving it empty is refused, unless the database accepts partial entities
+             * @default false
+             */
+            required: boolean;
             /**
              * Semantic Id
              * @default false
@@ -19864,6 +20086,11 @@ export type components = {
             label?: string | null;
             /** Paths */
             paths: components["schemas"]["QueryPathInfo"][];
+            /**
+             * Reference Values
+             * @description What a reference to this type holds of it: its identifying values and semantic ID, in the order a reference shows them when two entities share a label (the label, free texts, formatted values, the ID)
+             */
+            reference_values?: string[];
         };
         /**
          * QuestionAnswer
@@ -22326,6 +22553,9 @@ export type components = {
         /**
          * SchemaQuery
          * @description A read in the schema's terms: one entity type, the paths to show, a filter, an order.
+         *
+         *     With an aggregate among the fields (or a `having`), the query is grouped: one row per
+         *     distinct combination of its plain paths, each aggregate computed over that group.
          */
         "SchemaQuery-Input": {
             /**
@@ -22335,9 +22565,14 @@ export type components = {
             entity_type: string;
             /**
              * Fields
-             * @description Paths shown as columns; empty = the type's own scalar properties
+             * @description Columns: paths, and aggregates; empty = the type's own scalar properties
              */
-            fields?: string[];
+            fields?: (string | components["schemas"]["Aggregate"])[];
+            /**
+             * Having
+             * @description A filter on the groups: its paths are columns of the result (see order_by)
+             */
+            having?: (components["schemas"]["Comparison"] | components["schemas"]["InList"] | components["schemas"]["IsNull"] | components["schemas"]["Between"] | components["schemas"]["AndCondition-Input"] | components["schemas"]["OrCondition-Input"] | components["schemas"]["NotCondition-Input"]) | null;
             /** Limit */
             limit?: number | null;
             /** Offset */
@@ -22350,6 +22585,9 @@ export type components = {
         /**
          * SchemaQuery
          * @description A read in the schema's terms: one entity type, the paths to show, a filter, an order.
+         *
+         *     With an aggregate among the fields (or a `having`), the query is grouped: one row per
+         *     distinct combination of its plain paths, each aggregate computed over that group.
          */
         "SchemaQuery-Output": {
             /**
@@ -22359,9 +22597,14 @@ export type components = {
             entity_type: string;
             /**
              * Fields
-             * @description Paths shown as columns; empty = the type's own scalar properties
+             * @description Columns: paths, and aggregates; empty = the type's own scalar properties
              */
-            fields?: string[];
+            fields?: (string | components["schemas"]["Aggregate"])[];
+            /**
+             * Having
+             * @description A filter on the groups: its paths are columns of the result (see order_by)
+             */
+            having?: (components["schemas"]["Comparison"] | components["schemas"]["InList"] | components["schemas"]["IsNull"] | components["schemas"]["Between"] | components["schemas"]["AndCondition-Output"] | components["schemas"]["OrCondition-Output"] | components["schemas"]["NotCondition-Output"]) | null;
             /** Limit */
             limit?: number | null;
             /** Offset */
@@ -22376,6 +22619,11 @@ export type components = {
          * @description A read in the schema's terms: the typed text, or its query tree.
          */
         SchemaQueryRequest: {
+            /**
+             * Language
+             * @description The language an entity read shows (and sorts) its multilingual values in when a path names none; the database's key language when omitted. Conditions keep reading the key language
+             */
+            language?: string | null;
             /**
              * Max Rows
              * @default 200
@@ -22404,7 +22652,7 @@ export type components = {
             run_id?: string | null;
             /**
              * Text
-             * @description SELECT <Type> [(path, …)] [WHERE …] [ORDER BY path [DESC], …] [LIMIT n] [OFFSET n], paths being the schema's property names joined by dots
+             * @description SELECT <Type> [(path | COUNT(*) | COUNT([DISTINCT] path) | SUM|AVG|MIN|MAX(path) [AS label], …)] [WHERE …] [HAVING …] [ORDER BY column [DESC], …] [LIMIT n] [OFFSET n], paths being the schema's property names joined by dots; an aggregate groups the rows by the plain paths
              */
             text?: string | null;
             /**
@@ -22424,7 +22672,7 @@ export type components = {
             };
             /**
              * Columns
-             * @description The shown paths, in order
+             * @description The shown paths, in order; in a grouped query also its aggregates (their label, or as written)
              */
             columns: string[];
             /**
@@ -22439,11 +22687,24 @@ export type components = {
              * @description The database's message when it refused the SQL
              */
             error?: string | null;
+            /**
+             * Group Paths
+             * @description Of a grouped query: each grouped column → the path a WHERE lists the group's entities by
+             */
+            group_paths?: {
+                [key: string]: string;
+            };
+            /**
+             * Grouped
+             * @description The query aggregates: one row per group, not per entity
+             * @default false
+             */
+            grouped: boolean;
             /** History Id */
             history_id?: string | null;
             /**
              * Identities
-             * @description Each row's entity identity (database key columns, or `_id`)
+             * @description Each row's entity identity (database key columns, or `_id`); empty when `grouped`
              */
             identities?: {
                 [key: string]: unknown;
@@ -22456,7 +22717,7 @@ export type components = {
             row_count: number;
             /**
              * Rows
-             * @description One row per entity, values in `columns` order
+             * @description One row per entity (per group when `grouped`), values in `columns` order
              */
             rows?: unknown[][];
             /**
@@ -27499,6 +27760,36 @@ export type components = {
             replies: components["schemas"]["SupportConversation"][];
         };
         /**
+         * SyncConnection
+         * @description Why the database's client is connected or not, and who can fix it.
+         */
+        SyncConnection: {
+            /** @description The assigned host, when there is one */
+            host?: components["schemas"]["ConnectedHostRef"] | null;
+            /**
+             * Host Agent
+             * @description The assigned host's ee-database version string
+             */
+            host_agent?: string | null;
+            host_report?: components["schemas"]["HostRegistrationReport"] | null;
+            /**
+             * Hosts
+             * @description The connected hosts able to serve it: those that could be assigned (unassigned_host_available), or take it over from its manual client (client_disconnected, client_never_connected)
+             */
+            hosts?: components["schemas"]["ConnectedHostRef"][];
+            /**
+             * Minimum Version
+             * @description host_outdated: the ee-database version this sync needs
+             */
+            minimum_version?: string | null;
+            /**
+             * Reason
+             * @description connected · host_revoked: the assigned host was revoked · host_wrong_dialect: the assigned host serves another database type · host_outdated: the assigned host's ee-database is too old for this sync · host_offline: the assigned host is not running · host_failed: the host tried and reported host_report · host_silent: the host runs an ee-database older than 1.9.0, which reports no reason · host_pending: the host is connected and has not started it yet · client_disconnected / client_never_connected: a manually paired client is not connected · unassigned_host_available: no host assigned while hosts able to serve it are connected (hosts) · no_host_for_dialect: the org's hosts all serve another database type · unpaired: no client and no host
+             * @enum {string}
+             */
+            reason: "connected" | "host_revoked" | "host_wrong_dialect" | "host_outdated" | "host_offline" | "host_failed" | "host_silent" | "host_pending" | "client_disconnected" | "client_never_connected" | "unassigned_host_available" | "no_host_for_dialect" | "unpaired";
+        };
+        /**
          * SyncEnrichRequest
          * @description Request body for synchronous single-entity enrichment.
          */
@@ -28763,6 +29054,7 @@ export type ActAsResponse = components['schemas']['ActAsResponse'];
 export type ActingAsInfo = components['schemas']['ActingAsInfo'];
 export type AddedEntity = components['schemas']['AddedEntity'];
 export type AdminOrganizationRow = components['schemas']['AdminOrganizationRow'];
+export type Aggregate = components['schemas']['Aggregate'];
 export type AllocateCreditsRequest = components['schemas']['AllocateCreditsRequest'];
 export type AmbiguityCheckResponse = components['schemas']['AmbiguityCheckResponse'];
 export type AmbiguityFinding = components['schemas']['AmbiguityFinding'];
@@ -28995,6 +29287,9 @@ export type EntityReadResponse = components['schemas']['EntityReadResponse'];
 export type EntityRegion = components['schemas']['EntityRegion'];
 export type EntityStateListResponse = components['schemas']['EntityStateListResponse'];
 export type EntityStateRow = components['schemas']['EntityStateRow'];
+export type EntitySuggestion = components['schemas']['EntitySuggestion'];
+export type EntitySuggestRequest = components['schemas']['EntitySuggestRequest'];
+export type EntitySuggestResponse = components['schemas']['EntitySuggestResponse'];
 export type EntityTypeKeys = components['schemas']['EntityTypeKeys'];
 export type EntityUniqueConflict = components['schemas']['EntityUniqueConflict'];
 export type EntityValueSite = components['schemas']['EntityValueSite'];
@@ -29024,6 +29319,7 @@ export type GenerateSampleRequest = components['schemas']['GenerateSampleRequest
 export type GenerateSchemaResponse = components['schemas']['GenerateSchemaResponse'];
 export type HostClaimRequest = components['schemas']['HostClaimRequest'];
 export type HostClaimResponse = components['schemas']['HostClaimResponse'];
+export type HostRegistrationReport = components['schemas']['HostRegistrationReport'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
 export type IdentityScopingFinding = components['schemas']['IdentityScopingFinding'];
 export type IdentityScopingInfo = components['schemas']['IdentityScopingInfo'];
@@ -29165,6 +29461,7 @@ export type QuarantineRedriveRequest = components['schemas']['QuarantineRedriveR
 export type QuarantineRedriveResponse = components['schemas']['QuarantineRedriveResponse'];
 export type QuarantineReinjectResponse = components['schemas']['QuarantineReinjectResponse'];
 export type QueryChannelStatus = components['schemas']['QueryChannelStatus'];
+export type QueryLanguagesResponse = components['schemas']['QueryLanguagesResponse'];
 export type QueryPathInfo = components['schemas']['QueryPathInfo'];
 export type QueryPathsResponse = components['schemas']['QueryPathsResponse'];
 export type QueryResultColumn = components['schemas']['QueryResultColumn'];
@@ -29360,6 +29657,7 @@ export type SupportConversation = components['schemas']['SupportConversation'];
 export type SupportConversationDetail = components['schemas']['SupportConversationDetail'];
 export type SupportMessage = components['schemas']['SupportMessage'];
 export type SupportNotifications = components['schemas']['SupportNotifications'];
+export type SyncConnection = components['schemas']['SyncConnection'];
 export type SyncEnrichRequest = components['schemas']['SyncEnrichRequest'];
 export type SyncGenerateRequest = components['schemas']['SyncGenerateRequest'];
 export type SyncGenerateSampleRequest = components['schemas']['SyncGenerateSampleRequest'];
@@ -35061,6 +35359,47 @@ export interface operations {
             };
         };
     };
+    suggest_entities_api_databases__database_id__entities_suggest_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntitySuggestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntitySuggestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     unpin_entity_path_api_databases__database_id__entities_unpin_post: {
         parameters: {
             query?: {
@@ -35611,6 +35950,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_languages_api_databases__database_id__query_languages_get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryLanguagesResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
