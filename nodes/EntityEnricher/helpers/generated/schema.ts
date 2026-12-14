@@ -1132,7 +1132,9 @@ export type paths = {
          * @description Update the current user's organization information. Requires owner+ role.
          *
          *     Partial update: omitted fields are unchanged, explicit nulls clear the value.
-         *     The slug is immutable (tunnel hostnames embed it).
+         *     The slug is immutable (tunnel hostnames embed it). The first save that leaves
+         *     every contact field filled in (`organization.CONTACT_FIELDS`) resets the
+         *     prompt quotas, once per organization.
          */
         patch: operations["update_organization_api_auth_organization_patch"];
         trace?: never;
@@ -1750,6 +1752,29 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/billing/admin/own-model-billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Own Model Billing
+         * @description The rules of the calls on own models (own keys, MCP client): the model whose
+         *     catalog price an MCP client's calls are billed at, before the own-key commission,
+         *     and how many times a plan's prompt limits those calls may reach.
+         */
+        get: operations["get_own_model_billing_api_billing_admin_own_model_billing_get"];
+        /** Set Own Model Billing */
+        put: operations["set_own_model_billing_api_billing_admin_own_model_billing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/billing/admin/plans": {
         parameters: {
             query?: never;
@@ -1849,6 +1874,27 @@ export type paths = {
         };
         /** Get Billing Overview */
         get: operations["get_billing_overview_api_billing_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/own-model-billing/environment-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Own Model Billing For Environment Sync
+         * @description The rules of the calls on own models, for another deployment's environment
+         *     sync — under the same grant as the plans they complete.
+         */
+        get: operations["get_own_model_billing_for_environment_sync_api_billing_own_model_billing_environment_sync_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13796,7 +13842,7 @@ export type components = {
             } | null;
             /**
              * Api Key Source
-             * @description Key source: 'organization' or 'global'
+             * @description Key source: 'organization', 'global', or 'client' (answered by the MCP client)
              */
             api_key_source?: string | null;
             /**
@@ -18008,8 +18054,18 @@ export type components = {
             plan_name?: string | null;
             /** Postal Code */
             postal_code?: string | null;
+            /**
+             * Prompt Quota Reset At
+             * @description When the prompt quotas were reset in exchange for the contact details; null while that one-time reset is still available
+             */
+            prompt_quota_reset_at?: string | null;
             /** Record Retention Days */
             record_retention_days?: number | null;
+            /**
+             * Required Contact Fields
+             * @description The fields that must all be filled in to have the prompt quotas reset
+             */
+            required_contact_fields?: string[];
             /** Schema Retention Days */
             schema_retention_days?: number | null;
             /** Slug */
@@ -18231,6 +18287,57 @@ export type components = {
             last_used_at?: string | null;
             /** Redirect Uris */
             redirect_uris: string[];
+        };
+        /**
+         * OwnModelBilling
+         * @description Platform-wide rules for the calls on an organization's own models — its own
+         *     provider keys or an MCP client's model — set by a system admin.
+         */
+        OwnModelBilling: {
+            /**
+             * Quota Multiplier
+             * @description How many times a plan's daily/weekly/monthly prompt limits the calls on own models may reach, on their own counter
+             * @default 3
+             */
+            quota_multiplier: number;
+            /**
+             * Reference Model
+             * @description Composite key `provider::model` of the catalog model whose price a call answered by an MCP client is billed at, before the own-key commission
+             * @default anthropic::claude-opus-5-5
+             */
+            reference_model: string;
+        };
+        /** OwnModelBillingUpdate */
+        OwnModelBillingUpdate: {
+            /** Quota Multiplier */
+            quota_multiplier?: number | null;
+            /** Reference Model */
+            reference_model?: string | null;
+        };
+        /**
+         * OwnModelBillingView
+         * @description The rules with the reference model's catalog entry; no prices when the
+         *     catalog lacks it (the calls are then recorded at zero).
+         */
+        OwnModelBillingView: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Input Price Per Million */
+            input_price_per_million?: number | null;
+            /** Output Price Per Million */
+            output_price_per_million?: number | null;
+            /**
+             * Quota Multiplier
+             * @description How many times a plan's daily/weekly/monthly prompt limits the calls on own models may reach, on their own counter
+             * @default 3
+             */
+            quota_multiplier: number;
+            /**
+             * Reference Model
+             * @description Composite key `provider::model` of the catalog model whose price a call answered by an MCP client is billed at, before the own-key commission
+             * @default anthropic::claude-opus-5-5
+             */
+            reference_model: string;
         };
         /** ParamValue */
         ParamValue: {
@@ -29456,6 +29563,9 @@ export type OrganizationUpdate = components['schemas']['OrganizationUpdate'];
 export type OrgDatabaseSyncListResponse = components['schemas']['OrgDatabaseSyncListResponse'];
 export type OrgOAuthClientCreateRequest = components['schemas']['OrgOAuthClientCreateRequest'];
 export type OrgOAuthClientItem = components['schemas']['OrgOAuthClientItem'];
+export type OwnModelBilling = components['schemas']['OwnModelBilling'];
+export type OwnModelBillingUpdate = components['schemas']['OwnModelBillingUpdate'];
+export type OwnModelBillingView = components['schemas']['OwnModelBillingView'];
 export type ParamValue = components['schemas']['ParamValue'];
 export type PendingUserResponse = components['schemas']['PendingUserResponse'];
 export type PerformanceStatsByInputTokenRange = components['schemas']['PerformanceStatsByInputTokenRange'];
@@ -33178,6 +33288,80 @@ export interface operations {
             };
         };
     };
+    get_own_model_billing_api_billing_admin_own_model_billing_get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnModelBillingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_own_model_billing_api_billing_admin_own_model_billing_put: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnModelBillingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnModelBillingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_plans_admin_api_billing_admin_plans_get: {
         parameters: {
             query?: {
@@ -33471,6 +33655,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_own_model_billing_for_environment_sync_api_billing_own_model_billing_environment_sync_get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnModelBilling"];
                 };
             };
             /** @description Validation Error */
