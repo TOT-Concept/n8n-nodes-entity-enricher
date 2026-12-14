@@ -5613,6 +5613,28 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/schema/examples/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Example Schema
+         * @description Copy one of the example schemas (Company, Film, City) into the organization,
+         *     without its database model. An organization that already holds the example,
+         *     unedited, gets that schema back rather than a second copy.
+         */
+        post: operations["add_example_schema_api_schema_examples__slug__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schema/generate/stream": {
         parameters: {
             query?: never;
@@ -9473,10 +9495,7 @@ export type components = {
         };
         /** Body_attach_document_api_admin_demo_schemas__slug__document_post */
         Body_attach_document_api_admin_demo_schemas__slug__document_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_attachments_api_attachments_post */
@@ -26250,7 +26269,9 @@ export type components = {
          *     handed in instead). The schema gets the entities a record reaches from the
          *     root through entities that are not excluded; an association left with none
          *     of the entities it linked goes too. Nobody answering proceeds with the
-         *     model as shown: every linked entity, `excluded` aside.
+         *     model as shown: every linked entity, `excluded` aside. On the `final`
+         *     proposal only `exclude` is applied: a root, a remark or a non-default
+         *     answer would ask for a proposal that cannot follow.
          */
         SSESchemaModelPause: {
             /**
@@ -26276,6 +26297,11 @@ export type components = {
              */
             expires_at: string;
             /**
+             * Final
+             * @description True on the last proposal of the run: no other can follow, so a root, a remark or a non-default answer is not applied
+             */
+            final: boolean;
+            /**
              * Job Id
              * @description Unique job identifier
              */
@@ -26289,6 +26315,11 @@ export type components = {
             questions: components["schemas"]["SSESampleQuestion"][];
             /** Relationships */
             relationships: components["schemas"]["SSEModelRelationship"][];
+            /**
+             * Remarks
+             * @description The changes asked in free text on the earlier proposals of this run, oldest first; each reached the calls that read the entities, the links and the facts
+             */
+            remarks: string[];
             /**
              * Root Candidates
              * @description Other entities one record could be about, most plausible first
@@ -26311,7 +26342,7 @@ export type components = {
             source_fields: string[];
             /**
              * Sources
-             * @description The sources read, under the ids the entities cite
+             * @description The sources read, under the ids the entities cite; empty when the run was started from a description alone
              */
             sources: components["schemas"]["SSEModelSource"][];
             /**
@@ -27172,7 +27203,9 @@ export type components = {
          *     The sources are the samples, the attached documents, or both. By default
          *     the schema is the BUSINESS MODEL read in them — entities, the facts of each
          *     and their links — whatever shape the sources arrive in. `keep_structure`
-         *     asks for the samples' own shape instead.
+         *     asks for the samples' own shape instead. With no source at all,
+         *     `instructions` describes the subject and the business model is the one the
+         *     model knows of it.
          */
         StreamGenerateRequest: {
             /**
@@ -27181,8 +27214,14 @@ export type components = {
              */
             attachment_ids?: string[] | null;
             /**
+             * Detect Multilingual
+             * @description true (default): the generation marks as multilingual the text properties whose value changes with the language (prose, labels each language has its own word for); an enrichment asked for several languages returns them once per language. false: no property is multilingual — every text property holds one value — and the generation is not asked the question.
+             * @default true
+             */
+            detect_multilingual: boolean;
+            /**
              * Entity Samples
-             * @description 0..N sample objects (records) to read. Optional when attachment_ids is given. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their fields, a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
+             * @description 0..N sample objects (records) to read. Optional when attachment_ids is given, or when instructions describes the subject to model. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their fields, a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
              */
             entity_samples?: {
                 [key: string]: unknown;
@@ -27195,7 +27234,7 @@ export type components = {
             generate_semantic_ids: boolean;
             /**
              * Instructions
-             * @description Business-model generation only: what the schema should cover, in the user's own words (scope, level of detail, entities to favour).
+             * @description Business-model generation only: what the schema should cover, in the user's own words (scope, level of detail, entities to favour). Given without entity_samples and attachment_ids, it is the description of the subject itself: the schema is the business model the model knows of that subject.
              */
             instructions?: string | null;
             /**
@@ -27896,8 +27935,14 @@ export type components = {
              */
             attachment_ids?: string[] | null;
             /**
+             * Detect Multilingual
+             * @description true (default): the generation marks as multilingual the text properties whose value changes with the language (prose, labels each language has its own word for); an enrichment asked for several languages returns them once per language. false: no property is multilingual — every text property holds one value — and the generation is not asked the question.
+             * @default true
+             */
+            detect_multilingual: boolean;
+            /**
              * Entity Samples
-             * @description 0..N sample objects (records) to read. Optional when attachment_ids is given. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their fields, a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
+             * @description 0..N sample objects (records) to read. Optional when attachment_ids is given, or when instructions describes the subject to model. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their fields, a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
              */
             entity_samples?: {
                 [key: string]: unknown;
@@ -27910,7 +27955,7 @@ export type components = {
             generate_semantic_ids: boolean;
             /**
              * Instructions
-             * @description Business-model generation only: what the schema should cover, in the user's own words (scope, level of detail, entities to favour).
+             * @description Business-model generation only: what the schema should cover, in the user's own words (scope, level of detail, entities to favour). Given without entity_samples and attachment_ids, it is the description of the subject itself: the schema is the business model the model knows of that subject.
              */
             instructions?: string | null;
             /**
@@ -40452,6 +40497,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaAnnotationScopeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_example_schema_api_schema_examples__slug__post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                slug: "company" | "film" | "city";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSchemaResponse"];
                 };
             };
             /** @description Validation Error */
