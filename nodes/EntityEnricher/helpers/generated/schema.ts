@@ -10365,11 +10365,6 @@ export type components = {
             embedding_model: string;
             /** Items */
             items: components["schemas"]["ProjectedConcept"][];
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "umap" | "pca";
             /** Point Count */
             point_count: number;
             /** Truncated */
