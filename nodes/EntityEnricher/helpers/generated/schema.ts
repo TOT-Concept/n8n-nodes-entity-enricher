@@ -1538,49 +1538,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/benchmarks/{scenario_id}/reference/revert": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Revert Reference Updates
-         * @description Undo automatic reference edits (owner+): each revision's inverse patch is
-         *     applied, the revision is marked reverted, and its (path, attribute) is pinned so
-         *     no scoring pass re-applies it. The base hash is untouched — a revert is the
-         *     author undoing the machine, not editing the gold — so no result goes stale.
-         */
-        post: operations["revert_reference_updates_api_benchmarks__scenario_id__reference_revert_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/benchmarks/{scenario_id}/reference/unpin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Unpin Reference Path
-         * @description Let scoring passes update a (path, attribute) the author had reverted (owner+).
-         */
-        post: operations["unpin_reference_path_api_benchmarks__scenario_id__reference_unpin_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/benchmarks/{scenario_id}/results": {
         parameters: {
             query?: never;
@@ -2961,7 +2918,7 @@ export type paths = {
          * Preview Write
          * @description What a write would do — entity by entity, before → after. Writes nothing.
          *
-         *     The write is a statement (UPDATE, INSERT, DELETE or ENRICH), or edits made by
+         *     The write is a statement (UPDATE, INSERT or DELETE), or edits made by
          *     hand in the grid or an entity's form: one entity each, all previewed and
          *     confirmed together.
          */
@@ -7085,7 +7042,8 @@ export type paths = {
          * @description Retry failed expertises for an existing enrichment record.
          *
          *     Loads the record, identifies failed expertises from prompts,
-         *     re-runs only those, and merges results back into the record. Once the run
+         *     re-runs only those — on the documents the record was enriched from, in its
+         *     languages — and merges results back into the record. Once the run
          *     it belongs to is whole again, the recovered result reaches the entity layer
          *     (single-model directly, multi-model through a fresh fusion).
          */
@@ -8544,7 +8502,7 @@ export type components = {
             attachment_ids?: string[];
             /**
              * Auto Applied
-             * @description The automatic edits scoring passes applied to the reference, newest first (capped); each carries its inverse for a revert
+             * @description The automatic edits scoring passes applied to the reference, newest first (capped)
              */
             auto_applied?: components["schemas"]["ReferenceRevision"][];
             /** Generated At */
@@ -8554,11 +8512,6 @@ export type components = {
              * @description Models used for grounded generation
              */
             model_keys?: string[];
-            /**
-             * Pinned
-             * @description [path, attribute] pairs the author reverted: never re-applied automatically until a manual reference save clears them
-             */
-            pinned?: string[][];
             /**
              * Record Id
              * @description Enrichment record the reference was copied from (source='record')
@@ -14944,7 +14897,7 @@ export type components = {
              * Kind
              * @enum {string}
              */
-            kind: "flag" | "type" | "description" | "enum" | "keys" | "participants" | "add" | "remove" | "value" | "item" | "remove_item";
+            kind: "flag" | "type" | "description" | "enum" | "keys" | "participants" | "add" | "value" | "item";
             /**
              * Name
              * @description kind=add: the new property's name
@@ -14957,7 +14910,7 @@ export type components = {
             path: string;
             /**
              * Value
-             * @description flag → bool; type → scalar type name; description → text; enum → the closed set to attach as {name, description, values}, null to open the value; keys → {keys: [...], replaces: [...]} (relative paths); participants → ordered list or null for the default composition; add → the property definition; value → the JSON value to set; item → the JSON item to append; remove / remove_item → the inverse of add / item (the property path, or the array path with the item as value), produced by an applied patch for its revert
+             * @description flag → bool; type → scalar type name; description → text; enum → the closed set to attach as {name, description, values}, null to open the value; keys → {keys: [...], replaces: [...]} (relative paths); participants → ordered list or null for the default composition; add → the property definition; value → the JSON value to set; item → the JSON item to append
              */
             value?: unknown;
         };
@@ -14994,13 +14947,8 @@ export type components = {
          */
         FusionResponse: {
             /**
-             * Arbitration Key Source
-             * @description Provider-key source ('org' / 'global') of an auto-resolved arbitration model, so the caller applies the right commission rate.
-             */
-            arbitration_key_source?: string | null;
-            /**
              * Arbitration Model Used
-             * @description Model an LLM arbitration call ran on — the requested arbitration_model, or the auto-resolved model when a rule-based merge escalated numeric fields the models disagreed about wildly. Set even when that call failed and rule-based values stood, since the tokens were still spent; `_arbitration_metadata.arbitration_model` is the narrower 'whose decisions were applied'.
+             * @description Model the LLM arbitration ran on: the requested arbitration_model, once it was called. Set even when that call failed and rule-based values stood, since the tokens were still spent; `_arbitration_metadata.arbitration_model` is the narrower 'whose decisions were applied'. Null for a merge by rule, which calls no model.
              */
             arbitration_model_used?: string | null;
             /**
@@ -15086,7 +15034,7 @@ export type components = {
             agreed_fields: number;
             /**
              * Arbitration Model
-             * @description Composite key of the model whose decisions were applied. Null on a purely rule-based merge; set on a rule-based merge that escalated outlier numeric conflicts to the auto-resolved arbiter. Mirrors the fused record's `fusion_arbitration_model`.
+             * @description Composite key of the model whose decisions were applied. Null on a merge by rule. Mirrors the fused record's `fusion_arbitration_model`.
              */
             arbitration_model?: string | null;
             /** Conflicted Fields */
@@ -20328,7 +20276,7 @@ export type components = {
             entity_name?: string | null;
             /**
              * Fusion Arbitration Model
-             * @description Fused records only: composite key of the arbiter model whose decisions were applied — also set on a rule_based merge that escalated outlier numeric fields. Null for a pure rule-based merge.
+             * @description Fused records only: composite key of the arbiter model whose decisions were applied. Null for a merge by rule.
              */
             fusion_arbitration_model?: string | null;
             /**
@@ -20682,7 +20630,7 @@ export type components = {
             entity_name?: string | null;
             /**
              * Fusion Arbitration Model
-             * @description Fused records only: composite key of the arbiter model whose decisions were applied — also set on a rule_based merge that escalated outlier numeric fields. Null for a pure rule-based merge.
+             * @description Fused records only: composite key of the arbiter model whose decisions were applied. Null for a merge by rule.
              */
             fusion_arbitration_model?: string | null;
             /**
@@ -20962,8 +20910,7 @@ export type components = {
         /**
          * ReferenceRevision
          * @description One automatic edit of the reference, logged in ``reference_meta.auto_applied``:
-         *     what the scoring pass applied (or could not), why, on which models' word, and
-         *     the inverse patch its revert applies.
+         *     what the scoring pass applied (or could not), why, and on which models' word.
          */
         ReferenceRevision: {
             /** Attribute */
@@ -20972,8 +20919,6 @@ export type components = {
             candidate?: unknown;
             /** Id */
             id: string;
-            /** @description The edit that restores what was there */
-            inverse?: components["schemas"]["FindingPatch"] | null;
             /**
              * Models
              * @description Models whose result raised it
@@ -21007,7 +20952,7 @@ export type components = {
              * @default applied
              * @enum {string}
              */
-            status: "applied" | "skipped" | "reverted";
+            status: "applied" | "skipped";
             /**
              * Strength
              * @default better
@@ -21290,11 +21235,6 @@ export type components = {
          */
         RetryExpertisesRequest: {
             /**
-             * Attachment Ids
-             * @description Optional uploaded attachments (UUIDs from POST /api/attachments).
-             */
-            attachment_ids?: string[] | null;
-            /**
              * Database Sync
              * @description Whether a recovered run feeds the schema's entity layer and linked databases (see the enrichment endpoints' database_sync). False skips the entity-layer write for the recovered run.
              * @default true
@@ -21327,11 +21267,9 @@ export type components = {
             };
             /**
              * Languages
-             * @default [
-             *       "en"
-             *     ]
+             * @description Output languages of the retried expertises. Defaults to the record's own.
              */
-            languages: string[];
+            languages?: string[] | null;
             /**
              * Model
              * @description Composite key (provider::model) to run the retry with. Defaults to the record's own model — pass a stronger one to recover a domain that model keeps failing. The record stays attributed to its original model; each retried expertise's prompt row records the model that actually ran it.
@@ -21350,11 +21288,6 @@ export type components = {
             /** Schema Id */
             schema_id?: string | null;
             target_schema?: components["schemas"]["GeneratedJsonSchema-Input"] | null;
-        };
-        /** RevertReferenceRequest */
-        RevertReferenceRequest: {
-            /** Revision Ids */
-            revision_ids: string[];
         };
         /**
          * ReviewDismissRequest
@@ -23541,8 +23474,6 @@ export type components = {
          *     (`merged_result._arbitration_metadata`).
          */
         SSEArbitrationCompleted: {
-            /** Auto Outlier */
-            auto_outlier: boolean;
             /** Cache Read Tokens */
             cache_read_tokens: number | null;
             /**
@@ -23600,11 +23531,6 @@ export type components = {
         SSEArbitrationStarted: {
             /** Arbitration Model */
             arbitration_model: string;
-            /**
-             * Auto Outlier
-             * @description True when a rule-based merge escalated numeric outliers to an auto-resolved arbiter rather than the caller naming one
-             */
-            auto_outlier: boolean;
             /**
              * Conflict Count
              * @description Questions the rules could not settle — what the arbiter is asked
@@ -24794,13 +24720,8 @@ export type components = {
          */
         SSEFusionCompleted: {
             /**
-             * Arbitration Key Source
-             * @description Provider-key source ('org' / 'global') of an auto-resolved arbitration model, so the caller applies the right commission rate.
-             */
-            arbitration_key_source?: string | null;
-            /**
              * Arbitration Model Used
-             * @description Model an LLM arbitration call ran on — the requested arbitration_model, or the auto-resolved model when a rule-based merge escalated numeric fields the models disagreed about wildly. Set even when that call failed and rule-based values stood, since the tokens were still spent; `_arbitration_metadata.arbitration_model` is the narrower 'whose decisions were applied'.
+             * @description Model the LLM arbitration ran on: the requested arbitration_model, once it was called. Set even when that call failed and rule-based values stood, since the tokens were still spent; `_arbitration_metadata.arbitration_model` is the narrower 'whose decisions were applied'. Null for a merge by rule, which calls no model.
              */
             arbitration_model_used?: string | null;
             /**
@@ -28552,13 +28473,6 @@ export type components = {
              */
             success: boolean;
         };
-        /** UnpinReferenceRequest */
-        UnpinReferenceRequest: {
-            /** Attribute */
-            attribute: string;
-            /** Path */
-            path: string;
-        };
         /**
          * UnservedIntent
          * @description Something the linked schemas ask for that the database's dialect does
@@ -29113,7 +29027,7 @@ export type components = {
              * Kind
              * @enum {string}
              */
-            kind: "update" | "insert" | "delete" | "enrich";
+            kind: "update" | "insert" | "delete";
             /**
              * Statement
              * @description The statement as understood, rendered back
@@ -29132,7 +29046,7 @@ export type components = {
         };
         /**
          * WritePreviewRequest
-         * @description A write previewed before it runs: a statement (UPDATE / INSERT / DELETE / ENRICH), or edits made by hand.
+         * @description A write previewed before it runs: a statement (UPDATE / INSERT / DELETE), or edits made by hand.
          */
         WritePreviewRequest: {
             /**
@@ -29169,15 +29083,10 @@ export type components = {
             /** Entity Type */
             entity_type: string;
             /**
-             * Job Id
-             * @description ENRICH: the batch enrichment job
-             */
-            job_id?: string | null;
-            /**
              * Kind
              * @enum {string}
              */
-            kind: "update" | "insert" | "delete" | "enrich";
+            kind: "update" | "insert" | "delete";
             /**
              * Record Id
              * @description The record holding the statement and its changes
@@ -29642,7 +29551,6 @@ export type RelationalMapResponse = components['schemas']['RelationalMapResponse
 export type RelationalRef = components['schemas']['RelationalRef'];
 export type RelationalTable = components['schemas']['RelationalTable'];
 export type RetryExpertisesRequest = components['schemas']['RetryExpertisesRequest'];
-export type RevertReferenceRequest = components['schemas']['RevertReferenceRequest'];
 export type ReviewDismissRequest = components['schemas']['ReviewDismissRequest'];
 export type RubricCovernessDetail = components['schemas']['RubricCovernessDetail'];
 export type RubricJudgeDetail = components['schemas']['RubricJudgeDetail'];
@@ -29826,7 +29734,6 @@ export type TunnelCredentialResponse = components['schemas']['TunnelCredentialRe
 export type UnifyProposal = components['schemas']['UnifyProposal'];
 export type UnifyResolveRequest = components['schemas']['UnifyResolveRequest'];
 export type UnifyResolveResponse = components['schemas']['UnifyResolveResponse'];
-export type UnpinReferenceRequest = components['schemas']['UnpinReferenceRequest'];
 export type UnservedIntent = components['schemas']['UnservedIntent'];
 export type UserApprovalRequest = components['schemas']['UserApprovalRequest'];
 export type UserProfileUpdate = components['schemas']['UserProfileUpdate'];
@@ -32874,88 +32781,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftInventoryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    revert_reference_updates_api_benchmarks__scenario_id__reference_revert_post: {
-        parameters: {
-            query?: {
-                /** @description JWT token for SSE (EventSource doesn't support headers) */
-                token?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                scenario_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RevertReferenceRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BenchmarkScenarioResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    unpin_reference_path_api_benchmarks__scenario_id__reference_unpin_post: {
-        parameters: {
-            query?: {
-                /** @description JWT token for SSE (EventSource doesn't support headers) */
-                token?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                scenario_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UnpinReferenceRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BenchmarkScenarioResponse"];
                 };
             };
             /** @description Validation Error */
