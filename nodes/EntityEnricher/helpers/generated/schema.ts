@@ -13741,7 +13741,7 @@ export type components = {
             } | null;
             /**
              * Default Models Web Search
-             * @description What 'auto' resolves to when web search is enabled (the pick is restricted to supports_web_search models), keyed by task type (enrichment / sample_generation). Sparse: a task is omitted when no web-search-capable model resolves — 'auto' with web search on is then rejected with 400
+             * @description What 'auto' resolves to when web search is enabled (the pick is restricted to supports_web_search models), keyed by task type (enrichment / sample_generation / schema_generation). Sparse: a task is omitted when no web-search-capable model resolves — 'auto' with web search on is then rejected with 400
              */
             default_models_web_search?: {
                 [key: string]: components["schemas"]["DefaultModelSelection"];
@@ -25534,6 +25534,11 @@ export type components = {
              */
             name: string;
             /**
+             * Pages
+             * @description A generation from a description with the web search on: the pages the search returned that the entity was read in. Empty otherwise, and when the provider reports no page
+             */
+            pages: components["schemas"]["SSEModelPage"][];
+            /**
              * Root
              * @description The entity one record is about
              */
@@ -25543,6 +25548,22 @@ export type components = {
              * @description Ids (see the payload's `sources`) of the sources the entity was read in
              */
             sources: string[];
+        };
+        /**
+         * SSEModelPage
+         * @description One page the web search returned.
+         */
+        SSEModelPage: {
+            /**
+             * Title
+             * @description The page's title; empty when the search gave none
+             */
+            title: string;
+            /**
+             * Url
+             * @description The page's address, as the search returned it
+             */
+            url: string;
         };
         /**
          * SSEModelRelationship
@@ -27243,6 +27264,12 @@ export type components = {
              */
             detect_multilingual: boolean;
             /**
+             * Enable Web Search
+             * @description Let the model search the web, on a model that can (ignored on one that cannot; 'auto' picks among the models that can). Generated from a description alone (instructions without entity_samples or attachment_ids), the business entities and their facts are read from what the web publishes about the subject, and each entity proposed at the pause lists the pages it was read in. In every mode, the closed vocabularies are completed from their published definition.
+             * @default false
+             */
+            enable_web_search: boolean;
+            /**
              * Entity Samples
              * @description 0..N sample objects (records) to read. Optional when attachment_ids is given, or when instructions describes the subject to model. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their fields, a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
              */
@@ -27963,6 +27990,12 @@ export type components = {
              * @default true
              */
             detect_multilingual: boolean;
+            /**
+             * Enable Web Search
+             * @description Let the model search the web, on a model that can (ignored on one that cannot; 'auto' picks among the models that can). Generated from a description alone (instructions without entity_samples or attachment_ids), the business entities and their facts are read from what the web publishes about the subject, and each entity proposed at the pause lists the pages it was read in. In every mode, the closed vocabularies are completed from their published definition.
+             * @default false
+             */
+            enable_web_search: boolean;
             /**
              * Entity Samples
              * @description 0..N sample objects (records) to read. Optional when attachment_ids is given, or when instructions describes the subject to model. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their fields, a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
@@ -29663,6 +29696,7 @@ export type SsellmRequestTimeout = components['schemas']['SSELLMRequestTimeout']
 export type SseModelAutoSelected = components['schemas']['SSEModelAutoSelected'];
 export type SseModelCompleted = components['schemas']['SSEModelCompleted'];
 export type SseModelEntity = components['schemas']['SSEModelEntity'];
+export type SseModelPage = components['schemas']['SSEModelPage'];
 export type SseModelRelationship = components['schemas']['SSEModelRelationship'];
 export type SseModelSource = components['schemas']['SSEModelSource'];
 export type SseModelsSkipped = components['schemas']['SSEModelsSkipped'];
