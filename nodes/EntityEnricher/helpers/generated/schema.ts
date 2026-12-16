@@ -904,7 +904,7 @@ export type paths = {
          * @description Return full metadata (filename/type/mode/capability) for a list of attachment IDs.
          *
          *     Used to re-hydrate attachment chips when a saved schema is reopened — the schema
-         *     stores only the UUIDs (in generation_params), so the UI needs their metadata to
+         *     stores their ids (in generation_params.documents), so the UI needs their metadata to
          *     display them and re-gate the model picker. Org-scoped; IDs that no longer exist are
          *     silently omitted (a deleted source document just drops off the chip row). Requested
          *     order is preserved so the chips render deterministically.
@@ -3926,9 +3926,10 @@ export type paths = {
          * Continue Job
          * @description Resume a paused LLM job.
          *
-         *     Used for classification mismatch (no body) and interactive sample-generation
-         *     clarification (body carries the user's answers, which the paused planner loop
-         *     reads to continue).
+         *     Used for classification mismatch (no body), interactive sample-generation
+         *     clarification and the review of a business-model schema generation (body
+         *     carries the user's answers, which the paused loop reads to continue). The
+         *     answer to a schema-authoring job needs the editor role, as its launch does.
          */
         post: operations["continue_job_api_llm_continue__job_id__post"];
         delete?: never;
@@ -6022,6 +6023,32 @@ export type paths = {
         get: operations["get_enum_candidates_api_schema_saved__schema_id__enum_candidates_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema/saved/{schema_id}/extend/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Schema Extension
+         * @description Extend a saved schema; stream via the job SSE.
+         *
+         *     The job pauses on the schema's business model — its entities checked,
+         *     those an earlier run left out unchecked — and answers as a generation's
+         *     selection pause does, plus `sources` and `documents`. The extended schema
+         *     lands in the working copy behind the content-hash guard; publishing it
+         *     stays the user's act.
+         */
+        post: operations["start_schema_extension_api_schema_saved__schema_id__extend_stream_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14729,14 +14756,32 @@ export type components = {
         /**
          * ExcludedEntity
          * @description An entity a business-model generation read in its sources and left out
-         *     of the schema.
+         *     of the schema — kept, with its links, so an extension of the schema shows
+         *     it again rather than proposing it as new.
          */
         ExcludedEntity: {
+            /**
+             * Association
+             * @description The entity links other entities and carries the facts of that link
+             * @default false
+             */
+            association: boolean;
             /**
              * Definition
              * @description One sentence saying what the entity is
              */
             definition: string;
+            /**
+             * Kind
+             * @description The kind of thing as it was read, in the sources' words. Empty on schemas generated before it was stored: the type name split into words stands for it
+             * @default
+             */
+            kind: string;
+            /**
+             * Links
+             * @description The links read between this entity and the others, as they were read: an extension that re-includes the entity takes back those whose two ends are in the schema
+             */
+            links?: components["schemas"]["ExcludedLink"][];
             /**
              * Name
              * @description PascalCase type name the entity would have had
@@ -14753,6 +14798,34 @@ export type components = {
              * @description The sources it was read in: document file names, `pasted records` for the records handed in
              */
             sources?: string[];
+        };
+        /**
+         * ExcludedLink
+         * @description A link read between an excluded entity and another entity, kept so the
+         *     entity can be placed and taken back with its links when a later extension
+         *     of the schema re-includes it.
+         */
+        ExcludedLink: {
+            /**
+             * Many
+             * @description One source thing links several targets
+             */
+            many: boolean;
+            /**
+             * Name
+             * @description Property name of the link on its source
+             */
+            name: string;
+            /**
+             * Source
+             * @description Type name of the entity the link leaves
+             */
+            source: string;
+            /**
+             * Target
+             * @description Type name of the entity the link reaches
+             */
+            target: string;
         };
         /**
          * ExpertiseBreakdown
@@ -15315,6 +15388,27 @@ export type components = {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * IdentityChange
+         * @description A type the schema held before an extension whose identity the extension
+         *     changed: listed before the user publishes, since a database already holding
+         *     its rows reads them differently.
+         */
+        IdentityChange: {
+            /**
+             * Became Shared
+             * @description A new link reaches it: it is shared now
+             */
+            became_shared: boolean;
+            /** Identifying After */
+            identifying_after: string[];
+            /** Identifying Before */
+            identifying_before: string[];
+            /** Semantic Id Added */
+            semantic_id_added: boolean;
+            /** Type Name */
+            type_name: string;
         };
         /**
          * IdentityScopingFinding
@@ -21230,6 +21324,33 @@ export type components = {
             table: string;
         };
         /**
+         * ReplacedProperty
+         * @description A plain value the schema held, replaced by the link to the entity it
+         *     named.
+         */
+        ReplacedProperty: {
+            /**
+             * Link
+             * @description The link in its place, which may keep its name
+             */
+            link: string;
+            /**
+             * Name
+             * @description The property replaced
+             */
+            name: string;
+            /**
+             * Target
+             * @description Type the link points at
+             */
+            target: string;
+            /**
+             * Type Name
+             * @description Type holding the property
+             */
+            type_name: string;
+        };
+        /**
          * RetryExpertisesRequest
          * @description Request to retry failed expertises for an existing enrichment record.
          */
@@ -22129,6 +22250,80 @@ export type components = {
             }[];
             /** Score */
             score: number;
+        };
+        /**
+         * SchemaExtendRequest
+         * @description Extend a saved schema: the business model read back from the schema is
+         *     shown at a selection pause, where the user takes back entities an earlier
+         *     run left out, extends the entities it holds and adds documents; the facts
+         *     of what is new are read and merged, and only the new paths are generated.
+         *     The result lands in the working copy.
+         */
+        SchemaExtendRequest: {
+            /**
+             * Attachment Ids
+             * @description Documents to add to the schema's: each is first read against the schema's model (which entities it describes, which new ones it brings), and it joins the schema's documents.
+             */
+            attachment_ids?: string[];
+            /**
+             * Model
+             * @description Model composite key. Omitted: the schema's own model. Another key becomes the schema's model, as the editor's setting does; 'auto' picks among the models able to read the documents and, for `web`, to search.
+             */
+            model?: string | null;
+            /**
+             * Source
+             * @description Where the readings take their facts, changeable at every selection pause: `documents` (the schema's documents, those added included), `knowledge` (the model's), `web` (knowledge plus web search, on a model that can search). Omitted: `documents` when the schema has documents or `attachment_ids` adds some, else `knowledge`.
+             */
+            source?: ("documents" | "knowledge" | "web") | null;
+        };
+        /**
+         * SchemaExtensionJobResult
+         * @description A completed extension of a saved schema (a `schema_generation` job).
+         */
+        SchemaExtensionJobResult: {
+            /**
+             * Added Properties
+             * @description Properties added to entities the schema held before
+             */
+            added_properties: number;
+            /**
+             * Added Types
+             * @description Entities the extension added to the schema
+             */
+            added_types: string[];
+            /**
+             * Applied
+             * @description The extended schema was written to the working copy; false when nothing was added
+             */
+            applied: boolean;
+            /** Cost Usd */
+            cost_usd?: number | null;
+            /**
+             * Identity Changes
+             * @description Types the schema held whose identity changed: review them before publishing to a linked database
+             */
+            identity_changes: components["schemas"]["IdentityChange"][];
+            /** Input Tokens */
+            input_tokens?: number | null;
+            /** Model */
+            model: string;
+            /** Notes */
+            notes: string[];
+            /** Output Tokens */
+            output_tokens?: number | null;
+            /** Record Id */
+            record_id?: string | null;
+            /**
+             * Replaced Properties
+             * @description Plain values of the schema whose place a link to an added entity took
+             */
+            replaced_properties: components["schemas"]["ReplacedProperty"][];
+            /** @description The working copy after the extension */
+            schema_content?: components["schemas"]["GeneratedJsonSchema-Output"] | null;
+            /** Schema Id */
+            schema_id: string;
+            /** Success */
+            success: boolean;
         };
         /**
          * SchemaGenTaskParams
@@ -25524,6 +25719,23 @@ export type components = {
              */
             definition: string;
             /**
+             * Extended From
+             * @description The entity whose extension added this one; null for an entity of the model first read
+             */
+            extended_from: string | null;
+            /**
+             * Extension
+             * @description What a reading taking this entity as its root would add to the model, in one sentence. Empty when nothing would: the entity cannot be extended
+             */
+            extension: string;
+            /** @description With sources: the source that describes what the extension would add, one thing of that kind it names and a fact it states. Null without sources, and when `extension` is empty */
+            extension_source: components["schemas"]["SSEModelMention"] | null;
+            /**
+             * Just Added
+             * @description An extension the last answer asked for added it: new in this proposal, false again in the next one
+             */
+            just_added: boolean;
+            /**
              * Linked
              * @description A record reaches it from the root. False: the sources link it to nothing the root reaches, and it is left out of the schema whatever the answer
              */
@@ -25548,6 +25760,59 @@ export type components = {
              * @description Ids (see the payload's `sources`) of the sources the entity was read in
              */
             sources: string[];
+        };
+        /**
+         * SSEModelExtension
+         * @description The selection pause of an extension of a saved schema.
+         */
+        SSEModelExtension: {
+            /**
+             * Can Search
+             * @description The schema's model can search the web: `web` may be chosen
+             */
+            can_search: boolean;
+            /**
+             * Documents
+             * @description File names of the schema's documents, those added in this run included: `documents` may be chosen as the source only when there is one
+             */
+            documents: string[];
+            /**
+             * In Schema
+             * @description The entities the schema holds: never excluded at this pause, they are removed in the editor
+             */
+            in_schema: string[];
+            /**
+             * Rereads
+             * @description The entities of the schema whose facts are read again on continuing: those the documents added in this run describe. With none, and no entity taken back, continuing adds nothing
+             */
+            rereads: string[];
+            /**
+             * Source
+             * @description What the next readings take: the schema's documents, the model's knowledge, or the web; the `sources` answer changes it
+             * @enum {string}
+             */
+            source: "documents" | "knowledge" | "web";
+        };
+        /**
+         * SSEModelMention
+         * @description One source an extension hint is read in, with what it says.
+         */
+        SSEModelMention: {
+            /**
+             * Id
+             * @description Id of the source (see the payload's `sources`)
+             */
+            id: string;
+            /**
+             * States
+             * @description A fact the source states about that thing
+             */
+            states: string;
+            /**
+             * Thing
+             * @description One thing of a kind the model lacks, as the source names it
+             */
+            thing: string;
         };
         /**
          * SSEModelPage
@@ -25590,6 +25855,22 @@ export type components = {
              * @description Entity the property holds
              */
             target: string;
+        };
+        /**
+         * SSEModelRoot
+         * @description One entity a record could be about, offered as the root.
+         */
+        SSEModelRoot: {
+            /**
+             * Definition
+             * @description One sentence saying what the entity is
+             */
+            definition: string;
+            /**
+             * Name
+             * @description PascalCase type name
+             */
+            name: string;
         };
         /**
          * SSEModelSource
@@ -26260,8 +26541,9 @@ export type components = {
         };
         /**
          * SSESchemaGenerationJobCompleted
-         * @description A generation (GenerateSchemaResponse) or an AI prompt edit of a saved
-         *     schema (SchemaPromptStreamResponse).
+         * @description A generation (GenerateSchemaResponse), an AI prompt edit of a saved
+         *     schema (SchemaPromptStreamResponse) or an extension of one
+         *     (SchemaExtensionJobResult).
          */
         SSESchemaGenerationJobCompleted: {
             /**
@@ -26282,7 +26564,7 @@ export type components = {
             /** Last Error Summary */
             last_error_summary: null;
             /** Result */
-            result: (components["schemas"]["GenerateSchemaResponse"] | components["schemas"]["SchemaPromptStreamResponse"])[];
+            result: (components["schemas"]["GenerateSchemaResponse"] | components["schemas"]["SchemaPromptStreamResponse"] | components["schemas"]["SchemaExtensionJobResult"])[];
             /**
              * Seq
              * @description Position of this event in the job's event log (1-based, contiguous). Pass the last seq you saw as `after` on GET /api/llm/stream/{job_id} (a reconnect) to receive only what you missed. Absent on the per-connection `started` event, which is not logged.
@@ -26302,20 +26584,20 @@ export type components = {
         /**
          * SSESchemaModelPause
          * @description A business-model schema generation shows the model it read in the
-         *     sources — entities, the sources of each, how they are linked — and its
-         *     open questions (status `paused`). The answer goes to
-         *     `POST /api/llm/continue/{job_id}`, keyed by question id, plus four reserved
-         *     ids: `exclude` (`option_ids` = the entities to leave out of the schema; it
-         *     replaces `excluded`), `root` (`option_ids` = one entity of
-         *     `root_candidates` to take as the root — the model is then read and proposed
-         *     again), `remark` (free text asking for a change — proposed again too) and
-         *     `structure` with option `keep` (generate from the structure of the records
-         *     handed in instead). The schema gets the entities a record reaches from the
-         *     root through entities that are not excluded; an association left with none
-         *     of the entities it linked goes too. Nobody answering proceeds with the
-         *     model as shown: every linked entity, `excluded` aside. On the `final`
-         *     proposal only `exclude` is applied: a root, a remark or a non-default
-         *     answer would ask for a proposal that cannot follow.
+         *     sources — entities, the sources of each, how they are linked — for the
+         *     user to choose what the schema holds (status `paused`). The answer goes to
+         *     `POST /api/llm/continue/{job_id}` under reserved ids: `exclude`
+         *     (`option_ids` = the entities to leave out of the schema; it replaces
+         *     `excluded`), `extend:<Entity>` (one per entity to extend, among those
+         *     with an `extension`; `text` may say what to add — each extension is a
+         *     reading of its own taking that entity as its root, and the model is shown
+         *     again with what it added), `remark` (free text asking for a change — the
+         *     model is read and shown again) and `structure` with option `keep`
+         *     (generate from the structure of the records handed in instead). The
+         *     schema gets the entities a record reaches from the root through entities
+         *     that are not excluded; an association left with none of the entities it
+         *     linked goes too. Nobody answering proceeds with the model as shown: every
+         *     linked entity, `excluded` aside.
          */
         SSESchemaModelPause: {
             /**
@@ -26340,11 +26622,8 @@ export type components = {
              * @description ISO-8601 deadline; past it the pause's timeout rule applies
              */
             expires_at: string;
-            /**
-             * Final
-             * @description True on the last proposal of the run: no other can follow, so a root, a remark or a non-default answer is not applied
-             */
-            final: boolean;
+            /** @description Set when the run extends a saved schema (`POST /api/schema/saved/{schema_id}/extend/stream`). The pause then takes no `remark` and no `structure`, and two answers more: `sources` (`option_ids` = [documents|knowledge|web], for the readings that follow) and `documents` (`option_ids` = attachment ids to add: each is read against the model first). `exclude` names entities outside the schema only — an entity left out by an earlier generation is taken back by leaving it out of the list */
+            extension?: components["schemas"]["SSEModelExtension"];
             /**
              * Job Id
              * @description Unique job identifier
@@ -26355,23 +26634,21 @@ export type components = {
              * @description Job type: single_enrichment, batch_enrichment, fusion, etc.
              */
             job_type: string;
-            /** Questions */
-            questions: components["schemas"]["SSESampleQuestion"][];
+            /**
+             * Notes
+             * @description What the last answer could not do: an extension that found nothing to add or failed, an answer ignored
+             */
+            notes: string[];
             /** Relationships */
             relationships: components["schemas"]["SSEModelRelationship"][];
             /**
              * Remarks
-             * @description The changes asked in free text on the earlier proposals of this run, oldest first; each reached the calls that read the entities, the links and the facts
+             * @description The changes asked on the earlier pauses of this run, oldest first — in free text, or what an extension was asked to add; each reached the calls that read the entities, the links and the facts
              */
             remarks: string[];
             /**
-             * Root Candidates
-             * @description Other entities one record could be about, most plausible first
-             */
-            root_candidates: string[];
-            /**
              * Round
-             * @description Zero-based proposal round
+             * @description Zero-based number of the pause in this run, both kinds counted
              */
             round: number;
             /**
@@ -26389,6 +26666,74 @@ export type components = {
              * @description The sources read, under the ids the entities cite; empty when the run was started from a description alone
              */
             sources: components["schemas"]["SSEModelSource"][];
+            /**
+             * Status
+             * @description Job status: pending, running, paused, completed, failed, cancelled
+             */
+            status: string;
+            /**
+             * Ts
+             * @description When the event was emitted (Unix epoch milliseconds)
+             */
+            ts?: number;
+        };
+        /**
+         * SSESchemaModelQuestionsPause
+         * @description A business-model schema generation asks its questions before any entity
+         *     is shown (status `paused`): choices on the structure and the level of
+         *     abstraction of the model, each with the default the reading already
+         *     applies, and — after the run's first reading only — the entities one
+         *     record could be about (`roots`, the root proposed first). The questions
+         *     of a reading that extends the model from one entity name it in
+         *     `extending`. The answer goes to `POST /api/llm/continue/{job_id}`, keyed
+         *     by question id, plus `root` (`option_ids` = one entity of `roots`). A
+         *     non-default answer or another root has the reading made again, and the
+         *     questions answered are not asked again; nobody answering proceeds with the
+         *     defaults. Skipped when a reading asks nothing and offers no other root.
+         */
+        SSESchemaModelQuestionsPause: {
+            /**
+             * Event
+             * @constant
+             */
+            event: "schema_model_questions_pause";
+            /**
+             * Expires At
+             * @description ISO-8601 deadline; past it the pause's timeout rule applies
+             */
+            expires_at: string;
+            /**
+             * Extending
+             * @description The entity whose extension asks these questions; null for the reading of the whole model
+             */
+            extending: string | null;
+            /**
+             * Job Id
+             * @description Unique job identifier
+             */
+            job_id: string;
+            /**
+             * Job Type
+             * @description Job type: single_enrichment, batch_enrichment, fusion, etc.
+             */
+            job_type: string;
+            /** Questions */
+            questions: components["schemas"]["SSESampleQuestion"][];
+            /**
+             * Roots
+             * @description The root proposed, then the other entities one record could be about, most plausible first. Empty except after the run's first reading
+             */
+            roots: components["schemas"]["SSEModelRoot"][];
+            /**
+             * Round
+             * @description Zero-based number of the pause in this run, both kinds counted
+             */
+            round: number;
+            /**
+             * Seq
+             * @description Position of this event in the job's event log (1-based, contiguous). Pass the last seq you saw as `after` on GET /api/llm/stream/{job_id} (a reconnect) to receive only what you missed. Absent on the per-connection `started` event, which is not logged.
+             */
+            seq?: number;
             /**
              * Status
              * @description Job status: pending, running, paused, completed, failed, cancelled
@@ -29389,6 +29734,7 @@ export type EnvironmentSyncProbe = components['schemas']['EnvironmentSyncProbe']
 export type EnvironmentSyncSettingsResponse = components['schemas']['EnvironmentSyncSettingsResponse'];
 export type EnvironmentSyncSettingsUpdate = components['schemas']['EnvironmentSyncSettingsUpdate'];
 export type ExcludedEntity = components['schemas']['ExcludedEntity'];
+export type ExcludedLink = components['schemas']['ExcludedLink'];
 export type ExpertiseBreakdown = components['schemas']['ExpertiseBreakdown'];
 export type ExpertiseDomain = components['schemas']['ExpertiseDomain'];
 export type FactInventory = components['schemas']['FactInventory'];
@@ -29410,6 +29756,7 @@ export type HostClaimRequest = components['schemas']['HostClaimRequest'];
 export type HostClaimResponse = components['schemas']['HostClaimResponse'];
 export type HostRegistrationReport = components['schemas']['HostRegistrationReport'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
+export type IdentityChange = components['schemas']['IdentityChange'];
 export type IdentityScopingFinding = components['schemas']['IdentityScopingFinding'];
 export type IdentityScopingInfo = components['schemas']['IdentityScopingInfo'];
 export type IdentityUnderidentifiesWarning = components['schemas']['IdentityUnderidentifiesWarning'];
@@ -29583,6 +29930,7 @@ export type RelationalLinkTable = components['schemas']['RelationalLinkTable'];
 export type RelationalMapResponse = components['schemas']['RelationalMapResponse'];
 export type RelationalRef = components['schemas']['RelationalRef'];
 export type RelationalTable = components['schemas']['RelationalTable'];
+export type ReplacedProperty = components['schemas']['ReplacedProperty'];
 export type RetryExpertisesRequest = components['schemas']['RetryExpertisesRequest'];
 export type ReviewDismissRequest = components['schemas']['ReviewDismissRequest'];
 export type RubricCovernessDetail = components['schemas']['RubricCovernessDetail'];
@@ -29610,6 +29958,8 @@ export type SchemaAnnotationScopeResponse = components['schemas']['SchemaAnnotat
 export type SchemaComparisonDetail = components['schemas']['SchemaComparisonDetail'];
 export type SchemaEnrichmentDataPurgeResponse = components['schemas']['SchemaEnrichmentDataPurgeResponse'];
 export type SchemaExpertiseDetail = components['schemas']['SchemaExpertiseDetail'];
+export type SchemaExtendRequest = components['schemas']['SchemaExtendRequest'];
+export type SchemaExtensionJobResult = components['schemas']['SchemaExtensionJobResult'];
 export type SchemaGenTaskParams = components['schemas']['SchemaGenTaskParams'];
 export type SchemaIdentityDetail = components['schemas']['SchemaIdentityDetail'];
 export type SchemaIdentityScope = components['schemas']['SchemaIdentityScope'];
@@ -29696,8 +30046,11 @@ export type SsellmRequestTimeout = components['schemas']['SSELLMRequestTimeout']
 export type SseModelAutoSelected = components['schemas']['SSEModelAutoSelected'];
 export type SseModelCompleted = components['schemas']['SSEModelCompleted'];
 export type SseModelEntity = components['schemas']['SSEModelEntity'];
+export type SseModelExtension = components['schemas']['SSEModelExtension'];
+export type SseModelMention = components['schemas']['SSEModelMention'];
 export type SseModelPage = components['schemas']['SSEModelPage'];
 export type SseModelRelationship = components['schemas']['SSEModelRelationship'];
+export type SseModelRoot = components['schemas']['SSEModelRoot'];
 export type SseModelSource = components['schemas']['SSEModelSource'];
 export type SseModelsSkipped = components['schemas']['SSEModelsSkipped'];
 export type SseModelStarted = components['schemas']['SSEModelStarted'];
@@ -29717,6 +30070,7 @@ export type SseSampleQuestionOption = components['schemas']['SSESampleQuestionOp
 export type SseSchemaAnnotationJobCompleted = components['schemas']['SSESchemaAnnotationJobCompleted'];
 export type SseSchemaGenerationJobCompleted = components['schemas']['SSESchemaGenerationJobCompleted'];
 export type SseSchemaModelPause = components['schemas']['SSESchemaModelPause'];
+export type SseSchemaModelQuestionsPause = components['schemas']['SSESchemaModelQuestionsPause'];
 export type SseScoringCompleted = components['schemas']['SSEScoringCompleted'];
 export type SseScoringDegraded = components['schemas']['SSEScoringDegraded'];
 export type SseScoringFailed = components['schemas']['SSEScoringFailed'];
@@ -37540,7 +37894,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": (components["schemas"]["SSEClassificationStarted"] | components["schemas"]["SSEClassificationCompleted"] | components["schemas"]["SSEClassificationMismatchPause"] | components["schemas"]["SSESampleClarificationPause"] | components["schemas"]["SSESchemaModelPause"] | components["schemas"]["SSEClassificationMismatchTimeout"] | components["schemas"]["SSEResumed"] | components["schemas"]["SSELLMRequestPause"] | components["schemas"]["SSELLMRequestAnswered"] | components["schemas"]["SSELLMRequestTimeout"] | components["schemas"]["SSEAttachmentCoherence"] | components["schemas"]["SSESampleInstanceRoster"] | components["schemas"]["SSESampleInstanceProgress"] | components["schemas"]["SSEStrategySelected"] | components["schemas"]["SSEModelAutoSelected"] | components["schemas"]["SSEModelStarted"] | components["schemas"]["SSEModelCompleted"] | components["schemas"]["SSEExpertiseStarted"] | components["schemas"]["SSEExpertiseCompleted"] | components["schemas"]["SSEStepStarted"] | components["schemas"]["SSEStepCompleted"] | components["schemas"]["SSEAttempt"] | components["schemas"]["SSEFusionStarted"] | components["schemas"]["SSEConflictsDetected"] | components["schemas"]["SSEArbitrationStarted"] | components["schemas"]["SSEArbitrationCompleted"] | components["schemas"]["SSEFusionCompleted"] | components["schemas"]["SSEDatabaseSaved"] | components["schemas"]["SSEDatabaseRejected"] | components["schemas"]["SSEBatchStarted"] | components["schemas"]["SSEEntityStarted"] | components["schemas"]["SSEEntityCompleted"] | components["schemas"]["SSEEntitySkipped"] | components["schemas"]["SSEBatchCompleted"] | components["schemas"]["SSEScoringWaiting"] | components["schemas"]["SSEScoringStarted"] | components["schemas"]["SSEScoringModelStarted"] | components["schemas"]["SSEScoringProgress"] | components["schemas"]["SSEScoringDegraded"] | components["schemas"]["SSEScoringFailed"] | components["schemas"]["SSEScoringCompleted"] | components["schemas"]["SSEScoringReferenceUpdated"] | components["schemas"]["SSEBenchmarkRunStarted"] | components["schemas"]["SSEBenchmarkRunCompleted"] | components["schemas"]["SSEModelsSkipped"] | components["schemas"]["SSEQueued"] | components["schemas"]["SSEQueueMerged"] | components["schemas"]["SSESourceStarted"] | components["schemas"]["SSESourceCompleted"] | components["schemas"]["SSEModelValidated"] | components["schemas"]["SSEStarted"] | components["schemas"]["SSEJobRunning"] | components["schemas"]["SSEJobFailed"] | components["schemas"]["SSEJobCancelled"] | components["schemas"]["SSEJobCompleted"] | components["schemas"]["SSEEnrichmentJobCompleted"] | components["schemas"]["SSEFusionJobCompleted"] | components["schemas"]["SSEBatchJobCompleted"] | components["schemas"]["SSESampleGenerationJobCompleted"] | components["schemas"]["SSESchemaGenerationJobCompleted"] | components["schemas"]["SSESchemaAnnotationJobCompleted"] | components["schemas"]["SSEDbModelClassificationJobCompleted"] | components["schemas"]["SSEDatabaseQueryJobCompleted"] | components["schemas"]["SSEModelValidationJobCompleted"] | components["schemas"]["SSEPricingSyncJobCompleted"])[];
+                    "application/json": (components["schemas"]["SSEClassificationStarted"] | components["schemas"]["SSEClassificationCompleted"] | components["schemas"]["SSEClassificationMismatchPause"] | components["schemas"]["SSESampleClarificationPause"] | components["schemas"]["SSESchemaModelQuestionsPause"] | components["schemas"]["SSESchemaModelPause"] | components["schemas"]["SSEClassificationMismatchTimeout"] | components["schemas"]["SSEResumed"] | components["schemas"]["SSELLMRequestPause"] | components["schemas"]["SSELLMRequestAnswered"] | components["schemas"]["SSELLMRequestTimeout"] | components["schemas"]["SSEAttachmentCoherence"] | components["schemas"]["SSESampleInstanceRoster"] | components["schemas"]["SSESampleInstanceProgress"] | components["schemas"]["SSEStrategySelected"] | components["schemas"]["SSEModelAutoSelected"] | components["schemas"]["SSEModelStarted"] | components["schemas"]["SSEModelCompleted"] | components["schemas"]["SSEExpertiseStarted"] | components["schemas"]["SSEExpertiseCompleted"] | components["schemas"]["SSEStepStarted"] | components["schemas"]["SSEStepCompleted"] | components["schemas"]["SSEAttempt"] | components["schemas"]["SSEFusionStarted"] | components["schemas"]["SSEConflictsDetected"] | components["schemas"]["SSEArbitrationStarted"] | components["schemas"]["SSEArbitrationCompleted"] | components["schemas"]["SSEFusionCompleted"] | components["schemas"]["SSEDatabaseSaved"] | components["schemas"]["SSEDatabaseRejected"] | components["schemas"]["SSEBatchStarted"] | components["schemas"]["SSEEntityStarted"] | components["schemas"]["SSEEntityCompleted"] | components["schemas"]["SSEEntitySkipped"] | components["schemas"]["SSEBatchCompleted"] | components["schemas"]["SSEScoringWaiting"] | components["schemas"]["SSEScoringStarted"] | components["schemas"]["SSEScoringModelStarted"] | components["schemas"]["SSEScoringProgress"] | components["schemas"]["SSEScoringDegraded"] | components["schemas"]["SSEScoringFailed"] | components["schemas"]["SSEScoringCompleted"] | components["schemas"]["SSEScoringReferenceUpdated"] | components["schemas"]["SSEBenchmarkRunStarted"] | components["schemas"]["SSEBenchmarkRunCompleted"] | components["schemas"]["SSEModelsSkipped"] | components["schemas"]["SSEQueued"] | components["schemas"]["SSEQueueMerged"] | components["schemas"]["SSESourceStarted"] | components["schemas"]["SSESourceCompleted"] | components["schemas"]["SSEModelValidated"] | components["schemas"]["SSEStarted"] | components["schemas"]["SSEJobRunning"] | components["schemas"]["SSEJobFailed"] | components["schemas"]["SSEJobCancelled"] | components["schemas"]["SSEJobCompleted"] | components["schemas"]["SSEEnrichmentJobCompleted"] | components["schemas"]["SSEFusionJobCompleted"] | components["schemas"]["SSEBatchJobCompleted"] | components["schemas"]["SSESampleGenerationJobCompleted"] | components["schemas"]["SSESchemaGenerationJobCompleted"] | components["schemas"]["SSESchemaAnnotationJobCompleted"] | components["schemas"]["SSEDbModelClassificationJobCompleted"] | components["schemas"]["SSEDatabaseQueryJobCompleted"] | components["schemas"]["SSEModelValidationJobCompleted"] | components["schemas"]["SSEPricingSyncJobCompleted"])[];
                 };
             };
         };
@@ -41349,6 +41703,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnumCandidatesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_schema_extension_api_schema_saved__schema_id__extend_stream_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+                "X-Client-Origin"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SchemaExtendRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreamGenerateResponse"];
                 };
             };
             /** @description Validation Error */
