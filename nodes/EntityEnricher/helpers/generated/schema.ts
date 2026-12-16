@@ -2489,9 +2489,9 @@ export type paths = {
         /**
          * Delete Database
          * @description Delete a database registration: the feed stops, the consumer's own
-         *     database keeps every row it has. Entity state and the schema's database
-         *     model stay by default (they are org data, not database data) — the teardown
-         *     options remove them for the schemas left with no database at all.
+         *     database keeps every row it has. Its schemas stay linked together. Entity
+         *     state and the schemas' database model stay by default (they are org data,
+         *     not database data) — the teardown options remove them.
          */
         delete: operations["delete_database_api_databases__database_id__delete"];
         options?: never;
@@ -3374,18 +3374,18 @@ export type paths = {
         put?: never;
         /**
          * Link Schema To Database
-         * @description Link another schema to the database. Shared entity types merge with the
-         *     existing tables (validated identical database keys); the consumer-side DDL
-         *     additions ship as a kind='schema' delta that FIFO-precedes the schema's
-         *     data deltas.
+         * @description Link another schema to the database: it joins the schemas the database
+         *     has (docs/ENTITY_LAYER.md → Schema groups), with which it must have a root
+         *     or shared entity in common. Nothing is published: what it adds reaches the
+         *     database at its first publish.
          */
         post: operations["link_schema_to_database_api_databases__database_id__schemas__schema_id__post"];
         /**
          * Unlink Schema From Database
-         * @description Unlink a schema: its types stop feeding this database. Already-synced
-         *     consumer tables and pending deltas stay (valid history); shared tables
-         *     still fed by the remaining schemas keep converging. The teardown options
-         *     apply only when this was the schema's last database.
+         * @description Unlink a schema: it leaves the schemas of this database, which keep the
+         *     stored state of the entities they have, and feeds it no more. Consumer
+         *     tables and pending deltas stay. Refused when the others would no longer have
+         *     an entity in common without it.
          */
         delete: operations["unlink_schema_from_database_api_databases__database_id__schemas__schema_id__delete"];
         options?: never;
@@ -5819,9 +5819,10 @@ export type paths = {
          * Delete Saved Schema
          * @description Soft delete a schema (can be restored within 30 seconds).
          *
-         *     Blocked with 409 when the schema is used by a benchmark scenario or linked to a
-         *     database, unless `cascade=true` — which also deletes those benchmark scenarios
-         *     and unlinks/deletes the database registrations first.
+         *     Blocked with 409 when the schema is used by a benchmark scenario, linked to
+         *     other schemas or to a database, unless `cascade=true` — which first deletes
+         *     those benchmark scenarios, unlinks the schema, and deletes a database no
+         *     other schema feeds.
          */
         delete: operations["delete_saved_schema_api_schema_saved__schema_id__delete"];
         options?: never;
@@ -5831,6 +5832,9 @@ export type paths = {
          * @description Update a saved schema (content, rename, tags, pin, settings). System admins can
          *     update any org's schemas. Answers with an acknowledgement — the publish state
          *     the write left, the gate's repairs — not the document the caller just sent.
+         *
+         *     What the edit changes of an entity the schema has in common with the schemas
+         *     linked to it is written to them too (`linked_schemas` in the answer).
          */
         patch: operations["update_saved_schema_api_schema_saved__schema_id__patch"];
         trace?: never;
@@ -6055,6 +6059,27 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/schema/saved/{schema_id}/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Schema Group
+         * @description The schemas linked to this one (itself included), the database they feed,
+         *     and what they have in common. Alone, a schema is the only one of its group.
+         */
+        get: operations["get_schema_group_api_schema_saved__schema_id__group_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schema/saved/{schema_id}/index-suggestions/dismiss": {
         parameters: {
             query?: never;
@@ -6075,6 +6100,98 @@ export type paths = {
          *     named declarations), which retires the suggestion by itself.
          */
         post: operations["dismiss_index_suggestion_api_schema_saved__schema_id__index_suggestions_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema/saved/{schema_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unlink Schema
+         * @description Take a schema out of its group, and off the database the group feeds.
+         *
+         *     The group keeps the stored state of the entities its other schemas have;
+         *     the schema leaves with none. The tables and rows of the database stay, as do
+         *     the enrichment records. Refused with 409 when the others would no longer
+         *     have an entity in common without it.
+         */
+        delete: operations["unlink_schema_api_schema_saved__schema_id__links_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema/saved/{schema_id}/links/{other_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Schemas
+         * @description Link two schemas: what they have in common becomes one thing, edited in
+         *     one and changed in the other, and they feed one database. Refused with 409
+         *     when they have no root or shared entity in common, when both already have a
+         *     database, and, with the differences listed (`choices_required`), when they
+         *     describe something differently and no choice was sent. Takes the owner role
+         *     when one of them syncs to a database.
+         */
+        post: operations["link_schemas_api_schema_saved__schema_id__links__other_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema/saved/{schema_id}/links/{other_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Schema Link
+         * @description Compare two schemas before linking them: what they have in common, each
+         *     difference with both descriptions, and what the link would change.
+         */
+        post: operations["preview_schema_link_api_schema_saved__schema_id__links__other_id__preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema/saved/{schema_id}/links/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Linkable Schemas
+         * @description The schemas of the organization this one could be linked to: those that
+         *     have a root or shared entity in common with it, by name.
+         */
+        get: operations["linkable_schemas_api_schema_saved__schema_id__links_candidates_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6117,9 +6234,9 @@ export type paths = {
          * Permanently Delete Schema
          * @description Permanently delete a schema (cannot be undone).
          *
-         *     Blocked with 409 when the schema is used by a benchmark scenario or linked to a
-         *     database, unless `cascade=true`. Postgres FK cascades then remove the benchmark
-         *     scenarios and database links (a database's other schema links are unaffected).
+         *     Blocked with 409 when the schema is used by a benchmark scenario, linked to
+         *     other schemas or to a database, unless `cascade=true`, which takes it out of
+         *     them first as the soft delete does.
          */
         delete: operations["permanently_delete_schema_api_schema_saved__schema_id__permanent_delete"];
         options?: never;
@@ -6389,32 +6506,6 @@ export type paths = {
         put?: never;
         /** Create Database */
         post: operations["create_database_api_schemas__schema_id__databases_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schemas/{schema_id}/databases/link-candidates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Link Candidates
-         * @description Dry-run of linking a schema to existing databases: per database, the
-         *     cross-schema errors, the merged (common) types, the new tables and the key
-         *     stamping preview — common types adopt the existing table's database keys.
-         *
-         *     The schema is read once for every candidate. Only one database per schema
-         *     (issue #62): a schema that already syncs somewhere names that database and
-         *     is compared against nothing.
-         */
-        post: operations["link_candidates_api_schemas__schema_id__databases_link_candidates_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11824,70 +11915,6 @@ export type components = {
              */
             webhook_secret?: string | null;
         };
-        /** DatabaseSyncLinkResponse */
-        DatabaseSyncLinkResponse: {
-            /**
-             * Classification Job Id
-             * @description LLM job proposing this schema's database-model flags (database_key, db_type, indexed, owned). Stream it via GET /api/llm/stream/{job_id}; review the result in the Model tab before publishing. None when nothing had to be classified or the pass could not start (see classification_skipped).
-             */
-            classification_job_id?: string | null;
-            /**
-             * Classification Skipped
-             * @description Why no classification job runs — 'up_to_date' (the ledger already covers every property), 'already_running', 'no_default_model' / 'no_capable_default_model' (no pinned default and no scoring-source benchmark to pick one from: pass a model to the classify endpoint), or a quota/credit reason. The link still succeeded: the deterministic key ladder stamped the schema, and the pass can be re-run anytime from the Model tab (POST /api/schema/saved/{id}/classify-database-model).
-             */
-            classification_skipped?: string | null;
-            database: components["schemas"]["DatabaseSync"];
-            /**
-             * Ddl Delta Id
-             * @description Id of the queued additive DDL delta (None when the link needed no consumer-side DDL)
-             */
-            ddl_delta_id?: number | null;
-            /** Stamped Keys */
-            stamped_keys?: components["schemas"]["EntityTypeKeys"][];
-        };
-        /**
-         * DatabaseSyncLinkValidationResult
-         * @description Dry-run of linking a schema to an existing database (compare step).
-         */
-        DatabaseSyncLinkValidationResult: {
-            /**
-             * Adopted Key Language
-             * @description Key language the candidate schema will adopt from the DATABASE's lock on link (multilingual database keys only; None when nothing is adopted)
-             */
-            adopted_key_language?: string | null;
-            /**
-             * Already Stamped
-             * @default false
-             */
-            already_stamped: boolean;
-            /**
-             * Common Types
-             * @description Entity types merged with the database's existing tables
-             */
-            common_types?: components["schemas"]["CommonTypeCompare"][];
-            /**
-             * Defines Key Language
-             * @description Set when this link is what LOCKS the database's key language — the database has none and this schema needs one, so its own language becomes the one every schema of the database keys in
-             */
-            defines_key_language?: string | null;
-            /** Errors */
-            errors?: string[];
-            /**
-             * New Types
-             * @description Entity types that become new tables in the database
-             */
-            new_types?: string[];
-            /**
-             * No Common Types
-             * @description True when the candidate shares no entity type with the linked schemas — a dedicated database may fit better
-             * @default false
-             */
-            no_common_types: boolean;
-            /** Stamped Keys */
-            stamped_keys?: components["schemas"]["EntityTypeKeys"][];
-            /** Valid */
-            valid: boolean;
-        };
         /** DatabaseSyncListResponse */
         DatabaseSyncListResponse: {
             /** Databases */
@@ -14519,7 +14546,7 @@ export type components = {
              * Source
              * @enum {string}
              */
-            source: "semantic_id" | "id_field" | "natural_keys" | "manual" | "adopted" | "owner" | "owned_identity" | "position";
+            source: "semantic_id" | "id_field" | "natural_keys" | "manual" | "owner" | "owned_identity" | "position";
         };
         /**
          * EntityUniqueConflict
@@ -15316,6 +15343,31 @@ export type components = {
              */
             warnings?: string[] | null;
         };
+        /**
+         * GroupEntity
+         * @description An entity several schemas of the group have.
+         */
+        GroupEntity: {
+            /**
+             * Common Properties
+             * @description The properties at least two schemas have (`address.zip`), and those that have them: an edit of one is written to each
+             */
+            common_properties: {
+                [key: string]: string[];
+            };
+            /**
+             * Links
+             * @description It is a root or shared entity of at least two of them, which is what keeps schemas linked
+             */
+            links: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Schema Ids
+             * @description The schemas that have it
+             */
+            schema_ids: string[];
+        };
         /** HostClaimRequest */
         HostClaimRequest: {
             /**
@@ -16047,36 +16099,31 @@ export type components = {
              */
             delete_organization: boolean;
         };
-        /** LinkCandidate */
-        LinkCandidate: {
-            database: components["schemas"]["DatabaseSync"];
-            validation: components["schemas"]["DatabaseSyncLinkValidationResult"];
-        };
-        /** LinkCandidatesRequest */
-        LinkCandidatesRequest: {
-            /**
-             * Database Ids
-             * @description Databases to compare the schema against; null = every database of the organization
-             */
-            database_ids?: string[] | null;
-        };
         /**
-         * LinkCandidatesResponse
-         * @description Dry-runs of linking one schema to each candidate database, the schema read once.
-         *
-         *     Only one database per schema: when the schema already syncs somewhere, that
-         *     database is named and nothing is compared.
+         * LinkableSchemas
+         * @description Schemas this one could be linked to: one schema, or several already
+         *     linked together, which it would join as a whole.
          */
-        LinkCandidatesResponse: {
-            /** Candidates */
-            candidates?: components["schemas"]["LinkCandidate"][];
+        LinkableSchemas: {
             /**
-             * Linked Database Id
-             * @description The database this schema already syncs to (no candidates then)
+             * Common Entities
+             * @description The root or shared entities they have in common with this one
              */
-            linked_database_id?: string | null;
-            /** Linked Database Name */
-            linked_database_name?: string | null;
+            common_entities: string[];
+            /** @description The database sync they feed */
+            database?: components["schemas"]["SchemaRef"] | null;
+            /**
+             * Refused
+             * @description both_have_a_database: both sides sync to a database of their own, so one of the two syncs has to be deleted first
+             */
+            refused?: string | null;
+            /** Schemas */
+            schemas: components["schemas"]["SchemaRef"][];
+        };
+        /** LinkableSchemasResponse */
+        LinkableSchemasResponse: {
+            /** Candidates */
+            candidates?: components["schemas"]["LinkableSchemas"][];
         };
         /**
          * LinkedSchemaRef
@@ -21324,6 +21371,19 @@ export type components = {
             table: string;
         };
         /**
+         * RemovedHereOnly
+         * @description Something removed from one schema, which linked schemas still have.
+         */
+        RemovedHereOnly: {
+            /**
+             * Path
+             * @description An entity (`Person`) or a property (`Person.email`)
+             */
+            path: string;
+            /** Schemas */
+            schemas: components["schemas"]["SchemaRef"][];
+        };
+        /**
          * ReplacedProperty
          * @description A plain value the schema held, replaced by the link to the entity it
          *     named.
@@ -21921,6 +21981,11 @@ export type components = {
              */
             applied_repairs?: string[] | null;
             /**
+             * Content Hash
+             * @description Version of schema_content. Send it back as `expected_content_hash` with an edit: one made from an older version is refused instead of overwriting a change made meanwhile
+             */
+            content_hash?: string | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -21956,6 +22021,11 @@ export type components = {
              * @description Key-language lock for multilingual database keys: the language the '{prop}_key' identity tokens are written in. Stamped by the first enrichment that writes entity state (or adopted at database link time); read-only.
              */
             key_language?: string | null;
+            /**
+             * Linked Schemas
+             * @description The other schemas of its group. An edit of an entity they have in common is written to them too (docs/ENTITY_LAYER.md → Schema groups)
+             */
+            linked_schemas?: components["schemas"]["SchemaRef"][];
             /**
              * Model
              * @description The schema's own model: every LLM pass on the saved schema (regeneration, annotation, ambiguity check, database-model classification) runs on it unless the call names another. 'auto' = the organization's schema-generation default (pinned model, else best benchmark score).
@@ -22002,6 +22072,11 @@ export type components = {
             entity_samples?: {
                 [key: string]: unknown;
             }[] | null;
+            /**
+             * Expected Content Hash
+             * @description The content_hash of the version this edit was made from: refused with 409 `schema_changed` when the schema changed since, by another user or through a linked schema
+             */
+            expected_content_hash?: string | null;
             /** Form Values */
             form_values?: {
                 [key: string]: unknown;
@@ -22025,6 +22100,11 @@ export type components = {
              * @description Reasoning opt-in for the schema's LLM passes (low/medium/high); null = off. Dropped on models whose reasoning cannot be controlled. Sent explicitly as null, turns reasoning off.
              */
             reasoning_effort?: ("low" | "medium" | "high") | null;
+            /**
+             * Remove Everywhere
+             * @description Entities (`Person`) and properties (`Person.email`) this edit removes from the linked schemas too. By default a removal concerns this schema only
+             */
+            remove_everywhere?: string[];
             schema_content?: components["schemas"]["GeneratedJsonSchema-Input"] | null;
             /** Tags */
             tags?: string[] | null;
@@ -22042,6 +22122,16 @@ export type components = {
              */
             applied_repairs?: string[];
             /**
+             * Content Hash
+             * @description Version of schema_content. Send it back as `expected_content_hash` with an edit: one made from an older version is refused instead of overwriting a change made meanwhile
+             */
+            content_hash?: string | null;
+            /**
+             * Group Notes
+             * @description What the edit added and a linked schema already had: it takes the definition it has there. The stored document then differs from the one sent — read it back
+             */
+            group_notes?: string[];
+            /**
              * Id
              * Format: uuid
              */
@@ -22051,6 +22141,11 @@ export type components = {
              * @description Keywords of the posted schema_content the parser dropped (issue #198)
              */
             ignored_keywords?: components["schemas"]["IgnoredKeyword"][];
+            /**
+             * Linked Schemas
+             * @description The linked schemas this edit changed too: what they have in common
+             */
+            linked_schemas?: components["schemas"]["SchemaRef"][];
             /** Name */
             name: string;
             /**
@@ -22061,6 +22156,11 @@ export type components = {
             publish_state: "draft" | "unpublished" | "in_sync" | "dirty";
             /** Published At */
             published_at?: string | null;
+            /**
+             * Removed Here Only
+             * @description What the edit removed from this schema and the linked ones still have. To remove it there too, name it in `remove_everywhere`
+             */
+            removed_here_only?: components["schemas"]["RemovedHereOnly"][];
             /**
              * Updated At
              * Format: date-time
@@ -22227,6 +22327,43 @@ export type components = {
             };
         };
         /**
+         * SchemaDifference
+         * @description Something both sides have under one name and describe differently.
+         */
+        SchemaDifference: {
+            /** Arriving */
+            arriving: {
+                [key: string]: unknown;
+            };
+            /**
+             * Choice
+             * @description The choice sent for it, or for its whole entity
+             */
+            choice?: ("existing" | "arriving") | null;
+            /** Existing */
+            existing: {
+                [key: string]: unknown;
+            };
+            /** Fields */
+            fields: string[];
+            /**
+             * Kind
+             * @description identity: what tells one entity from another. definition: type, target entity, allowed values, database column. text: wording only
+             * @enum {string}
+             */
+            kind: "identity" | "definition" | "text";
+            /**
+             * Path
+             * @description `Person` (what identifies it, its description), `Person.birth_date`, or `$enums.Genre`: the key of the choice
+             */
+            path: string;
+            /**
+             * Required
+             * @description False for a wording difference: the existing text stays unless chosen
+             */
+            required: boolean;
+        };
+        /**
          * SchemaEnrichmentDataPurgeResponse
          * @description Counts of rows hard-deleted by a schema enrichment-data purge.
          */
@@ -22341,6 +22478,18 @@ export type components = {
              * @default true
              */
             keep_structure: boolean;
+        };
+        /**
+         * SchemaGroupResponse
+         * @description The schemas linked together, and what they have in common.
+         */
+        SchemaGroupResponse: {
+            /** @description The database sync the group feeds, if any */
+            database?: components["schemas"]["SchemaRef"] | null;
+            /** Entities */
+            entities?: components["schemas"]["GroupEntity"][];
+            /** Schemas */
+            schemas: components["schemas"]["SchemaRef"][];
         };
         /** SchemaIdentityDetail */
         SchemaIdentityDetail: {
@@ -22468,6 +22617,113 @@ export type components = {
              */
             unmapped_types?: string[];
         };
+        /** SchemaLinkChoices */
+        SchemaLinkChoices: {
+            /**
+             * Choices
+             * @description For each difference, by path, the side whose description every linked schema keeps. A choice on an entity (`Person`) covers its properties with none of their own
+             */
+            choices?: {
+                [key: string]: "existing" | "arriving";
+            };
+        };
+        /**
+         * SchemaLinkPreview
+         * @description What linking two schemas would do, and what has to be chosen first.
+         */
+        SchemaLinkPreview: {
+            /** Arriving */
+            arriving?: components["schemas"]["SchemaRef"][];
+            /**
+             * Common Entities
+             * @description The root or shared entities both sides have
+             */
+            common_entities?: string[];
+            /**
+             * Common Types
+             * @description Tables of the database the arriving side writes too
+             */
+            common_types?: components["schemas"]["CommonTypeCompare"][];
+            database?: components["schemas"]["SchemaRef"] | null;
+            /** Differences */
+            differences?: components["schemas"]["SchemaDifference"][];
+            /**
+             * Discarded Entities
+             * @description Stored entities of the arriving side the link deletes. Its enrichment records stay, and can be injected again
+             * @default 0
+             */
+            discarded_entities: number;
+            /** Errors */
+            errors?: string[];
+            /**
+             * Existing
+             * @description The side that keeps its state: the one with a database, when one has
+             */
+            existing?: components["schemas"]["SchemaRef"][];
+            /**
+             * Key Language
+             * @description Language the group's multilingual keys are identified in
+             */
+            key_language?: string | null;
+            /**
+             * New Types
+             * @description Entity types that become new tables
+             */
+            new_types?: string[];
+            /**
+             * Refused
+             * @description Why no choice makes the link possible: already_linked, both_have_a_database, no_common_entity
+             */
+            refused?: string | null;
+            /** Stamped Keys */
+            stamped_keys?: components["schemas"]["EntityTypeKeys"][];
+            /**
+             * Valid
+             * @description Whether the link would go through with these choices
+             */
+            valid: boolean;
+            /**
+             * Version
+             * @description Send it back with the choices
+             */
+            version?: string | null;
+        };
+        /** SchemaLinkRequest */
+        SchemaLinkRequest: {
+            /**
+             * Choices
+             * @description For each difference, by path, the side whose description every linked schema keeps. A choice on an entity (`Person`) covers its properties with none of their own
+             */
+            choices?: {
+                [key: string]: "existing" | "arriving";
+            };
+            /**
+             * Key Language
+             * @description Language the multilingual database keys are identified in, when the group has none yet
+             */
+            key_language?: string | null;
+            /**
+             * Version
+             * @description The `version` of the preview the choices were made from. Required with choices: refused (409 `schemas_changed`) when a schema changed since
+             */
+            version?: string | null;
+        };
+        /** SchemaLinkResponse */
+        SchemaLinkResponse: {
+            /**
+             * Classification Job Id
+             * @description LLM job proposing this schema's database-model flags (database_key, db_type, indexed, owned). Stream it via GET /api/llm/stream/{job_id}; review the result in the Model tab before publishing. None when nothing had to be classified or the pass could not start (see classification_skipped).
+             */
+            classification_job_id?: string | null;
+            /**
+             * Classification Skipped
+             * @description Why no classification job runs — 'up_to_date' (the ledger already covers every property), 'already_running', 'no_default_model' / 'no_capable_default_model' (no pinned default and no scoring-source benchmark to pick one from: pass a model to the classify endpoint), or a quota/credit reason. The link still succeeded: the deterministic key ladder stamped the schema, and the pass can be re-run anytime from the Model tab (POST /api/schema/saved/{id}/classify-database-model).
+             */
+            classification_skipped?: string | null;
+            group: components["schemas"]["SchemaGroupResponse"];
+            /** Stamped Keys */
+            stamped_keys?: components["schemas"]["EntityTypeKeys"][];
+        };
         /**
          * SchemaPromptRequest
          * @description Request model for AI-assisted schema modification.
@@ -22587,6 +22843,12 @@ export type components = {
         SchemaPropertyUpdateRequest: {
             /** Description */
             description?: string | null;
+            /**
+             * Everywhere
+             * @description With `remove`: the schemas linked to this one lose the property too. By default they keep it
+             * @default false
+             */
+            everywhere: boolean;
             /** Examples */
             examples?: (string | number | boolean)[] | null;
             /**
@@ -22720,6 +22982,11 @@ export type components = {
              */
             errors?: string[];
             /**
+             * Linked Schemas
+             * @description The linked schemas whose published version changes with this publish: what they have in common is published for all of them, their own unpublished changes are not
+             */
+            linked_schemas?: components["schemas"]["SchemaRef"][];
+            /**
              * Migration Sql
              * @description Per linked database: the migration delta this publish would queue
              */
@@ -22790,6 +23057,11 @@ export type components = {
              */
             delta_ids?: number[];
             diff: components["schemas"]["SchemaPublishDiff"];
+            /**
+             * Linked Schemas
+             * @description The linked schemas whose published version changes with this publish: what they have in common is published for all of them, their own unpublished changes are not
+             */
+            linked_schemas?: components["schemas"]["SchemaRef"][];
             /** Published */
             published: boolean;
             saved_schema: components["schemas"]["SavedSchemaResponse"];
@@ -22984,6 +23256,16 @@ export type components = {
              * @default false
              */
             truncated: boolean;
+        };
+        /** SchemaRef */
+        SchemaRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * SchemaRegionMatch
@@ -29624,8 +29906,6 @@ export type DatabaseSync = components['schemas']['DatabaseSync'];
 export type DatabaseSyncChecksumResponse = components['schemas']['DatabaseSyncChecksumResponse'];
 export type DatabaseSyncCreateRequest = components['schemas']['DatabaseSyncCreateRequest'];
 export type DatabaseSyncCreateResponse = components['schemas']['DatabaseSyncCreateResponse'];
-export type DatabaseSyncLinkResponse = components['schemas']['DatabaseSyncLinkResponse'];
-export type DatabaseSyncLinkValidationResult = components['schemas']['DatabaseSyncLinkValidationResult'];
 export type DatabaseSyncListResponse = components['schemas']['DatabaseSyncListResponse'];
 export type DatabaseSyncOutcome = components['schemas']['DatabaseSyncOutcome'];
 export type DatabaseSyncRelationalMapResponse = components['schemas']['DatabaseSyncRelationalMapResponse'];
@@ -29752,6 +30032,7 @@ export type GeneratedJsonSchemaInput = components['schemas']['GeneratedJsonSchem
 export type GeneratedJsonSchemaOutput = components['schemas']['GeneratedJsonSchema-Output'];
 export type GenerateSampleRequest = components['schemas']['GenerateSampleRequest'];
 export type GenerateSchemaResponse = components['schemas']['GenerateSchemaResponse'];
+export type GroupEntity = components['schemas']['GroupEntity'];
 export type HostClaimRequest = components['schemas']['HostClaimRequest'];
 export type HostClaimResponse = components['schemas']['HostClaimResponse'];
 export type HostRegistrationReport = components['schemas']['HostRegistrationReport'];
@@ -29781,9 +30062,8 @@ export type JoinOrganizationRequest = components['schemas']['JoinOrganizationReq
 export type JoinOrganizationResponse = components['schemas']['JoinOrganizationResponse'];
 export type KeyHealthCheckResponse = components['schemas']['KeyHealthCheckResponse'];
 export type LeaveOrganizationRequest = components['schemas']['LeaveOrganizationRequest'];
-export type LinkCandidate = components['schemas']['LinkCandidate'];
-export type LinkCandidatesRequest = components['schemas']['LinkCandidatesRequest'];
-export type LinkCandidatesResponse = components['schemas']['LinkCandidatesResponse'];
+export type LinkableSchemas = components['schemas']['LinkableSchemas'];
+export type LinkableSchemasResponse = components['schemas']['LinkableSchemasResponse'];
 export type LinkedSchemaRef = components['schemas']['LinkedSchemaRef'];
 export type LinkUpdateRequest = components['schemas']['LinkUpdateRequest'];
 export type LinkWebhookRequest = components['schemas']['LinkWebhookRequest'];
@@ -29930,6 +30210,7 @@ export type RelationalLinkTable = components['schemas']['RelationalLinkTable'];
 export type RelationalMapResponse = components['schemas']['RelationalMapResponse'];
 export type RelationalRef = components['schemas']['RelationalRef'];
 export type RelationalTable = components['schemas']['RelationalTable'];
+export type RemovedHereOnly = components['schemas']['RemovedHereOnly'];
 export type ReplacedProperty = components['schemas']['ReplacedProperty'];
 export type RetryExpertisesRequest = components['schemas']['RetryExpertisesRequest'];
 export type ReviewDismissRequest = components['schemas']['ReviewDismissRequest'];
@@ -29956,14 +30237,20 @@ export type SchemaAnnotationResult = components['schemas']['SchemaAnnotationResu
 export type SchemaAnnotationScopeRequest = components['schemas']['SchemaAnnotationScopeRequest'];
 export type SchemaAnnotationScopeResponse = components['schemas']['SchemaAnnotationScopeResponse'];
 export type SchemaComparisonDetail = components['schemas']['SchemaComparisonDetail'];
+export type SchemaDifference = components['schemas']['SchemaDifference'];
 export type SchemaEnrichmentDataPurgeResponse = components['schemas']['SchemaEnrichmentDataPurgeResponse'];
 export type SchemaExpertiseDetail = components['schemas']['SchemaExpertiseDetail'];
 export type SchemaExtendRequest = components['schemas']['SchemaExtendRequest'];
 export type SchemaExtensionJobResult = components['schemas']['SchemaExtensionJobResult'];
 export type SchemaGenTaskParams = components['schemas']['SchemaGenTaskParams'];
+export type SchemaGroupResponse = components['schemas']['SchemaGroupResponse'];
 export type SchemaIdentityDetail = components['schemas']['SchemaIdentityDetail'];
 export type SchemaIdentityScope = components['schemas']['SchemaIdentityScope'];
 export type SchemaInventoryDetail = components['schemas']['SchemaInventoryDetail'];
+export type SchemaLinkChoices = components['schemas']['SchemaLinkChoices'];
+export type SchemaLinkPreview = components['schemas']['SchemaLinkPreview'];
+export type SchemaLinkRequest = components['schemas']['SchemaLinkRequest'];
+export type SchemaLinkResponse = components['schemas']['SchemaLinkResponse'];
 export type SchemaPromptRequest = components['schemas']['SchemaPromptRequest'];
 export type SchemaPromptResponse = components['schemas']['SchemaPromptResponse'];
 export type SchemaPromptStreamRequest = components['schemas']['SchemaPromptStreamRequest'];
@@ -29980,6 +30267,7 @@ export type SchemaQueryInput = components['schemas']['SchemaQuery-Input'];
 export type SchemaQueryOutput = components['schemas']['SchemaQuery-Output'];
 export type SchemaQueryRequest = components['schemas']['SchemaQueryRequest'];
 export type SchemaQueryResponse = components['schemas']['SchemaQueryResponse'];
+export type SchemaRef = components['schemas']['SchemaRef'];
 export type SchemaRegionMatch = components['schemas']['SchemaRegionMatch'];
 export type SchemaRegionsDetail = components['schemas']['SchemaRegionsDetail'];
 export type SchemaSemanticUsage = components['schemas']['SchemaSemanticUsage'];
@@ -35046,9 +35334,9 @@ export interface operations {
     delete_database_api_databases__database_id__delete: {
         parameters: {
             query?: {
-                /** @description Also clear the database model the schema carries: database_key, db_type, index, unique_group, shared, ordered and db_name/db_name_absolute on every property, plus its query-shaped indexes, the classification ledger and the key-language lock. Implies delete_entity_state — entity identity is derived from those flags, so state surviving them would never converge again. Ignored for a schema still linked to another database. */
+                /** @description Also clear the database model the schema carries: database_key, db_type, index, unique_group, shared, ordered and db_name/db_name_absolute on every property, plus its query-shaped indexes, the classification ledger and the key-language lock. Deleting a database, it implies delete_entity_state — entity identity is derived from those flags, so state surviving them would never converge again. */
                 clear_database_model?: boolean;
-                /** @description Also hard-delete the schema's entity state — the stored current state of its entities, which only a linked database ever writes to. Enrichment records are untouched. Ignored for a schema still linked to another database (that replica mirrors this state). */
+                /** @description Also hard-delete the entity state of the database's schemas — the stored current state of their entities, which only a linked database ever writes to. Enrichment records are untouched. */
                 delete_entity_state?: boolean;
                 /** @description JWT token for SSE (EventSource doesn't support headers) */
                 token?: string | null;
@@ -36751,8 +37039,6 @@ export interface operations {
     link_schema_to_database_api_databases__database_id__schemas__schema_id__post: {
         parameters: {
             query?: {
-                /** @description Key language for multilingual database keys. Optional: the database's own lock is adopted when it has one, and otherwise the requirement is enforced at publish — the classification pass is what decides whether a multilingual property is a database key */
-                key_language?: string | null;
                 /** @description JWT token for SSE (EventSource doesn't support headers) */
                 token?: string | null;
             };
@@ -36767,7 +37053,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SchemaLinkRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -36775,7 +37065,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DatabaseSyncLinkResponse"];
+                    "application/json": components["schemas"]["SchemaLinkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -36792,12 +37082,8 @@ export interface operations {
     unlink_schema_from_database_api_databases__database_id__schemas__schema_id__delete: {
         parameters: {
             query?: {
-                /** @description Also clear the database model the schema carries: database_key, db_type, index, unique_group, shared, ordered and db_name/db_name_absolute on every property, plus its query-shaped indexes, the classification ledger and the key-language lock. Implies delete_entity_state — entity identity is derived from those flags, so state surviving them would never converge again. Ignored for a schema still linked to another database. */
+                /** @description Also clear the database model the schema carries: database_key, db_type, index, unique_group, shared, ordered and db_name/db_name_absolute on every property, plus its query-shaped indexes, the classification ledger and the key-language lock. Deleting a database, it implies delete_entity_state — entity identity is derived from those flags, so state surviving them would never converge again. */
                 clear_database_model?: boolean;
-                /** @description Also hard-delete the schema's entity state — the stored current state of its entities, which only a linked database ever writes to. Enrichment records are untouched. Ignored for a schema still linked to another database (that replica mirrors this state). */
-                delete_entity_state?: boolean;
-                /** @description Required when the schema has entity-state purging anywhere: rows purged while unlinked can never reach this replica again */
-                force?: boolean;
                 /** @description JWT token for SSE (EventSource doesn't support headers) */
                 token?: string | null;
             };
@@ -41758,6 +42044,43 @@ export interface operations {
             };
         };
     };
+    get_schema_group_api_schema_saved__schema_id__group_get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaGroupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dismiss_index_suggestion_api_schema_saved__schema_id__index_suggestions_dismiss_post: {
         parameters: {
             query?: {
@@ -41786,6 +42109,163 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DbModelScopeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_schema_api_schema_saved__schema_id__links_delete: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_schemas_api_schema_saved__schema_id__links__other_id__post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+                "X-Client-Origin"?: string | null;
+            };
+            path: {
+                other_id: string;
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SchemaLinkRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaLinkResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_schema_link_api_schema_saved__schema_id__links__other_id__preview_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                other_id: string;
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SchemaLinkChoices"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaLinkPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    linkable_schemas_api_schema_saved__schema_id__links_candidates_get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkableSchemasResponse"];
                 };
             };
             /** @description Validation Error */
@@ -42379,47 +42859,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatabaseSyncCreateResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    link_candidates_api_schemas__schema_id__databases_link_candidates_post: {
-        parameters: {
-            query?: {
-                /** @description JWT token for SSE (EventSource doesn't support headers) */
-                token?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                schema_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LinkCandidatesRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LinkCandidatesResponse"];
                 };
             };
             /** @description Validation Error */
