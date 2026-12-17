@@ -3211,7 +3211,7 @@ export type paths = {
         };
         /**
          * Query Status
-         * @description Whether the Query tab can run queries now: a client is connected, recent enough, not --queries=off.
+         * @description Whether the Query tab can run queries now: a client is connected, recent enough, not --app-access=off.
          */
         get: operations["query_status_api_databases__database_id__query_status_get"];
         put?: never;
@@ -11231,7 +11231,7 @@ export type components = {
             objects: components["schemas"]["CatalogObjectModel"][];
             /**
              * Query Mode
-             * @description The connected client's --queries mode (null: client older than 1.8.0)
+             * @description The connected client's --app-access mode (null: client older than 1.8.0)
              */
             query_mode?: ("off" | "read" | "write") | null;
             /**
@@ -11313,7 +11313,7 @@ export type components = {
             preflight_at?: string | null;
             /**
              * Query Mode
-             * @description The client's --queries mode, announced on connect (ee-database >= 1.8.0): 'write' allows editing entities from the Query tab, 'read' only reading, 'off' no query at all; null = a client older than 1.8.0, which cannot run queries
+             * @description The client's --app-access mode, announced on connect (ee-database >= 1.8.0): 'write' allows editing entities from the Query tab, 'read' only reading, 'off' no query at all; null = a client older than 1.8.0, which cannot run queries
              */
             query_mode?: ("off" | "read" | "write") | null;
             /** Revoked At */
@@ -11866,7 +11866,7 @@ export type components = {
             purge_on_ack_delay_days?: number | null;
             /**
              * State Mode
-             * @description Where the entity state lives between writes (docs/ENTITY_LAYER.md → Live state mode). 'stored' (default): server-side, the merge base of every write. 'live': nowhere — before each write the server reads the entity from the database through the connected ee-database client (1.8.0 or later, run with --queries read or write), writes only what differs, and keeps nothing once delivered. While no such client is connected, enrichments still succeed: their records wait (db_sync_state 'waiting') and are written, oldest first, when one connects. Under 'live' the purge_entity_state options are ignored, and the entity-state and checksum endpoints answer 409 (read the database from the Query tab instead). Switching to 'live' deletes the delivered state; switching back to 'stored' loads it from the database and needs that client
+             * @description Where the entity state lives between writes (docs/ENTITY_LAYER.md → Live state mode). 'stored' (default): server-side, the merge base of every write. 'live': nowhere — before each write the server reads the entity from the database through the connected ee-database client (1.8.0 or later, run with --app-access read or write), writes only what differs, and keeps nothing once delivered. While no such client is connected, enrichments still succeed: their records wait (db_sync_state 'waiting') and are written, oldest first, when one connects. Under 'live' the purge_entity_state options are ignored, and the entity-state and checksum endpoints answer 409 (read the database from the Query tab instead). Switching to 'live' deletes the delivered state; switching back to 'stored' loads it from the database and needs that client
              * @default stored
              * @enum {string}
              */
