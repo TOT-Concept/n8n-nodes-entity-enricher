@@ -1152,8 +1152,8 @@ export type paths = {
          * @description Switch the organization between a personal workspace and a real tenant.
          *
          *     Upgrading to `business` renames the org — this is the one path allowed to change the
-         *     slug, so any existing Ollama tunnel keeps pointing at the old `ollama.<slug>.tunnel`
-         *     hostname and must be recreated (the caller is warned client-side).
+         *     slug, so any existing tunnel keeps pointing at the old `<engine>.<slug>.tunnel`
+         *     hostnames and must be recreated (the caller is warned client-side).
          *     Downgrading to `individual` keeps the current name and slug, and is refused unless the
          *     caller is the only member — an individual account is single-user by definition.
          */
@@ -4663,16 +4663,14 @@ export type paths = {
         put?: never;
         /**
          * Discover Provider Models
-         * @description Discover available models from a provider and auto-import the new ones.
+         * @description Discover the models a local engine serves and import the new ones.
          *
-         *     For Ollama providers, lists models via /api/tags, fetches per-model details
-         *     via /api/show in parallel, then INSERTs each new chat-capable model into
-         *     llm_models with the metadata Ollama reports (context_length, vision/tool/
-         *     thinking capabilities, parameter size, family). Capability flags Ollama
-         *     doesn't report are backfilled by name-matching against litellm-synced
-         *     models already in the DB (see services.llm.capability_matcher).
-         *     Embedding-only models are skipped. Existing rows that were previously
-         *     auto-deactivated get reactivated.
+         *     Ollama, llama.cpp, vLLM, SGLang, LM Studio and Docker Model Runner each
+         *     list their models their own way (model_discovery.py). New chat models are
+         *     inserted with the metadata the engine reports, capability flags it does
+         *     not report backfilled by name from LiteLLM-synced models; new embedding
+         *     models are inserted with their vector size. Models deactivated
+         *     automatically and served again are reactivated.
          */
         post: operations["discover_provider_models_api_providers__provider_id__discover_models_post"];
         delete?: never;
@@ -13497,6 +13495,8 @@ export type components = {
             context_length?: number | null;
             /** Display Name */
             display_name?: string | null;
+            /** Embedding Dimensions */
+            embedding_dimensions?: number | null;
             /** Exists In Db */
             exists_in_db: boolean;
             /** Family */
@@ -13511,6 +13511,12 @@ export type components = {
              * @default false
              */
             is_cloud: boolean;
+            /**
+             * Is Embedding
+             * @description An embedding model, usable for semantic IDs
+             * @default false
+             */
+            is_embedding: boolean;
             /** Model */
             model: string;
             /** Parameter Size */
@@ -19818,6 +19824,12 @@ export type components = {
              * @default false
              */
             is_forkable: boolean;
+            /**
+             * Is Local Engine
+             * @description A model engine the organization runs itself (Ollama, llama.cpp, vLLM, SGLang, LM Studio, Docker Model Runner): it needs no API key, and Discover lists the models it serves.
+             * @default false
+             */
+            is_local_engine: boolean;
             /**
              * Max Concurrent Calls
              * @description Hard cap on in-flight calls per key; None = derived by the rate gate
@@ -28972,6 +28984,11 @@ export type components = {
             /** Created By Id */
             created_by_id: string | null;
             /**
+             * Engines
+             * @description The engines the connected machine serves, as it last announced them (empty while disconnected).
+             */
+            engines?: components["schemas"]["TunnelEngine"][];
+            /**
              * Id
              * Format: uuid
              */
@@ -28997,8 +29014,6 @@ export type components = {
              * Format: uuid
              */
             organization_id: string;
-            /** Provider Id */
-            provider_id: number | null;
             /** Revoked At */
             revoked_at: string | null;
             /**
@@ -29011,6 +29026,27 @@ export type components = {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * TunnelEngine
+         * @description One engine a connected machine serves (live; never persisted).
+         */
+        TunnelEngine: {
+            /**
+             * Id
+             * @description Engine id, also the provider's name: 'vllm', 'vllm-2'
+             */
+            id: string;
+            /**
+             * Name
+             * @description Display name: 'vLLM', 'vLLM 2'
+             */
+            name: string;
+            /**
+             * Version
+             * @description Version the engine reports; empty when it reports none
+             */
+            version: string;
         };
         /**
          * UnifyProposal
@@ -30407,6 +30443,7 @@ export type TunnelAccessTokenResponse = components['schemas']['TunnelAccessToken
 export type TunnelCredentialCreate = components['schemas']['TunnelCredentialCreate'];
 export type TunnelCredentialCreateResponse = components['schemas']['TunnelCredentialCreateResponse'];
 export type TunnelCredentialResponse = components['schemas']['TunnelCredentialResponse'];
+export type TunnelEngine = components['schemas']['TunnelEngine'];
 export type UnifyProposal = components['schemas']['UnifyProposal'];
 export type UnifyResolveRequest = components['schemas']['UnifyResolveRequest'];
 export type UnifyResolveResponse = components['schemas']['UnifyResolveResponse'];
