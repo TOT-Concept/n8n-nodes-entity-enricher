@@ -189,7 +189,7 @@ export class EntityEnricher implements INodeType {
 					{
 						name: 'Generate Schema',
 						value: 'generateSchema',
-						description: 'Generate and auto-save a JSON schema from the input items — every item is one sample of the same entity type (multi-sample: union of fields, nullable where missing, real observed examples)',
+						description: 'Generate and auto-save a JSON schema from the input items — every item is one sample of the same entity type (multi-sample: union of attributes and relationships, nullable where missing, real observed examples)',
 						action: 'Generate a schema from samples',
 					},
 				],
@@ -277,7 +277,7 @@ export class EntityEnricher implements INodeType {
 					{
 						name: 'Fetch Deltas',
 						value: 'fetchDeltas',
-						description: 'Fetch the next window of database deltas (SQL + JSON), optionally leasing them. The SQL is that of the registered database type; on SQL Server each delta is a batch of its own.',
+						description: 'Fetch the next window of database deltas (SQL + JSON), optionally leasing them. The SQL is that of the database type of its Database Sync; on SQL Server each delta is a batch of its own.',
 						action: 'Fetch database deltas',
 					},
 					{
@@ -425,6 +425,22 @@ export class EntityEnricher implements INodeType {
 				},
 			},
 
+			// The entity as a text, instead of the input item (enrichment + batch)
+			{
+				displayName: 'Entity Text',
+				name: 'entityText',
+				type: 'string',
+				typeOptions: { rows: 4 },
+				default: '',
+				placeholder: '={{ $json.body }}',
+				description: 'The entity as a text, sent instead of the input item: a JSON object, a CSV header line and its value line, or a free text the model reads as written. Leave empty to send the input item\'s JSON. For Batch Enrich, evaluated for each item; a text holding several records is refused.',
+				displayOptions: {
+					show: {
+						resource: ['enrichment'],
+						operation: ['enrichEntity', 'batchEnrich', 'enrichEntitySimple', 'batchEnrichSimple'],
+					},
+				},
+			},
 			// Upload input binaries as attachments (enrichment + batch)
 			{
 				displayName: 'Upload Input Binary Files',
@@ -498,8 +514,8 @@ export class EntityEnricher implements INodeType {
 				type: 'string',
 				typeOptions: { rows: 4 },
 				default: '',
-				placeholder: 'e.g. Pharmaceutical company — include headquarters, therapeutic areas and the main products; keep it under 30 fields',
-				description: 'What the sample should contain, in free text: the kind of entity, the properties to include, size/depth budgets, structural preferences. Binding for the generation. How many samples to produce is Sample Count, never part of this text — each sample is exactly one instance. Required unless Attachment IDs is set, where the document is the request and this text only narrows it.',
+				placeholder: 'e.g. Pharmaceutical company — include headquarters, therapeutic areas and the main products; keep it under 30 attributes',
+				description: 'What the sample should contain, in free text: the kind of entity, the attributes and relationships to include, size/depth budgets, structural preferences. Binding for the generation. How many samples to produce is Sample Count, never part of this text — each sample is exactly one instance. Required unless Attachment IDs is set, where the document is the request and this text only narrows it.',
 				displayOptions: { show: { resource: ['schema'], operation: ['generateSample'] } },
 			},
 			{
@@ -508,7 +524,7 @@ export class EntityEnricher implements INodeType {
 				type: 'number',
 				typeOptions: { minValue: 1, maxValue: 20 },
 				default: 1,
-				description: 'How many samples of this entity type to generate in one job. The first defines the field set (full pipeline incl. ambiguity analysis) and names the instances for the remaining slots; the rest are fast parallel follow-up turns that keep the same fields and fill values for their named instance. Forced to 1 whenever Attachment IDs is set.',
+				description: 'How many samples of this entity type to generate in one job. The first defines the set of attributes and relationships (full pipeline incl. ambiguity analysis) and names the instances for the remaining slots; the rest are fast parallel follow-up turns that keep the same attributes and relationships and fill values for their named instance. Forced to 1 whenever Attachment IDs is set.',
 				displayOptions: { show: { resource: ['schema'], operation: ['generateSample'] } },
 			},
 			{
@@ -558,7 +574,7 @@ export class EntityEnricher implements INodeType {
 				name: 'sampleLanguage',
 				type: 'string',
 				default: 'auto',
-				description: 'Output language code for field names AND values (e.g. \'en\', \'fr\'). \'auto\' (default) follows the language the Entity Type and Typical Objects are written in, else the attached document\'s, else English.',
+				description: 'Output language code for attribute names AND values (e.g. \'en\', \'fr\'). \'auto\' (default) follows the language the Entity Type and Typical Objects are written in, else the attached document\'s, else English.',
 				displayOptions: { show: { resource: ['schema'], operation: ['generateSample'] } },
 			},
 			{
@@ -581,7 +597,7 @@ export class EntityEnricher implements INodeType {
 			// ─── Generate Schema Parameters ───
 
 			{
-				displayName: 'Every input item is one sample of the SAME entity type. The generated schema covers the union of their fields: a field missing or null in any item becomes nullable, and distinct observed values become the property examples. The schema is auto-saved to your organization.',
+				displayName: 'Every input item is one sample of the SAME entity type. The generated schema covers the union of their attributes and relationships: one missing or null in any item becomes nullable, and distinct observed values become the attribute examples. The schema is auto-saved to your organization.',
 				name: 'generateSchemaNotice',
 				type: 'notice',
 				default: '',
@@ -600,7 +616,7 @@ export class EntityEnricher implements INodeType {
 				name: 'schemaGenSemanticIds',
 				type: 'boolean',
 				default: false,
-				description: 'Whether to add a semantic_id property to every object with a key source (enables embedding-based entity resolution)',
+				description: 'Whether to add a semantic_id attribute to every object with a key source (enables embedding-based entity resolution)',
 				displayOptions: { show: { resource: ['schema'], operation: ['generateSchema'] } },
 			},
 			{
@@ -608,7 +624,7 @@ export class EntityEnricher implements INodeType {
 				name: 'schemaGenKeepStructure',
 				type: 'boolean',
 				default: false,
-				description: 'Whether the schema mirrors the input items field for field. Off (default): the items are read for the business they describe — entities, the facts of each, their links — and the schema follows that model, whatever their layout.',
+				description: 'Whether the schema mirrors the input items attribute for attribute. Off (default): the items are read for the business they describe — entities, the facts of each, their links — and the schema follows that model, whatever their layout.',
 				displayOptions: { show: { resource: ['schema'], operation: ['generateSchema'] } },
 			},
 			{
@@ -617,7 +633,7 @@ export class EntityEnricher implements INodeType {
 				type: 'number',
 				typeOptions: { minValue: 0.05, maxValue: 1, numberPrecision: 2 },
 				default: 0.5,
-				description: 'Minimum share (0..1) of the combined field set every input item must cover — mixed entity types fail before any LLM call',
+				description: 'Minimum share (0..1) of the combined set of attributes and relationships every input item must cover — mixed entity types fail before any LLM call',
 				displayOptions: { show: { resource: ['schema'], operation: ['generateSchema'] } },
 			},
 			{
@@ -625,7 +641,7 @@ export class EntityEnricher implements INodeType {
 				name: 'schemaGenLanguage',
 				type: 'string',
 				default: '',
-				description: 'Language the schema describes itself in — type names, descriptions, expertise labels (e.g. \'fr\'). Property names always come from the samples. Empty follows the language the sample\'s property names are written in.',
+				description: 'Language the schema describes itself in — type names, descriptions, expertise labels (e.g. \'fr\'). Attribute names always come from the samples. Empty follows the language the sample\'s attribute names are written in.',
 				displayOptions: { show: { resource: ['schema'], operation: ['generateSchema'] } },
 			},
 			{
@@ -822,7 +838,7 @@ export class EntityEnricher implements INodeType {
 					loadOptionsMethod: 'getLanguages',
 				},
 				default: ['en'],
-				description: 'Languages for multilingual fields. At least one language must be selected. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+				description: 'Languages for multilingual attributes. At least one language must be selected. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 				displayOptions: {
 					show: {
 						resource: ['enrichment'],
@@ -896,6 +912,22 @@ export class EntityEnricher implements INodeType {
 				},
 				default: 'off',
 				description: 'Enable provider builtin web search for models that support it. Locked off when no selected model supports web search. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+				displayOptions: {
+					show: {
+						resource: ['enrichment'],
+						operation: ['enrichEntity', 'batchEnrich', 'enrichEntitySimple', 'batchEnrichSimple'],
+					},
+				},
+			},
+
+			// Model knowledge: off leaves to web search and attachments the
+			// properties a source did not fill.
+			{
+				displayName: 'Model Knowledge',
+				name: 'enableModelKnowledge',
+				type: 'boolean',
+				default: true,
+				description: 'Whether the models may answer from their own knowledge. Turn off to fill only from web search and attachments: an attribute no source allows is then left empty.',
 				displayOptions: {
 					show: {
 						resource: ['enrichment'],

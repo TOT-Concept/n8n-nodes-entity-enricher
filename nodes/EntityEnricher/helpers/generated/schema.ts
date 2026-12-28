@@ -154,7 +154,7 @@ export type paths = {
          * Update Cron Settings
          * @description The settings that belong to no single job — today, the time zone.
          *
-         *     Its own route rather than a field on the per-job patch: a zone change moves
+         *     Its own route rather than an attribute on the per-job patch: a zone change moves
          *     every schedule, and an audit row saying it changed under one job's name would
          *     simply be false.
          */
@@ -473,7 +473,7 @@ export type paths = {
         get: operations["get_settings_api_admin_environment_sync_settings_get"];
         /**
          * Update Settings
-         * @description A patch: only the fields sent change; `api_key: ""` clears the stored key.
+         * @description A patch: only the attributes sent change; `api_key: ""` clears the stored key.
          */
         put: operations["update_settings_api_admin_environment_sync_settings_put"];
         post?: never;
@@ -1131,9 +1131,9 @@ export type paths = {
          * Update Organization
          * @description Update the current user's organization information. Requires owner+ role.
          *
-         *     Partial update: omitted fields are unchanged, explicit nulls clear the value.
+         *     Partial update: omitted attributes are unchanged, explicit nulls clear the value.
          *     The slug is immutable (tunnel hostnames embed it). The first save that leaves
-         *     every contact field filled in (`organization.CONTACT_FIELDS`) resets the
+         *     every contact attribute filled in (`organization.CONTACT_FIELDS`) resets the
          *     prompt quotas, once per organization.
          */
         patch: operations["update_organization_api_auth_organization_patch"];
@@ -1526,8 +1526,8 @@ export type paths = {
         put?: never;
         /**
          * Draft Reference Inventory
-         * @description Have one model read a business-model scenario's sources and draft their fact
-         *     inventory (owner+). Nothing is saved: the draft is returned for its author to
+         * @description Have one model read a business-model scenario's sources and write their fact
+         *     inventory (owner+). Nothing is saved: the inventory is returned for its author to
          *     correct and verify through `PUT /reference`, like every other reference. Billed
          *     like a judge call, and kept as a record.
          */
@@ -1634,7 +1634,8 @@ export type paths = {
          *     Results carry no enrichment-record link and reference models by composite key only, so an
          *     export from test can be re-imported into prod. Upserts per model key like a normal run;
          *     `replace` additionally deletes the rows the payload does not carry, so the scenario's
-         *     results become exactly the payload.
+         *     results become exactly the payload. A result the scenario already holds with the same
+         *     values is left as it was (`unchanged`).
          */
         post: operations["import_results_api_benchmarks__scenario_id__results_import_post"];
         delete?: never;
@@ -2086,7 +2087,7 @@ export type paths = {
          * Get Performance Stats
          * @description Get aggregated performance statistics.
          *
-         *     Returns stats grouped by model, language count, input token ranges, and property count.
+         *     Returns stats grouped by model, language count, input token ranges, and attribute count.
          *     Useful for analyzing cost and inference duration patterns.
          */
         get: operations["get_performance_stats_api_costs_performance_get"];
@@ -2182,86 +2183,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/custom-prompt/execute": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Execute Custom Prompt
-         * @description Execute a custom prompt with the selected model.
-         *
-         *     Returns the raw text response from the model. Billed like every other LLM
-         *     call: an exhausted organization balance is refused up front with 402
-         *     `insufficient_credits` (and mid-call by the credit gate, reported the same
-         *     way), the call runs as a `playground` job, and `cost_usd` is the billed cost
-         *     (raw provider cost × the plan's commission), deducted from the balance on a
-         *     billing plan and recorded on the ledger on every plan.
-         */
-        post: operations["execute_custom_prompt_api_custom_prompt_execute_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/custom-prompt/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Prompt History
-         * @description The playground history of the caller's organization, trashed runs excluded:
-         *     one light row per run (`GET /history/{record_id}` loads a run whole).
-         *
-         *     Scoped to the organization for every role, a system admin included, so the
-         *     panel always lists exactly what `DELETE /history` clears; browsing other
-         *     organizations' records is the History page's `all_orgs`.
-         */
-        get: operations["get_prompt_history_api_custom_prompt_history_get"];
-        put?: never;
-        post?: never;
-        /**
-         * Clear Prompt History
-         * @description Move every playground run of the caller's organization to the trash.
-         *
-         *     A soft delete, like `/api/records/batch-delete`: a system admin can restore
-         *     the runs from the History page until the retention sweep removes them.
-         */
-        delete: operations["clear_prompt_history_api_custom_prompt_history_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/custom-prompt/history/{record_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Prompt History Run
-         * @description One playground run of the caller's organization — prompts, response and
-         *     wire schema — to restore it into the playground.
-         */
-        get: operations["get_prompt_history_run_api_custom_prompt_history__record_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/database-sync/apply-error": {
         parameters: {
             query?: never;
@@ -2316,7 +2237,7 @@ export type paths = {
         put?: never;
         /**
          * Claim Database
-         * @description Mint the per-database credential for a registration assigned to this host.
+         * @description Mint the per-database credential for a Database Sync assigned to this host.
          *
          *     A claim succeeds only for the *assigned* host, and replaces the active
          *     credential if there is one: the host's own (re-claim = rotation) — the
@@ -2324,7 +2245,7 @@ export type paths = {
          *     any other client's credential and pairing a client by hand takes the
          *     database off its host.
          *
-         *     A host too old for the registration is refused (426
+         *     A host too old for the Database Sync is refused (426
          *     client_upgrade_required) before anything is minted.
          */
         post: operations["claim_database_api_database_sync_claim_post"];
@@ -2389,7 +2310,7 @@ export type paths = {
         /**
          * Exchange Token
          * @description Every run of a paired client starts here, so this is where a client too
-         *     old for its registration is refused (426 client_upgrade_required).
+         *     old for its Database Sync is refused (426 client_upgrade_required).
          */
         post: operations["exchange_token_api_database_sync_exchange_post"];
         delete?: never;
@@ -2461,14 +2382,21 @@ export type paths = {
         };
         /**
          * List Org Databases
-         * @description All registered databases of the org, across schemas — Databases page.
+         * @description All Database Syncs of the org, across schemas — Databases page.
          *
          *     Readable by operators: their Database Sync page shows only the Query tab
          *     (issue #251), and it needs the list to pick a database.
          */
         get: operations["list_org_databases_api_databases_get"];
         put?: never;
-        post?: never;
+        /**
+         * Connect Database
+         * @description Create a Database Sync for a database the customer already has, with no schema yet
+         *     (#263). Its ee-database client reads it — the tables and rows a schema is
+         *     generated from, the rows of a batch — and changes nothing in it until a
+         *     schema makes it a destination (POST /databases/{id}/destination).
+         */
+        post: operations["connect_database_api_databases_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2488,7 +2416,7 @@ export type paths = {
         post?: never;
         /**
          * Delete Database
-         * @description Delete a database registration: the feed stops, the consumer's own
+         * @description Delete a Database Sync: the feed stops, the consumer's own
          *     database keeps every row it has. Its schemas stay linked together. Entity
          *     state and the schemas' database model stay by default (they are org data,
          *     not database data) — the teardown options remove them.
@@ -2549,6 +2477,49 @@ export type paths = {
          * @description One object's definition (CREATE statement).
          */
         get: operations["object_ddl_api_databases__database_id__catalog_ddl_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/catalog/structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Database Source Structure
+         * @description What a generation that keeps the tables' structure would read of the tables and columns kept: the
+         *     possible roots, the root it takes, the tables a row of it reaches, and what each foreign key makes of
+         *     its table — computed by the generation's own rule, so the source picker draws what the run then does.
+         */
+        post: operations["database_source_structure_api_databases__database_id__catalog_structure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/catalog/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Database Source Tables
+         * @description The tables a schema generation reads: those of the schema the client's login works in, with their
+         *     columns, primary key and foreign keys — what the source picker draws and chooses from.
+         */
+        get: operations["database_source_tables_api_databases__database_id__catalog_tables_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2705,6 +2676,30 @@ export type paths = {
         get: operations["delta_summary_api_databases__database_id__deltas_summary_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/databases/{database_id}/destination": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Destination
+         * @description Make a database connected without a schema the destination of one
+         *     (#263): the schema and the schemas linked to it are linked to it, keyed
+         *     as its tables are keyed, and checked against its tables. It keeps them:
+         *     its first snapshot only creates a table it lacks, and waits until the
+         *     check passes.
+         */
+        post: operations["link_destination_api_databases__database_id__destination_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2945,7 +2940,7 @@ export type paths = {
          *     A PROJECTION_VERSION bump re-shapes what the schema projects to without any
          *     schema edit. The startup sweep applies the additive part on its own; this
          *     endpoint exists for what it must not decide alone — transform-grade drift
-         *     (re-key, column type) migrates the replica's own data, so it needs the same
+         *     (re-key, column type) migrates the user database's own data, so it needs the same
          *     explicit confirmation a transform publish does.
          */
         post: operations["migrate_projection_api_databases__database_id__migrate_projection_post"];
@@ -3021,8 +3016,8 @@ export type paths = {
          * Redrive Quarantined Migrations
          * @description Re-queue refused DDL at the tail of the feed, then drop the originals.
          *
-         *     A replay, unlike the entity reinjection above: the statement the replica
-         *     refused is the statement it still needs, and DDL is idempotent and
+         *     A replay, unlike the entity reinjection above: the statement the user
+         *     database refused is the statement it still needs, and DDL is idempotent and
          *     order-independent. Re-rendering it from today's specs would ship something
          *     other than what the user is looking at in the tab.
          *
@@ -3053,7 +3048,7 @@ export type paths = {
          *
          *     Not a replay: the quarantined rows carry the payload from when they were
          *     written, and re-applying them behind newer revisions would regress the
-         *     replica. Current state also picks up whatever was fixed since the failure.
+         *     user database. Current state also picks up whatever was fixed since the failure.
          */
         post: operations["reinject_quarantined_api_databases__database_id__quarantine_reinject_post"];
         delete?: never;
@@ -3191,7 +3186,8 @@ export type paths = {
         };
         /**
          * Query Paths
-         * @description Every entity type and property path SQL with schema paths can name, with their descriptions.
+         * @description Every entity type and attribute or relationship path SQL with schema paths can name,
+         *     with their descriptions.
          */
         get: operations["query_paths_api_databases__database_id__query_paths_get"];
         put?: never;
@@ -3282,7 +3278,7 @@ export type paths = {
          * @description Change the target database: restart the sync on a new, empty database
          *     of another type, or of the same one.
          *
-         *     The registration keeps its name, schemas, keys, options and webhooks. The
+         *     The Database Sync keeps its name, schemas, keys, options and webhooks. The
          *     deltas written for the current database are discarded, the sync-client
          *     credential is revoked, and the next client — or the assigned host —
          *     bootstraps the new database from a snapshot of the whole entity state. The
@@ -3292,7 +3288,7 @@ export type paths = {
          *     state is sent in the first snapshot, and the switch keeps holding later
          *     changes.
          *
-         *     The sync host that manages the registration keeps it when it can serve
+         *     The sync host that manages the Database Sync keeps it when it can serve
          *     the new database (same database type, a current ee-database), unless
          *     `target_host` names another one.
          *
@@ -3330,7 +3326,7 @@ export type paths = {
          *
          *     OFF holds this link's DML in the outbox: enrichments still write entity
          *     state and queue delta rows against the currently published shape, but
-         *     delivery is gated by the push loop so the replica sees nothing new for
+         *     delivery is gated by the push loop so the user database sees nothing new for
          *     this schema. Schema publications keep shipping DDL — the merged
          *     projection spans every linked schema (including paused ones), so sibling
          *     active links stay shape-converged. Flipping ON drains the queued backlog
@@ -3610,10 +3606,10 @@ export type paths = {
          * Get Options
          * @description Get available enrichment options (models, languages).
          *
-         *     Serialized with `exclude_none`: null fields are omitted rather than sent as
+         *     Serialized with `exclude_none`: null attributes are omitted rather than sent as
          *     `null`, and per-model capability flags are True-or-absent (see `LLMModel`).
          *     With ~250 models this roughly halves the payload; consumers must read every
-         *     optional field as "absent means false/unknown".
+         *     optional attribute as "absent means false/unknown".
          */
         get: operations["get_options_api_enrichment_options_get"];
         put?: never;
@@ -3947,7 +3943,7 @@ export type paths = {
         };
         /**
          * SSE event type reference
-         * @description Schema-only endpoint documenting all SSE event types emitted by `GET /api/llm/stream/{job_id}`. Each event is JSON with an `event` discriminator field. This endpoint exists solely to expose SSE event types in the OpenAPI schema for client code generation.
+         * @description Schema-only endpoint documenting all SSE event types emitted by `GET /api/llm/stream/{job_id}`. Each event is JSON with an `event` discriminator attribute. This endpoint exists solely to expose SSE event types in the OpenAPI schema for client code generation.
          */
         get: operations["sse_events_schema_api_llm_sse_events_schema_get"];
         put?: never;
@@ -3969,7 +3965,7 @@ export type paths = {
          * Stream Job Progress
          * @description Stream progress events for any LLM job via SSE.
          *
-         *     Works for all job types; the job_type field in events says which. Every
+         *     Works for all job types; the job_type attribute in events says which. Every
          *     connection is independent (a job can be watched from several tabs): it
          *     opens with `started`, replays the logged events after `after`, then
          *     follows live.
@@ -4499,6 +4495,86 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/playground/execute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Execute Playground Prompt
+         * @description Execute a custom prompt with the selected model.
+         *
+         *     Returns the model's answer. Billed like every other LLM
+         *     call: an exhausted organization balance is refused up front with 402
+         *     `insufficient_credits` (and mid-call by the credit gate, reported the same
+         *     way), the call runs as a `playground` job, and `cost_usd` is the billed cost
+         *     (raw provider cost × the plan's commission), deducted from the balance on a
+         *     billing plan and recorded on the ledger on every plan.
+         */
+        post: operations["execute_playground_prompt_api_playground_execute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playground/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Playground History
+         * @description The playground history of the caller's organization, trashed runs excluded:
+         *     one light row per run (`GET /history/{record_id}` loads a run whole).
+         *
+         *     Scoped to the organization for every role, a system admin included, so the
+         *     panel always lists exactly what `DELETE /history` clears; browsing other
+         *     organizations' records is the History page's `all_orgs`.
+         */
+        get: operations["get_playground_history_api_playground_history_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Clear Playground History
+         * @description Move every playground run of the caller's organization to the trash.
+         *
+         *     A soft delete, like `/api/records/batch-delete`: a system admin can restore
+         *     the runs from the History page until the retention sweep removes them.
+         */
+        delete: operations["clear_playground_history_api_playground_history_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playground/history/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Playground Run
+         * @description One playground run of the caller's organization — prompts, response and
+         *     wire schema — to restore it into the playground.
+         */
+        get: operations["get_playground_run_api_playground_history__record_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pricing/providers": {
         parameters: {
             query?: never;
@@ -4874,7 +4950,9 @@ export type paths = {
          *     Existing rows are matched by natural key and updated in place with the
          *     file's values; missing ones are created. Nothing is deleted and no API
          *     keys are touched. A model's `override` lands as the override row of its
-         *     base in the model's own scope.
+         *     base in the model's own scope. The counts name the rows the import created
+         *     or changed: a row that already held the file's values keeps its date and
+         *     is not counted.
          *
          *     Scope rules (driven by each row's `scope`, never a concrete org UUID):
          *     - "organization" rows always go into the IMPORTER's own organization — for
@@ -4954,7 +5032,7 @@ export type paths = {
         post?: never;
         /**
          * Delete Model Override
-         * @description Delete the entire override row for a base model (revert all fields).
+         * @description Delete the entire override row for a base model (revert all columns).
          *
          *     Query param ``organization_id`` chooses which override to delete:
          *     - system admin: omit to delete the global override; pass a UUID to
@@ -4979,9 +5057,9 @@ export type paths = {
         post?: never;
         /**
          * Clear Model Override Field
-         * @description Revert a single field on the override row to the base value.
+         * @description Revert a single column of the override row to the base value.
          *
-         *     Auto-deletes the override row if no overridden fields remain afterwards.
+         *     Auto-deletes the override row if no overridden columns remain afterwards.
          *     Same scope resolution as ``delete_model_override``.
          */
         delete: operations["clear_model_override_field_api_providers_models__model_id__override_fields__field__delete"];
@@ -5001,8 +5079,8 @@ export type paths = {
          * List All Models
          * @description List all models across all providers with availability info.
          *
-         *     Serialized with ``exclude_none``: a field the catalog leaves unknown is
-         *     absent rather than null — most of the ~60 fields on most of ~3,000 rows.
+         *     Serialized with ``exclude_none``: an attribute the catalog leaves unknown is
+         *     absent rather than null — most of the ~60 attributes on most of ~3,000 rows.
          *
          *     Source rows for the same (provider, model, scope) are **collapsed by default**
          *     into one merged row (same merge rule as /enrichment/options), which keeps the
@@ -5081,7 +5159,7 @@ export type paths = {
          *       same rationale as the deactivation pair.
          *     - ``scope='organization'``: org-owned base rows are written directly;
          *       global base rows get the flag merged into the org's override row
-         *       (other override fields preserved). Enabling clears the org's opinion —
+         *       (other override columns preserved). Enabling clears the org's opinion —
          *       it cannot force a globally-disabled model back on (OR semantics).
          */
         post: operations["bulk_set_schema_generation_api_providers_models_bulk_schema_generation_post"];
@@ -5128,9 +5206,9 @@ export type paths = {
         put?: never;
         /**
          * Bulk Update Models
-         * @description Apply the same field changes to many models at once.
+         * @description Apply the same attribute changes to many models at once.
          *
-         *     ``data.updates`` carries only the fields to change (PATCH semantics). Each
+         *     ``data.updates`` carries only the attributes to change (PATCH semantics). Each
          *     model is routed individually through ``_apply_model_update`` (override row
          *     for synced sources, base update for manual/discovered), so capability flags
          *     can be flipped across a selection. Per-model
@@ -5311,10 +5389,11 @@ export type paths = {
          *     code paths (tool/native channels, strict mode, vision/pdf/audio input,
          *     web search, reasoning effort, streaming-only endpoints) on every route the
          *     router can choose and persists the verdicts as a source='probe' row per
-         *     model — the highest-priority fusion source. It retires a model no route
-         *     answers for (the health check's reasons) and one whose routes carry
-         *     neither structured channel (no_structured_output, lifted only by a later
-         *     probe proving a channel).
+         *     model — the highest-priority fusion source. An embedding model is asked
+         *     for one vector instead, and the size of that vector is what is persisted.
+         *     It retires a model no route answers for (the health check's reasons) and
+         *     one whose routes carry neither structured channel (no_structured_output,
+         *     lifted only by a later probe proving a channel).
          *
          *     Returns a job_id for SSE streaming via GET /api/llm/stream/{job_id}.
          */
@@ -5396,8 +5475,10 @@ export type paths = {
          * Get Record Prompt
          * @description What one LLM call of a record sent and received — its prompts, raw
          *     response, own output and wire schema. Read one call at a time: the record
-         *     detail carries only the calls' account. A plan that cannot view prompts
-         *     gets an upgrade message in place of the texts.
+         *     detail carries only the calls' account. The system prompt is the platform's
+         *     own and goes to system admins only — except on a Playground record, whose
+         *     system prompt the user wrote. A plan that cannot view prompts gets an
+         *     upgrade message in place of the other texts.
          */
         get: operations["get_record_prompt_api_records__record_id__prompts__prompt_id__get"];
         put?: never;
@@ -5512,7 +5593,7 @@ export type paths = {
          *
          *     Deliberately derived per request (docs/ENTITY_LAYER.md → Record sync state):
          *     a record stores the admission gate's verdict and a pointer to the batch it
-         *     queued; what each replica did with that batch is read from the delta feed.
+         *     queued; what each user database did with that batch is read from the delta feed.
          */
         post: operations["get_record_sync_states_api_records_sync_states_post"];
         delete?: never;
@@ -5557,8 +5638,8 @@ export type paths = {
         get?: never;
         put?: never;
         /**
-         * Check a sample for ambiguously named properties
-         * @description Reads every property IN THE CONTEXT OF ITS PARENT and counts how many distinct things it could be asking for. Two or more competing readings (`kind='ambiguous'`, an unframed value — no unit, currency, period, as-of convention, range or polarity — included) mean each model settles on a different one and the column silently mixes answers to different questions; none at all (`kind='unmappable'`) means the parent has no such fact, so the model will invent a value. Rides along with the identity-scoping check on the sample's relationship sites. Stateless: the sample is never mutated — the report proposes renames the caller (UI one-click, or an agent) applies.
+         * Check a sample for ambiguously named attributes
+         * @description Reads every attribute IN THE CONTEXT OF ITS PARENT and counts how many distinct things it could be asking for. Two or more competing readings (`kind='ambiguous'`, an unframed value — no unit, currency, period, as-of convention, range or polarity — included) mean each model settles on a different one and the column silently mixes answers to different questions; none at all (`kind='unmappable'`) means the parent has no such fact, so the model will invent a value. Rides along with the identity-scoping check on the sample's relationship sites. Stateless: the sample is never mutated — the report proposes renames the caller (UI one-click, or an agent) applies.
          */
         post: operations["analyze_sample_ambiguity_api_schema_analyze_sample_post"];
         delete?: never;
@@ -5672,7 +5753,7 @@ export type paths = {
         put?: never;
         /**
          * Synchronous schema generation
-         * @description Blocks until schema generation finishes and returns the generated schema. Designed for non-streaming clients such as the MCP server, Make.com, Zapier, or curl. Rejects the samples with 400 `sample_commonality_failed` (mixed entity types) or `sample_field_conformance_failed` (array items sharing no field) before any spend — POST /api/schema/samples/conformance reports both without generating. Returns HTTP 504 on timeout, 499 if cancelled, and a typed failure otherwise: 422 `model_retired` / `context_length_exceeded`, 429 `rate_limited`, 402 `insufficient_credits` (the organization's balance ran out mid-job), 502 `provider_credits_exhausted`, 504 `provider_timeout`, 502 `model_output_invalid` (the model's output did not match the schema — the detail names the offending property and `retryable: true`), 500 `schema_generation_empty` (no result), else 502 `schema_generation_failed`.
+         * @description Blocks until schema generation finishes and returns the generated schema. Designed for non-streaming clients such as the MCP server, Make.com, Zapier, or curl. Rejects the samples with 400 `sample_commonality_failed` (mixed entity types) or `sample_field_conformance_failed` (array items sharing no attribute) before any spend — POST /api/schema/samples/conformance reports both without generating. Returns HTTP 504 on timeout, 499 if cancelled, and a typed failure otherwise: 422 `model_retired` / `context_length_exceeded`, 429 `rate_limited`, 402 `insufficient_credits` (the organization's balance ran out mid-job), 502 `provider_credits_exhausted`, 504 `provider_timeout`, 502 `model_output_invalid` (the model's output did not match the schema — the detail names the offending attribute and `retryable: true`), 500 `schema_generation_empty` (no result), else 502 `schema_generation_failed`.
          */
         post: operations["generate_schema_sync_api_schema_generate_sync_post"];
         delete?: never;
@@ -5746,7 +5827,7 @@ export type paths = {
         put?: never;
         /**
          * Synchronous sample generation
-         * @description Blocks until sample generation finishes and returns the generated sample(s). Designed for non-streaming clients such as Make.com, Zapier, or curl — always runs with auto_answer=true (the generator is told not to ask about an ambiguous request, and any attachment-planner clarification questions resolve to the planner's defaults rather than pausing, since a blocking call can't wait for a live answer). Returns HTTP 504 on timeout, 499 if cancelled, and a typed failure otherwise: 422 `model_retired` / `context_length_exceeded`, 429 `rate_limited`, 402 `insufficient_credits` (the organization's balance ran out mid-job), 502 `provider_credits_exhausted` (the provider account behind the key is out of credit), 504 `provider_timeout`, 502 `model_output_invalid` (the model's output did not match the schema — the detail names the offending property and `retryable: true`), 500 `sample_generation_empty` (no result), else 502 `sample_generation_failed`.
+         * @description Blocks until sample generation finishes and returns the generated sample(s). Designed for non-streaming clients such as Make.com, Zapier, or curl — always runs with auto_answer=true (the generator is told not to ask about an ambiguous request, and any attachment-planner clarification questions resolve to the planner's defaults rather than pausing, since a blocking call can't wait for a live answer). Returns HTTP 504 on timeout, 499 if cancelled, and a typed failure otherwise: 422 `model_retired` / `context_length_exceeded`, 429 `rate_limited`, 402 `insufficient_credits` (the organization's balance ran out mid-job), 502 `provider_credits_exhausted` (the provider account behind the key is out of credit), 504 `provider_timeout`, 502 `model_output_invalid` (the model's output did not match the schema — the detail names the offending attribute and `retryable: true`), 500 `sample_generation_empty` (no result), else 502 `sample_generation_failed`.
          */
         post: operations["generate_sample_sync_api_schema_sample_generate_sync_post"];
         delete?: never;
@@ -5765,8 +5846,8 @@ export type paths = {
         get?: never;
         put?: never;
         /**
-         * Check sample field-set conformance
-         * @description Measures field-set agreement per parent object site (the root entity, each nested object, each array-item site) across the given samples, and runs the whole-sample commonality check. Deterministic, free, and stateless — nothing is generated or saved. Use it to warn about drift before spending a generation: `ok=false` means POST /generate/stream would answer 400 with the same messages.
+         * Check sample conformance of attributes and relationships
+         * @description Measures the agreement of attributes and relationships per parent object site (the root entity, each nested object, each array-item site) across the given samples, and runs the whole-sample commonality check. Deterministic, free, and stateless — nothing is generated or saved. Use it to warn about drift before spending a generation: `ok=false` means POST /generate/stream would answer 400 with the same messages.
          */
         post: operations["check_sample_conformance_api_schema_samples_conformance_post"];
         delete?: never;
@@ -5847,8 +5928,8 @@ export type paths = {
         get?: never;
         put?: never;
         /**
-         * Re-check a saved schema for ambiguously named properties
-         * @description Same parent-anchored count as the sample route, but on a LIVE schema: the user's descriptions are handed to the analyzer and judged — one that merely restates the name adds nothing and the property is read as if it had none — so the remedy here is a description pinning ONE meaning rather than a rename that would break the data contract. Verdicts are written onto the properties (`ambiguity`), together with the identity-scoping verdicts of the relationship sites, and the updated schema is persisted and returned.
+         * Re-check a saved schema for ambiguously named attributes
+         * @description Same parent-anchored count as the sample route, but on a LIVE schema: the user's descriptions are handed to the analyzer and judged — one that merely restates the name adds nothing and the attribute is read as if it had none — so the remedy here is a description pinning ONE meaning rather than a rename that would break the data contract. Verdicts are written onto the attributes (`ambiguity`), together with the identity-scoping verdicts of the relationship sites, and the updated schema is persisted and returned.
          */
         post: operations["analyze_saved_schema_ambiguity_api_schema_saved__schema_id__analyze_post"];
         delete?: never;
@@ -5903,6 +5984,56 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/schema/saved/{schema_id}/attribute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Entity Attribute
+         * @description Add an attribute (scalar), or a relationship (inline object, or $ref to an
+         *     existing named type), under an object of the working copy.
+         */
+        post: operations["add_entity_attribute_api_schema_saved__schema_id__attribute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Entity Attribute
+         * @description Edit ONE attribute of the working copy, or one relationship the same way:
+         *     rename, retype, re-ref, describe, set examples, update flags, or remove —
+         *     without sending schema_content.
+         */
+        patch: operations["update_entity_attribute_api_schema_saved__schema_id__attribute_patch"];
+        trace?: never;
+    };
+    "/api/schema/saved/{schema_id}/attribute/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Entity Attribute
+         * @description Move ONE attribute of the working copy, or one relationship the same way,
+         *     into another container — a $defs entity, an inline object, or the root —
+         *     keeping its flags and expertise. Moving into a $defs type edits the TYPE:
+         *     every usage site gains it.
+         */
+        post: operations["move_entity_attribute_api_schema_saved__schema_id__attribute_move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schema/saved/{schema_id}/classify-database-model": {
         parameters: {
             query?: never;
@@ -5917,10 +6048,10 @@ export type paths = {
          * @description Re-run the database-model classification pass (LLM job).
          *
          *     Proposes database_key / db_type / indexed / owned for the schema's working
-         *     copy. The FIRST pass starts on its own when a database is registered or a
+         *     copy. The FIRST pass starts on its own when a Database Sync is created or a
          *     schema linked; this endpoint re-runs it after schema edits — incrementally,
-         *     covering only properties that are new or whose JSON type / multilingual
-         *     flag changed since the last pass. Results are pending working-copy edits —
+         *     covering only attributes and relationships that are new, or whose JSON type /
+         *     multilingual flag changed since the last pass. Results are pending working-copy edits —
          *     they reach the linked databases only through publish. Stream via
          *     GET /api/llm/stream/{job_id}; cancel via POST /api/llm/cancel/{job_id}.
          */
@@ -5943,7 +6074,7 @@ export type paths = {
          * @description What the next database-model classification pass would (re)ask.
          *
          *     Non-empty lists mean parts of the database model are defaults, not
-         *     decisions — new/changed properties, and paths a degraded classification
+         *     decisions — new/changed attributes and relationships, and paths a degraded classification
          *     batch never answered (issue #102: those leave the ledger precisely so they
          *     are asked again). The Model tab shows this as its "unclassified" warning.
          */
@@ -5995,10 +6126,10 @@ export type paths = {
          * @description Hard-delete all enrichment data produced under a schema — enrichment
          *     records and current entity state — keeping the schema itself.
          *
-         *     Blocked with 409 while the schema is linked to a database sync: purging
-         *     server-side state would leave consumer replicas holding rows that no
+         *     Blocked with 409 while the schema is linked to a Database Sync: purging
+         *     server-side state would leave the user databases holding rows that no
          *     longer exist and no delta would ever remove. Unlink or delete the
-         *     registrations first.
+         *     Database Syncs first.
          */
         delete: operations["purge_schema_enrichment_data_api_schema_saved__schema_id__enrichment_data_delete"];
         options?: never;
@@ -6207,7 +6338,8 @@ export type paths = {
          * Get Schema Part
          * @description Read a part of a schema without fetching the whole document: no path →
          *     named-type index; '$defs.X'/'$enums.X' → that definition; an object path →
-         *     its subtree; a leaf path → the property card with its relations.
+         *     its subtree; a leaf path → the card of that attribute or relationship, with its
+         *     `relations`.
          */
         get: operations["get_schema_part_api_schema_saved__schema_id__part_get"];
         put?: never;
@@ -6299,54 +6431,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/api/schema/saved/{schema_id}/property": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add Schema Property
-         * @description Add a property (scalar, inline object, or $ref to an existing named
-         *     type) under an object of the working copy.
-         */
-        post: operations["add_schema_property_api_schema_saved__schema_id__property_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update Schema Property
-         * @description Edit ONE property of the working copy: rename, retype, re-ref, describe,
-         *     set examples, update flags, or remove — without sending schema_content.
-         */
-        patch: operations["update_schema_property_api_schema_saved__schema_id__property_patch"];
-        trace?: never;
-    };
-    "/api/schema/saved/{schema_id}/property/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Move Schema Property
-         * @description Move ONE property of the working copy into another container — a $defs
-         *     entity, an inline object, or the root — keeping its flags and expertise.
-         *     Moving into a $defs type edits the TYPE: every usage site gains the field.
-         */
-        post: operations["move_schema_property_api_schema_saved__schema_id__property_move_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/schema/saved/{schema_id}/publish": {
         parameters: {
             query?: never;
@@ -6362,7 +6446,7 @@ export type paths = {
          *     → publish model): enrichment and the linked databases' projections follow
          *     the published content only, so structural edits take effect here — never
          *     on autosave. Transform-grade changes (re-key, type change) additionally
-         *     require confirm_transforms=true: they ship replica-side migrations, and one
+         *     require confirm_transforms=true: they ship migrations of the user databases, and one
          *     whose data guard refuses is quarantined with the named problem, to re-drive
          *     once it is fixed.
          */
@@ -6407,6 +6491,95 @@ export type paths = {
          * @description Restore a soft-deleted schema.
          */
         post: operations["restore_saved_schema_api_schema_saved__schema_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema/saved/{schema_id}/source/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Source Check
+         * @description The rules run on the first rows of the root table: the values each
+         *     attribute could not hold (a text where a number is expected, a value its
+         *     list does not allow), and what the rules leave unsettled.
+         */
+        post: operations["source_check_api_schema_saved__schema_id__source_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema/saved/{schema_id}/source/example": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Source Example
+         * @description The entity the source rules build from one row of the root table — the
+         *     first, or the one named by `key` — before any model, with the first
+         *     rows to choose another from.
+         */
+        post: operations["source_example_api_schema_saved__schema_id__source_example_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema/saved/{schema_id}/source/set-aside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Columns Aside
+         * @description Set columns the schema read aside — no attribute holds them, by choice,
+         *     so they are no longer lost — or take them back. Answers with what the
+         *     rules still leave unsettled.
+         */
+        post: operations["set_columns_aside_api_schema_saved__schema_id__source_set_aside_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema/saved/{schema_id}/source/trials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Source Trials
+         * @description Where each source rule on trial of the schema stands: its state, its
+         *     confidence index, how many enrichments agreed with it, and the values that
+         *     contradict it, each with the record of its enrichment. A rule with no
+         *     trial is confirmed, and is not listed.
+         */
+        post: operations["source_trials_api_schema_saved__schema_id__source_trials_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6465,6 +6638,50 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/schema/source/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Source Coverage
+         * @description What the schema's source rules leave unsettled: the columns read that
+         *     no rule reads (lost), and the rules that no longer apply (broken). Runs
+         *     on the schema as posted, so the editor shows an edit's effect at once.
+         */
+        post: operations["source_coverage_api_schema_source_coverage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schema/source/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Source Read
+         * @description The entity an enrichment of the schema is given for an input, before
+         *     any model: the MAPPING tab's trace of a schema generated from samples. No
+         *     model is called and nothing is stored.
+         */
+        post: operations["source_read_api_schema_source_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schema/unify-proposal/resolve": {
         parameters: {
             query?: never;
@@ -6479,7 +6696,7 @@ export type paths = {
          * @description Resolve one cross-site unification proposal (issue #181).
          *
          *     Accepting rewrites the loser's site to `$ref` the winner's `$def` under
-         *     the model-supplied (or caller-adjusted) field map — the only place a
+         *     the model-supplied (or caller-adjusted) attribute map — the only place a
          *     proposal ever changes the schema, shared by the editor and the MCP tool.
          *     Dismissing marks it declined so no pass re-asks. Saved mode persists
          *     through the ordinary save gate; content mode returns the rewritten
@@ -6510,6 +6727,30 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/schemas/{schema_id}/databases/pk-shapes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pk Shapes
+         * @description The tables a Database Sync of this schema would create, once with a
+         *     surrogate `_id` primary key and once with the database keys as primary
+         *     key — what the form that creates a Database Sync compares before the choice
+         *     locks. Each shape is stamped under its own strategy, as the Database Sync
+         *     would be.
+         */
+        get: operations["get_pk_shapes_api_schemas__schema_id__databases_pk_shapes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schemas/{schema_id}/databases/validate": {
         parameters: {
             query?: never;
@@ -6523,11 +6764,11 @@ export type paths = {
          * Validate Schema For Database
          * @description Dry-run of linking a database: errors + the database-key stamping preview.
          *
-         *     Also carries the advisory NOT NULL scope numbers, so the registration form
-         *     can state what the locking options will do to THIS schema before the user
-         *     creates anything (issue #101), and whether this registration has to pick a
-         *     key language — read on the STAMPED content, since the default ladder is
-         *     what turns a multilingual property into a database key on a schema the user
+         *     Also carries the advisory NOT NULL scope numbers, so the form that creates a
+         *     Database Sync can state what the locking options will do to THIS schema
+         *     before the user creates anything (issue #101), and whether this Database
+         *     Sync has to pick a key language — read on the STAMPED content, since the default ladder is
+         *     what turns a multilingual attribute into a database key on a schema the user
          *     never keyed by hand.
          */
         post: operations["validate_schema_for_database_api_schemas__schema_id__databases_validate_post"];
@@ -6591,7 +6832,7 @@ export type paths = {
         /**
          * Get Relational Map
          * @description The schema→relational projection (tables, columns, junctions) for the ER
-         *     diagram. The map is no registration's, so nullability is reported as the
+         *     diagram. The map belongs to no Database Sync, so nullability is reported as the
          *     automatic options of the default rung would ship it (skip_children →
          *     propagate_not_null on, reference FKs nullable), on the natural shape this
          *     map draws. Its types are those of the databases the schema is linked to:
@@ -6841,7 +7082,7 @@ export type paths = {
         /**
          * Merge Concepts
          * @description Fold the loser concept into the winner (owner+ — it rewrites the shared
-         *     vocabulary AND converges every linked replica).
+         *     vocabulary AND converges every linked user database).
          *
          *     The loser's aliases repoint to the winner's semantic_id (their texts keep
          *     resolving, now to the surviving id), entities keyed on the loser repoint or are
@@ -7135,7 +7376,7 @@ export type paths = {
         put?: never;
         /**
          * Synchronous single-entity enrichment
-         * @description Blocks until the enrichment job finishes and returns the final fused (or best single-model) result. Designed for non-streaming clients such as Make.com, Zapier, or curl. Returns HTTP 422 with classification context if the entity is rejected by pre-flight classification, 504 on timeout, and a typed failure otherwise: 422 `model_retired` (provider retired the model — reselect and retry) or `context_length_exceeded`, 429 `rate_limited`, 402 `insufficient_credits` (your organization's Entity Enricher balance ran out mid-job — add credits), 502 `provider_credits_exhausted` (the provider account behind the key is out of credit — no retry helps until it is topped up), 504 `provider_timeout`, 502 `model_output_invalid` (the model's output did not match the schema — the detail names the model, the offending property and `retryable: true`), else 502 `enrichment_failed`.
+         * @description Blocks until the enrichment job finishes and returns the final fused (or best single-model) result. Designed for non-streaming clients such as Make.com, Zapier, or curl. Returns HTTP 422 with classification context if the entity is rejected by pre-flight classification, 504 on timeout, and a typed failure otherwise: 422 `model_retired` (provider retired the model — reselect and retry) or `context_length_exceeded`, 429 `rate_limited`, 402 `insufficient_credits` (your organization's Entity Enricher balance ran out mid-job — add credits), 502 `provider_credits_exhausted` (the provider account behind the key is out of credit — no retry helps until it is topped up), 504 `provider_timeout`, 502 `model_output_invalid` (the model's output did not match the schema — the detail names the model, the offending attribute and `retryable: true`), else 502 `enrichment_failed`.
          */
         post: operations["enrich_sync_api_single_enrich_sync_post"];
         delete?: never;
@@ -7855,12 +8096,12 @@ export type components = {
             analyzed_count: number;
             /**
              * Findings
-             * @description Medium/high findings only (properties admitting exactly one reading are omitted). Each carries the competing `interpretations` — on a schema, each with the description that pins it — and, per its `kind`, rename proposals ('ambiguous') or the readings rejected for a name this parent cannot answer at all ('unmappable').
+             * @description Medium/high findings only (attributes admitting exactly one reading are omitted). Each carries the competing `interpretations` — on a schema, each with the description that pins it — and, per its `kind`, rename proposals ('ambiguous') or the readings rejected for a name this parent cannot answer at all ('unmappable').
              */
             findings?: components["schemas"]["AmbiguityFinding"][];
             /**
              * Identity Scoping
-             * @description Mixed relationship sites only (issue #116): items whose fields mix the related entity's own facts with facts about the pairing. Clean sites are omitted here; they persist as clean markers on the schema (schema-analyze route).
+             * @description Mixed relationship sites only (issue #116): items whose attributes mix the related entity's own facts with facts about the pairing. Clean sites are omitted here; they persist as clean markers on the schema (schema-analyze route).
              */
             identity_scoping?: components["schemas"]["IdentityScopingFinding"][];
             /** Record Id */
@@ -7879,7 +8120,8 @@ export type components = {
         };
         /**
          * AmbiguityFinding
-         * @description One analyzed property. `low` = clear (no badge); `medium`/`high` = flagged.
+         * @description One analyzed attribute or relationship. `low` = clear (no badge); `medium`/`high` =
+         *     flagged.
          */
         AmbiguityFinding: {
             /**
@@ -7889,7 +8131,7 @@ export type components = {
             applied_name?: string | null;
             /**
              * Interpretations
-             * @description 2-4 distinct readings the property admits, most likely first, each with the description that pins it. For an `unmappable` finding these are the closest readings considered AND REJECTED (the note says why none fit), so it may legitimately carry fewer. Empty for clean low findings
+             * @description 2-4 distinct readings the attribute admits, most likely first, each with the description that pins it. For an `unmappable` finding these are the closest readings considered AND REJECTED (the note says why none fit), so it may legitimately carry fewer. Empty for clean low findings
              */
             interpretations?: components["schemas"]["AmbiguityReading"][];
             /**
@@ -7913,21 +8155,22 @@ export type components = {
             note: string;
             /**
              * Path
-             * @description Dotted path of the analyzed property
+             * @description Dotted path of the analyzed attribute or relationship
              */
             path: string;
             /**
              * Suggested Names
-             * @description 1-3 name proposals that admit only the first interpretation (never duplicating parent context). Proposed freely before anything depends on the schema; on the user-triggered re-check only when the name itself misleads, since renaming a live property breaks the data contract
+             * @description 1-3 name proposals that admit only the first interpretation (never duplicating parent context). Proposed freely before anything depends on the schema; on the user-triggered re-check only when the name itself misleads, since renaming a live attribute breaks the data contract
              */
             suggested_names?: string[];
         };
         /**
          * AmbiguityInfo
-         * @description Advisory flag: this property's name admits more than one meaning.
+         * @description Advisory flag: the name of this attribute or relationship admits more than
+         *     one meaning.
          *
          *     Read in the context of its parent object, how many distinct things could
-         *     the property be asking for? Exactly one = clear. Two or more = the
+         *     it be asking for? Exactly one = clear. Two or more = the
          *     enriching LLM settles on one of them per run, so the column silently mixes
          *     answers to different questions. None at all = `kind="unmappable"`: the
          *     parent has nothing the name could retrieve, and the model invents a value.
@@ -7935,15 +8178,15 @@ export type components = {
          *
          *     Written post-generation by the ambiguity analyzer, NEVER by the
          *     generation/edit LLM (it is stripped from every prompt). Its lifecycle
-         *     follows the property — renaming the property, deleting it, or editing its
-         *     description drops the flag, and a missing attribute means "never analyzed"
+         *     follows the attribute or relationship — renaming it, deleting it, or editing its
+         *     description drops the flag, and a missing keyword means "never analyzed"
          *     (drives incremental re-analysis). `level="low"` is a clean marker (no
          *     badge); `medium`/`high` flag ambiguity.
          */
         AmbiguityInfo: {
             /**
              * Interpretations
-             * @description The competing readings the property admits, most likely first, each with the description that pins it — or, for 'unmappable', the closest readings that were REJECTED (no description). Omitted (never empty-list) for clean low-level markers, so an analyzed-clean property does not carry dead JSON forever.
+             * @description The competing readings the name admits, most likely first, each with the description that pins it — or, for 'unmappable', the closest readings that were REJECTED (no description). Omitted (never empty-list) for clean low-level markers, so an analyzed-clean attribute or relationship does not carry dead JSON forever.
              */
             interpretations?: components["schemas"]["AmbiguityReading"][] | null;
             /**
@@ -7965,16 +8208,16 @@ export type components = {
         };
         /**
          * AmbiguityReading
-         * @description One reading a flagged property admits, and the description that pins it.
+         * @description One reading a flagged attribute admits, and the description that pins it.
          *
          *     The short `reading` is what the chip lists; `description` is what picking
-         *     it writes — the property's own description amended with the element that
+         *     it writes — the attribute's own description amended with the element that
          *     settles this reading, so choosing one never discards the author's text.
          */
         AmbiguityReading: {
             /**
              * Description
-             * @description The property's description rewritten to pin this reading: its wording kept, the settling element (inclusion criterion, unit, period, range, aggregation, bound and order) added. Written on schema surfaces for competing readings only — None on a sample, and for an `unmappable` finding's rejected readings
+             * @description The attribute's description rewritten to pin this reading: its wording kept, the settling element (inclusion criterion, unit, period, range, aggregation, bound and order) added. Written on schema surfaces for competing readings only — None on a sample, and for an `unmappable` finding's rejected readings
              */
             description?: string | null;
             /**
@@ -7985,7 +8228,7 @@ export type components = {
         };
         /**
          * AnalyzeSampleRequest
-         * @description Request to analyze a raw sample JSON for ambiguously named properties.
+         * @description Request to analyze a raw sample JSON for ambiguously named attributes.
          */
         AnalyzeSampleRequest: {
             /**
@@ -7996,7 +8239,7 @@ export type components = {
             model: string;
             /**
              * Protected Fields
-             * @description Leaf names the user owns (guided-form fields / pasted keys): still flagged, but no rename is proposed for them.
+             * @description Leaf names the user owns (guided-form boxes / pasted keys): still flagged, but no rename is proposed for them.
              */
             protected_fields?: string[] | null;
             /**
@@ -8205,7 +8448,7 @@ export type components = {
         };
         /**
          * AttachmentFormatPolicyUpdate
-         * @description Admin PATCH payload — every field optional.
+         * @description Admin PATCH payload — every attribute optional.
          */
         AttachmentFormatPolicyUpdate: {
             /** Is Enabled */
@@ -8360,6 +8603,23 @@ export type components = {
              */
             bearer_token?: string | null;
         };
+        /**
+         * BatchDatabaseSource
+         * @description The rows of a query on a connected database, one entity each (#263).
+         */
+        BatchDatabaseSource: {
+            /**
+             * Database Id
+             * Format: uuid
+             * @description Database Sync whose ee-database client runs the query
+             */
+            database_id: string;
+            /**
+             * Query
+             * @description One SELECT, run read-only by the client; at most 10,000 rows. When the batch's schema feeds this database, each row's entity is read whole — its owned lists included — under the row's key columns
+             */
+            query: string;
+        };
         /** BatchDeleteResponse */
         BatchDeleteResponse: {
             /** Deleted */
@@ -8423,6 +8683,12 @@ export type components = {
              */
             database_sync: boolean;
             /**
+             * Enable Model Knowledge
+             * @description Let the models' own knowledge complete a value the input lacks. Off, an attribute is asked only when web search or the attachments may complete it (its knowledge kind: general or recent → model knowledge or web, private → attachments only)
+             * @default true
+             */
+            enable_model_knowledge: boolean;
+            /**
              * Enable Response Schema
              * @description Use the provider response-schema channel (NativeOutput / JSON-schema enforcement) for selected models that support it. Defaults true; when false, even capable models fall back to tool-call or text output.
              * @default true
@@ -8442,14 +8708,14 @@ export type components = {
             enable_web_search: boolean;
             /**
              * Entities
-             * @description List of entities to enrich. No fixed batch-size cap — the org's prompt-count quotas (daily/weekly/monthly) and credit balance are checked live as the batch runs and it stops early if either is exhausted, whether by this batch or concurrent activity.
+             * @description List of entities to enrich, unless `source` reads them from a database: each a JSON object, or a text read as the single enrichment reads it (a JSON object, a CSV header line and one value line, or free text). No fixed batch-size cap — the org's prompt-count quotas (daily/weekly/monthly) and credit balance are checked live as the batch runs and it stops early if either is exhausted, whether by this batch or concurrent activity.
              */
-            entities: {
+            entities?: ({
                 [key: string]: unknown;
-            }[];
+            } | string)[];
             /**
              * Languages
-             * @description ISO 639-1 codes. The first language is the primary one, used for all non-multilingual free-text fields; multilingual fields get one value per language.
+             * @description ISO 639-1 codes. The first language is the primary one, used for all non-multilingual free-text attributes; multilingual attributes get one value per language.
              * @default [
              *       "en"
              *     ]
@@ -8457,12 +8723,12 @@ export type components = {
             languages: string[];
             /**
              * Models
-             * @description Model composite keys to use for enrichment. Optional: omit the field (or use the literal 'auto' entry) to let the server pick the organization's default model — pinned per-task default if set, else the best blended benchmark score. Auto resolves to a single model.
+             * @description Model composite keys to use for enrichment. Optional: omit the attribute (or use the literal 'auto' entry) to let the server pick the organization's default model — pinned per-task default if set, else the best blended benchmark score. Auto resolves to a single model.
              */
             models?: string[];
             /**
              * Reasoning Effort
-             * @description Enable model thinking/reasoning for every entity in the batch at the given effort. Translated per provider (effort field, or the Qwen-style enable_thinking switch where levels collapse to on); silently dropped for models the app cannot control. None (default) keeps each model's default behavior.
+             * @description Enable model thinking/reasoning for every entity in the batch at the given effort. Translated per provider (effort parameter, or the Qwen-style enable_thinking switch where levels collapse to on); silently dropped for models the app cannot control. None (default) keeps each model's default behavior.
              */
             reasoning_effort?: ("low" | "medium" | "high") | null;
             /**
@@ -8475,6 +8741,8 @@ export type components = {
              * @description If set, only enrich entities at these indices
              */
             selected_indices?: number[] | null;
+            /** @description Read the entities from a connected database instead of `entities` */
+            source?: components["schemas"]["BatchDatabaseSource"] | null;
             /**
              * Strategy
              * @description Enrichment strategy to use. 'auto' (default) lets the server pick single_pass / expert_domains / multi_expertise from the schema shape.
@@ -9032,7 +9300,7 @@ export type components = {
             cost_usd?: number | null;
             /**
              * Coverness Count
-             * @description sample_generation: distinct leaf properties in this rep's sample (array items merged), counted once at run time so reads never re-walk the JSON
+             * @description sample_generation: distinct leaf attributes in this rep's sample (array items merged), counted once at run time so reads never re-walk the JSON
              */
             coverness_count?: number | null;
             /** Enrichment Record Id */
@@ -9055,7 +9323,7 @@ export type components = {
             input_tokens?: number | null;
             /**
              * On Topic Fraction
-             * @description sample_generation: judge-graded fraction (0-1) of this rep's properties that are entity-relevant and plausibly valid; persisted at scoring time, gates the read-time coverness basis
+             * @description sample_generation: judge-graded fraction (0-1) of this rep's attributes that are entity-relevant and plausibly valid; persisted at scoring time, gates the read-time coverness basis
              */
             on_topic_fraction?: number | null;
             /** Output Tokens */
@@ -9103,7 +9371,7 @@ export type components = {
             cost_usd?: number | null;
             /**
              * Coverness Count
-             * @description sample_generation: distinct leaf properties in this rep's sample (array items merged), counted once at run time so reads never re-walk the JSON
+             * @description sample_generation: distinct leaf attributes in this rep's sample (array items merged), counted once at run time so reads never re-walk the JSON
              */
             coverness_count?: number | null;
             /** Enrichment Record Id */
@@ -9119,7 +9387,7 @@ export type components = {
             input_tokens?: number | null;
             /**
              * On Topic Fraction
-             * @description sample_generation: judge-graded fraction (0-1) of this rep's properties that are entity-relevant and plausibly valid; persisted at scoring time, gates the read-time coverness basis
+             * @description sample_generation: judge-graded fraction (0-1) of this rep's attributes that are entity-relevant and plausibly valid; persisted at scoring time, gates the read-time coverness basis
              */
             on_topic_fraction?: number | null;
             /** Output Tokens */
@@ -9171,7 +9439,7 @@ export type components = {
             enable_strict_structured_output: boolean;
             /**
              * Entity Data
-             * @description Enrichment only: the fixed entity input every model enriches — the same JSON a single enrichment takes (identifying fields, supplied values), checked against the schema's enrichment-input contract on create
+             * @description Enrichment only: the fixed entity input every model enriches — the same JSON a single enrichment takes (identifying attributes, supplied values), checked against the schema's enrichment-input contract on create
              */
             entity_data?: {
                 [key: string]: unknown;
@@ -9306,9 +9574,10 @@ export type components = {
             /**
              * Reference Kind
              * @description What the scenario's gold reference is, which decides how results are
-             *     scored: an enrichment `output` (field by field), a `schema` (compared
-             *     property by property — the samples' structure is kept), a fact
-             *     `inventory` (a business model, measured on what it does with each fact).
+             *     scored: an enrichment `output` (attribute by attribute), a `schema` (compared
+             *     attribute by attribute, relationships included — the samples' structure is
+             *     kept), a fact `inventory` (a business model, measured on what it does with
+             *     each fact).
              *     Null for sample generation, which is rubric-scored without a reference.
              */
             readonly reference_kind: ("output" | "schema" | "inventory") | null;
@@ -9339,13 +9608,13 @@ export type components = {
              * @enum {string}
              */
             scenario_type: "enrichment" | "sample_generation" | "schema_generation";
+            /** Schema Attribute Count */
+            schema_attribute_count?: number | null;
             schema_gen_params?: components["schemas"]["SchemaGenTaskParams"] | null;
             /** Schema Id */
             schema_id?: string | null;
             /** Schema Name */
             schema_name?: string | null;
-            /** Schema Property Count */
-            schema_property_count?: number | null;
             /** Scoring Embedding Model Key */
             scoring_embedding_model_key?: string | null;
             /** Scoring Judge Model Key */
@@ -9421,9 +9690,10 @@ export type components = {
             /**
              * Reference Kind
              * @description What the scenario's gold reference is, which decides how results are
-             *     scored: an enrichment `output` (field by field), a `schema` (compared
-             *     property by property — the samples' structure is kept), a fact
-             *     `inventory` (a business model, measured on what it does with each fact).
+             *     scored: an enrichment `output` (attribute by attribute), a `schema` (compared
+             *     attribute by attribute, relationships included — the samples' structure is
+             *     kept), a fact `inventory` (a business model, measured on what it does with
+             *     each fact).
              *     Null for sample generation, which is rubric-scored without a reference.
              */
             readonly reference_kind: ("output" | "schema" | "inventory") | null;
@@ -9449,13 +9719,13 @@ export type components = {
              * @enum {string}
              */
             scenario_type: "enrichment" | "sample_generation" | "schema_generation";
+            /** Schema Attribute Count */
+            schema_attribute_count?: number | null;
             schema_gen_params?: components["schemas"]["SchemaGenTaskParams"] | null;
             /** Schema Id */
             schema_id?: string | null;
             /** Schema Name */
             schema_name?: string | null;
-            /** Schema Property Count */
-            schema_property_count?: number | null;
             /** Scoring Embedding Model Key */
             scoring_embedding_model_key?: string | null;
             /** Scoring Judge Model Key */
@@ -9479,7 +9749,7 @@ export type components = {
         };
         /**
          * BenchmarkScenarioUpdate
-         * @description Request model for updating a benchmark scenario (all fields optional).
+         * @description Request model for updating a benchmark scenario (all attributes optional).
          */
         BenchmarkScenarioUpdate: {
             /** Attachment Ids */
@@ -9618,6 +9888,18 @@ export type components = {
             /** Files */
             files: string[];
         };
+        /** BrokenRule */
+        BrokenRule: {
+            /**
+             * Path
+             * @description `Type.property`, or `Type` for its tables
+             */
+            path: string;
+            /** Reason */
+            reason: string;
+            /** Rule */
+            rule: string;
+        };
         /**
          * BulkDeleteRequest
          * @description Request model for bulk-deleting providers.
@@ -9677,9 +9959,9 @@ export type components = {
         };
         /**
          * BulkModelUpdateRequest
-         * @description Request model for editing the same fields across many models at once.
+         * @description Request model for editing the same attributes across many models at once.
          *
-         *     ``updates`` carries only the fields to change (PATCH semantics, same shape
+         *     ``updates`` carries only the attributes to change (PATCH semantics, same shape
          *     as a single ``ModelUpdate``). Each model is routed individually — synced
          *     models get an override row, manual/discovered models a direct base update —
          *     so capability flags can be flipped in bulk.
@@ -9786,6 +10068,12 @@ export type components = {
         CatalogColumnModel: {
             /** Default */
             default?: string | null;
+            /**
+             * Identity
+             * @description Filled by the database itself: an identity column, or a serial
+             * @default false
+             */
+            identity: boolean;
             /** Name */
             name: string;
             /** Nullable */
@@ -9805,6 +10093,12 @@ export type components = {
             columns: string[];
             /** Name */
             name: string;
+            /**
+             * On Delete
+             * @description What deleting a referenced row does: cascade, set_null, set_default, restrict or no_action
+             * @default no_action
+             */
+            on_delete: string;
             /** Ref Columns */
             ref_columns: string[];
             /** Ref Schema */
@@ -10006,10 +10300,10 @@ export type components = {
             source: string;
         };
         /**
-         * ClearPromptHistoryResponse
+         * ClearPlaygroundHistoryResponse
          * @description Result of emptying the playground history.
          */
-        ClearPromptHistoryResponse: {
+        ClearPlaygroundHistoryResponse: {
             /**
              * Deleted
              * @description Playground runs moved to the trash
@@ -10055,12 +10349,12 @@ export type components = {
             nested: boolean;
             /**
              * Path
-             * @description The schema property the column carries, as Type.property.path ([] = list item)
+             * @description The schema attribute the column carries, as Type.attribute.path ([] = list item)
              */
             path: string;
             /**
              * Reference Label
-             * @description The target's property a reference shows (a schema-path read): `WHERE <it> = <value>` opens it
+             * @description The target's attribute a reference shows (a schema-path read): `WHERE <it> = <value>` opens it
              */
             reference_label?: string | null;
             /**
@@ -10099,12 +10393,12 @@ export type components = {
             entity_type: string;
             /**
              * Identity Keys Candidate
-             * @description Candidate-side identifying property paths of the divergence (see identity_keys_existing)
+             * @description Candidate-side identifying attribute paths of the divergence (see identity_keys_existing)
              */
             identity_keys_candidate?: string[];
             /**
              * Identity Keys Existing
-             * @description Set (with identity_keys_candidate) when both sides key on a minted semantic_id but their identifying properties (incl. 1-1 nested) differ — semantic IDs would diverge, the link is blocked
+             * @description Set (with identity_keys_candidate) when both sides key on a minted semantic_id but their identifying attributes (incl. 1-1 nested) differ — semantic IDs would diverge, the link is blocked
              */
             identity_keys_existing?: string[];
         };
@@ -10124,6 +10418,41 @@ export type components = {
             path: string;
             /** Value */
             value: components["schemas"]["LiteralValue"] | components["schemas"]["ParamValue"] | components["schemas"]["ConceptValue"];
+        };
+        /**
+         * CompatibilityCheck
+         * @description The projection of the linked schemas compared with the catalog of a
+         *     database the customer already had (docs/ENTITY_LAYER.md → Existing
+         *     databases). Its first snapshot is served only once the check passes.
+         */
+        CompatibilityCheck: {
+            /**
+             * Blocking
+             * @description What stops the first snapshot: a missing column, a type that cannot hold the values, a NOT NULL column the sync never fills, a missing write right
+             */
+            blocking?: string[];
+            /** Checked At */
+            checked_at?: string | null;
+            /**
+             * Notices
+             * @description What the sync leaves alone or creates: columns outside the schema, tables it creates, roles absent
+             */
+            notices?: string[];
+            /**
+             * Passed
+             * @description True: the tables the projection writes match the database. False: `blocking` lists what must change first. None: not checked yet — no client answering queries is connected (see `reason`)
+             */
+            passed: boolean | null;
+            /**
+             * Reason
+             * @description Why the check has not run
+             */
+            reason?: string | null;
+            /**
+             * Specs Hash
+             * @description The shape the check was run for
+             */
+            specs_hash?: string | null;
         };
         /**
          * ConceptAlias
@@ -10301,8 +10630,8 @@ export type components = {
          * ConceptMergeImpact
          * @description What a merge would touch — the confirm dialog's numbers.
          *
-         *     Entity counts cover the platform entity store; `database_names` are the replicas
-         *     that will receive the convergence deltas (loser-row deletes + re-projected
+         *     Entity counts cover the platform entity store; `database_names` are the user
+         *     databases that will receive the convergence deltas (loser-row deletes + re-projected
          *     current state) on their next sync.
          */
         ConceptMergeImpact: {
@@ -10546,27 +10875,27 @@ export type components = {
         };
         /**
          * ConflictReport
-         * @description Complete report of field comparisons across models.
+         * @description Complete report of attribute and relationship comparisons across models.
          */
         ConflictReport: {
             /**
              * Agreed Fields
-             * @description Fields where all models agree (including translation-only variance)
+             * @description Attributes and relationships where all models agree (including translation-only variance)
              */
             agreed_fields: number;
             /**
              * Conflicted Fields
-             * @description Fields where models genuinely disagreed
+             * @description Attributes and relationships where models genuinely disagreed
              */
             conflicted_fields: number;
             /**
              * Conflicts
-             * @description List of conflicting fields that need resolution
+             * @description List of conflicting attributes and relationships that need resolution
              */
             conflicts?: components["schemas"]["FieldConflict"][];
             /**
              * Total Fields
-             * @description Total number of fields compared
+             * @description Total number of attributes and relationships compared
              */
             total_fields: number;
         };
@@ -10689,10 +11018,10 @@ export type components = {
          */
         CostSummary: {
             /**
-             * Avg Cost Per Property
-             * @description Average cost per output property
+             * Avg Cost Per Attribute
+             * @description Average cost per output attribute or relationship
              */
-            avg_cost_per_property?: number | null;
+            avg_cost_per_attribute?: number | null;
             /**
              * Avg Cost Per Request
              * @description Average cost per request
@@ -10861,7 +11190,7 @@ export type components = {
             next_runs?: string[];
             /**
              * Option Fields
-             * @description Which `options` fields this job reads; the rest are not rendered
+             * @description Which `options` settings this job reads; the rest are not rendered
              */
             option_fields: string[];
             options: components["schemas"]["CronJobOptions"];
@@ -10870,7 +11199,7 @@ export type components = {
          * CronJobOptions
          * @description The knobs a job body takes beyond `dry_run`.
          *
-         *     One optional field per job that has any — a job simply never reads the others.
+         *     One optional setting per job that has any — a job simply never reads the others.
          *     `registry.option_fields` says which ones a given job actually uses.
          */
         CronJobOptions: {
@@ -10882,7 +11211,7 @@ export type components = {
         };
         /**
          * CronJobUpdate
-         * @description `PUT /api/admin/cron/{job_id}` — a patch; only the fields sent are applied.
+         * @description `PUT /api/admin/cron/{job_id}` — a patch; only the attributes sent are applied.
          *
          *     `cron: null` is meaningful and resets the job to the registry's own schedule,
          *     which is why the route reads `model_dump(exclude_unset=True)` rather than
@@ -11029,165 +11358,6 @@ export type components = {
             /** Timezone */
             timezone: string;
         };
-        /**
-         * CustomPromptRecord
-         * @description Record of a custom prompt execution.
-         */
-        CustomPromptRecord: {
-            /**
-             * Cost Usd
-             * @description Cost in USD
-             */
-            cost_usd?: number | null;
-            /**
-             * Created At
-             * @description When the record was created
-             */
-            created_at?: string | null;
-            /**
-             * Enrichment Record Id
-             * @description Link to an enrichment record if applicable
-             */
-            enrichment_record_id?: string | null;
-            /**
-             * Error Message
-             * @description Error message if failed
-             */
-            error_message?: string | null;
-            /**
-             * Id
-             * @description Record ID (assigned on save)
-             */
-            id?: string | null;
-            /**
-             * Input Tokens
-             * @description Input tokens used
-             */
-            input_tokens?: number | null;
-            /**
-             * Language
-             * @description Language code for the response
-             * @default en
-             */
-            language: string;
-            /**
-             * Model Composite Key
-             * @description Model composite key (e.g., 'anthropic::claude-sonnet-4-5')
-             */
-            model_composite_key: string;
-            /**
-             * Model Name
-             * @description Display name of the model
-             */
-            model_name: string;
-            /**
-             * Output Tokens
-             * @description Output tokens generated
-             */
-            output_tokens?: number | null;
-            /**
-             * Processing Time Ms
-             * @description Processing time in ms
-             */
-            processing_time_ms?: number | null;
-            /**
-             * Raw Response
-             * @description LLM response text
-             */
-            raw_response?: string | null;
-            /**
-             * Success
-             * @description Whether execution succeeded
-             * @default false
-             */
-            success: boolean;
-            /**
-             * System Prompt
-             * @description System prompt used
-             */
-            system_prompt?: string | null;
-            /**
-             * User Prompt
-             * @description User prompt that was executed
-             */
-            user_prompt: string;
-            /**
-             * Wire Schema
-             * @description Sample JSON / JSON Schema used to constrain structured output, if any
-             */
-            wire_schema?: {
-                [key: string]: unknown;
-            } | unknown[] | null;
-        };
-        /**
-         * CustomPromptRequest
-         * @description Request for custom prompt execution.
-         */
-        CustomPromptRequest: {
-            /**
-             * Attachment Ids
-             * @description Optional uploaded attachments (UUIDs from POST /api/attachments).
-             */
-            attachment_ids?: string[] | null;
-            /**
-             * Enrichment Record Id
-             * @description Optional link to an enrichment record
-             */
-            enrichment_record_id?: string | null;
-            /**
-             * Language
-             * @description Language for the response
-             * @default en
-             */
-            language: string;
-            /**
-             * Model
-             * @description Model composite key (e.g., 'anthropic::claude-3-opus')
-             */
-            model: string;
-            /**
-             * System Prompt
-             * @description System prompt to set the context/role for the model
-             * @default
-             */
-            system_prompt: string;
-            /**
-             * User Prompt
-             * @description User prompt to send to the model
-             */
-            user_prompt: string;
-            /**
-             * Wire Schema
-             * @description Optional sample JSON describing the desired output structure. When provided, the model is asked to produce structured output matching the sample's shape (field names and inferred types).
-             */
-            wire_schema?: {
-                [key: string]: unknown;
-            } | unknown[] | null;
-        };
-        /**
-         * CustomPromptResponse
-         * @description Response from custom prompt execution.
-         */
-        CustomPromptResponse: {
-            /** Cost Usd */
-            cost_usd?: number | null;
-            /** Error Message */
-            error_message?: string | null;
-            /** Id */
-            id?: string | null;
-            /** Input Tokens */
-            input_tokens?: number | null;
-            /** Model */
-            model: string;
-            /** Output Tokens */
-            output_tokens?: number | null;
-            /** Processing Time Ms */
-            processing_time_ms?: number | null;
-            /** Raw Response */
-            raw_response?: string | null;
-            /** Success */
-            success: boolean;
-        };
         /** DatabaseAccessTokenResponse */
         DatabaseAccessTokenResponse: {
             /** Access Token */
@@ -11202,10 +11372,32 @@ export type components = {
             expires_in: number;
             /**
              * Target Generation
-             * @description How many times the registration's target database was changed. The client stores it with its pairing: another value on a later pairing means the saved DSN points at the previous database
+             * @description How many times the Database Sync's target database was changed. The client stores it with its pairing: another value on a later pairing means the saved DSN points at the previous database
              * @default 0
              */
             target_generation: number;
+        };
+        /**
+         * DatabaseCatalogChanges
+         * @description What a database holds now that a schema generated from it never read
+         *     (#263): tables left out by choice are not new.
+         */
+        DatabaseCatalogChanges: {
+            /**
+             * Columns Added
+             * @description `table.column`, added since
+             */
+            columns_added: string[];
+            /**
+             * Columns Gone
+             * @description `table.column`, dropped since
+             */
+            columns_gone: string[];
+            /**
+             * Tables Added
+             * @description Tables created since
+             */
+            tables_added: string[];
         };
         /** DatabaseCatalogResponse */
         DatabaseCatalogResponse: {
@@ -11233,11 +11425,115 @@ export type components = {
              */
             query_mode?: ("off" | "read" | "write") | null;
             /**
+             * Schema Changes
+             * @description Each schema generated from this database that it has changed since: extending the schema from the database reads the difference
+             */
+            schema_changes?: components["schemas"]["SchemaDatabaseChanges"][];
+            /**
              * Truncated
              * @description The database has more objects than one read returns
              * @default false
              */
             truncated: boolean;
+        };
+        /**
+         * DatabaseConnectRequest
+         * @description Create a Database Sync for a database the customer already has, with no schema yet
+         *     (docs/ENTITY_LAYER.md → Existing databases). Its ee-database client serves
+         *     reads until a schema is linked (POST /databases/{id}/destination):
+         *     the tables and rows a schema is generated from, and the rows of a batch.
+         *     Its client is paired by hand: a sync host provisions a database of its
+         *     own, never one the customer already has.
+         */
+        DatabaseConnectRequest: {
+            /**
+             * Dialect
+             * @description Type of the target database: 'postgres' (PostgreSQL) or 'sqlserver' (SQL Server 2022 or later). The snapshot and the delta feed are rendered in its SQL. Changed after the database sync is created only by POST /api/databases/{id}/retarget, which restarts the sync on a new database
+             * @default postgres
+             * @enum {string}
+             */
+            dialect: "postgres" | "sqlserver";
+            /**
+             * Index Scalars
+             * @description Which index classes the user database materializes (docs/ENTITY_LAYER.md → indexing): 'none' = identity and feed only, 'keys' = + natural keys and the access paths child/junction tables have no other way to answer, 'filterable' (default) = + closed sets (enum refs, booleans, dates) and attributes flagged `indexed`, 'all' = + every remaining scalar column. Widening queues CREATE INDEX, narrowing queues DROP INDEX — both as ordinary schema deltas; indexes you created yourself are never touched
+             * @default filterable
+             * @enum {string}
+             */
+            index_scalars: "none" | "keys" | "filterable" | "all";
+            /**
+             * Max Threshold Timeout S
+             * @description Hard cap on the debounce: a notification fires at most this many seconds after the first unsent delta, even while new deltas keep resetting the timer
+             * @default 300
+             */
+            max_threshold_timeout_s: number;
+            /** Name */
+            name: string;
+            /**
+             * Notify Debounce S
+             * @description Quiet period before a delta-available notification: each new delta resets the timer, so a burst is announced once
+             * @default 30
+             */
+            notify_debounce_s: number;
+            /**
+             * On Gaps
+             * @description What is written when an enrichment comes back with gaps (non-nullable attributes and relationships unfilled). 'reject_entity' — nothing: one gap anywhere, including inside a nested object, refuses the whole enrichment. 'skip_children' (default) — the entity, without its incomplete children: the entity's own row must be complete, a broken child is pruned and reported (an array item is dropped, a shared 1-1 reference is detached — child not written, parent's foreign key NULL); gaps with no such child above them still reject. 'accept_partial' — everything: gaps land as NULLs, nothing is rejected, and under last-write-wins a later partial run erases what an earlier one filled
+             * @default skip_children
+             * @enum {string}
+             */
+            on_gaps: "reject_entity" | "skip_children" | "accept_partial";
+            /**
+             * Page Limit
+             * @description Delta batch size
+             * @default 100
+             */
+            page_limit: number;
+            /**
+             * Pattern Index Localized Keys
+             * @description Emit a per-language pattern-match companion index on every LOCALIZED column of the `key` class (identity/label columns already indexed at every tier). PostgreSQL only: the extra index is `((lower(col->>'lang')) text_pattern_ops)` — a stock btree, no extension needed — which answers left-anchored `LIKE 'foo%'` regardless of the database collation. Autocomplete stays case-insensitive by lowering both sides in the query: `WHERE lower(col->>'lang') LIKE lower('litt%')`. Refused on a SQL Server database (400 option_not_served), and turned off by a change of target database to SQL Server. Off by default because every extra index is paid on every write, and only the consumer's list-screen search box says these indexes earn their cost. Widening queues CREATE INDEX, narrowing queues DROP INDEX — like index_scalars, an ordinary index-set change
+             * @default false
+             */
+            pattern_index_localized_keys: boolean;
+            /**
+             * Pk Strategy
+             * @description Physical PRIMARY KEY shape (docs/ENTITY_LAYER.md → pk_strategy). 'surrogate' (default) — every projected table gets a synthetic `_id` primary key (`BIGINT GENERATED ALWAYS AS IDENTITY` on PostgreSQL, `BIGINT IDENTITY(1,1)` on SQL Server; underscored so a schema attribute literally named `id` does not collide) and the schema's database key becomes a composite UNIQUE + NOT NULL. ORM-friendly (Django/Rails/Prisma model one PK column); children reference `_(parent_table)_id` (junctions `_source_id` / `_target_id`) BIGINT FKs onto the parent's `_id`; database-key changes stay migratable after publication (children reference the immutable `_id`). 'natural' — schema database keys are the PRIMARY KEY (no synthetic column and one less index per table, but owned tables copy their owner's full key — nested schemas project leaner under surrogate); a database-key change after publication also rewrites the copies of the key in every dependent table. Decide when the Database Sync is created: locked once the user database's shape has shipped — no DDL travels on the toggle. Mutable freely until first ship.
+             * @default surrogate
+             * @enum {string}
+             */
+            pk_strategy: "surrogate" | "natural";
+            /**
+             * Propagate Not Null
+             * @description Mirror the gate in the consumer's database: NOT NULL on columns the schema declares always-present — and, under on_gaps='reject_entity', on the foreign-key columns of required shared 1-1 references too (under 'skip_children' those stay nullable so a skipped child can detach). Omitted = automatic: ON under the two strict rungs, OFF under 'accept_partial'. Explicit true with 'accept_partial' is refused — the constraint and the gate are one feature; without the gate the user database rejects the delta, aborts the transaction and stalls its own feed. Changeable after the user database's shape has shipped (issue #101): a change queues a guarded per-table migration — SET NOT NULL validates the rows the user database already holds and quarantines that one statement on violations (fill the rows, then re-drive from the Quarantine tab) while the rest of the feed keeps flowing; turning it off drops the constraints unconditionally
+             */
+            propagate_not_null?: boolean | null;
+            /**
+             * Purge Entity State
+             * @description Also delete entity rows once every database of the schema acknowledged their latest revision (data minimization — not GDPR erasure; records remain). The server stops being a source of truth: snapshots become partial, the convergence checksum goes blind, re-enrichments lose their merge base, and a paused link cannot backfill. It also blinds the server-side duplicate probe that guards the schema's declared unique groups: purged rows are invisible to it, so a collision is caught by the user database's own UNIQUE index instead — that write quarantines and is listed in the Quarantine tab rather than being refused at enrichment time
+             * @default false
+             */
+            purge_entity_state: boolean;
+            /**
+             * Purge Entity State Delay Days
+             * @description Grace period for purge_entity_state: a fully-delivered entity row is kept until it has gone this many days without an update, then the hourly purge deletes it. None = deleted as soon as every database of the schema acknowledged it. Ignored while purge_entity_state is off
+             */
+            purge_entity_state_delay_days?: number | null;
+            /**
+             * Purge On Ack
+             * @description Delete delivered delta copies once acknowledged
+             * @default false
+             */
+            purge_on_ack: boolean;
+            /**
+             * Purge On Ack Delay Days
+             * @description Grace period for purge_on_ack: acknowledged delta copies are kept this many days (aged from acknowledgement) before the hourly purge deletes them. None = deleted at acknowledgement. Bounded by the plan's max_delta_retention_days ceiling. Ignored while purge_on_ack is off
+             */
+            purge_on_ack_delay_days?: number | null;
+            /**
+             * State Mode
+             * @description Default 'live' here: the database already holds the entities, so each write reads the rows it touches first and continues their revision instead of overwriting them blind. 'stored' keeps the entity state server-side, starting empty (see DatabaseSyncOptions)
+             * @default live
+             * @enum {string}
+             */
+            state_mode: "stored" | "live";
         };
         /**
          * DatabaseCredentialCreateResponse
@@ -11289,7 +11585,7 @@ export type components = {
             last_apply_delta_id?: number | null;
             /**
              * Last Apply Error
-             * @description Last SQL apply failure reported by the client: a delta its database refused (explains a stalled queue head) or a snapshot that did not apply (explains a replica that never bootstraps). Cleared by the next acknowledged window; a snapshot failure is also cleared by the client's next snapshot download
+             * @description Last SQL apply failure reported by the client: a delta its database refused (explains a stalled queue head) or a snapshot that did not apply (explains a user database that never bootstraps). Cleared by the next acknowledged window; a snapshot failure is also cleared by the client's next snapshot download
              */
             last_apply_error?: string | null;
             /** Last Apply Error At */
@@ -11305,6 +11601,11 @@ export type components = {
              * Format: uuid
              */
             organization_id: string;
+            /**
+             * Paired At
+             * @description When a machine first received the token (ee-database pair, or the device-code confirmation); null = issued and not used by any machine yet
+             */
+            paired_at?: string | null;
             /** @description Latest provisioning-rights self-check reported by the client on connect */
             preflight?: components["schemas"]["DatabasePreflightReport"] | null;
             /** Preflight At */
@@ -11341,6 +11642,23 @@ export type components = {
             connection: components["schemas"]["SyncConnection"];
             credential?: components["schemas"]["DatabaseCredentialResponse"] | null;
         };
+        /**
+         * DatabaseDestinationRequest
+         * @description The first schema of a database connected without one: the database
+         *     becomes its destination, and keeps its tables.
+         */
+        DatabaseDestinationRequest: {
+            /**
+             * Key Language
+             * @description Language the multilingual database keys are identified in, when needed
+             */
+            key_language?: string | null;
+            /**
+             * Schema Id
+             * Format: uuid
+             */
+            schema_id: string;
+        };
         /** DatabaseDeviceCodeConfirmRequest */
         DatabaseDeviceCodeConfirmRequest: {
             /**
@@ -11372,10 +11690,39 @@ export type components = {
             status: "pending" | "ok" | "expired" | "cancelled" | "not_found";
             /**
              * Target Generation
-             * @description The registration's target_generation (see the exchange response)
+             * @description The Database Sync's target_generation (see the exchange response)
              * @default 0
              */
             target_generation: number;
+        };
+        /**
+         * DatabaseLinkResponse
+         * @description The first schema linked to a database connected without one: it
+         *     becomes that database's destination.
+         */
+        DatabaseLinkResponse: {
+            /**
+             * Classification Job Id
+             * @description LLM job proposing this schema's database-model flags (database_key, db_type, indexed, owned). Stream it via GET /api/llm/stream/{job_id}; review the result in the Model tab before publishing. None when nothing had to be classified or the pass could not start (see classification_skipped).
+             */
+            classification_job_id?: string | null;
+            /**
+             * Classification Skipped
+             * @description Why no classification job runs — 'no_schema' (a database connected without a schema), 'up_to_date' (the ledger already covers every attribute and relationship), 'already_running', 'no_default_model' / 'no_capable_default_model' (no pinned default and no scoring-source benchmark to pick one from: pass a model to the classify endpoint), or a quota/credit reason. The link still succeeded: the deterministic key ladder stamped the schema, and the pass can be re-run anytime from the Model tab (POST /api/schema/saved/{id}/classify-database-model).
+             */
+            classification_skipped?: string | null;
+            /** @description The projection compared with the database's catalog, through its connected client: the first snapshot waits until it passes */
+            compatibility: components["schemas"]["CompatibilityCheck"];
+            database: components["schemas"]["DatabaseSync"];
+            /** Registration Notices */
+            registration_notices?: components["schemas"]["RegistrationNotice"][];
+            /** Stamped Keys */
+            stamped_keys?: components["schemas"]["EntityTypeKeys"][];
+            /**
+             * Webhook Secret
+             * @description Signing key of the delta_available webhook of this link (X-EE-Signature)
+             */
+            webhook_secret: string;
         };
         /**
          * DatabaseMigrationPreview
@@ -11398,14 +11745,14 @@ export type components = {
             error?: string | null;
             /**
              * Physical Changes
-             * @description Changes this migration makes to the physical type of a column the schema did not retype — on SQL Server, a text column that becomes a key or gets an index is narrowed to 400 characters. Each needs the same confirmation as a transform: it fails on the replica when a stored value does not fit
+             * @description Changes this migration makes to the physical type of a column the schema did not retype — on SQL Server, a text column that becomes a key or gets an index is narrowed to 400 characters. Each needs the same confirmation as a transform: it fails on the user database when a stored value does not fit
              */
             physical_changes?: string[];
             /** Pk Strategy */
             pk_strategy: string;
             /**
              * Statements
-             * @description Rename SQL, then transform migrations, then additive DDL — in the order the replica will execute them. Empty when the database has nothing to receive (never delivered to, or no drift)
+             * @description Rename SQL, then transform migrations, then additive DDL — in the order the user database will execute them. Empty when the database has nothing to receive (never delivered to, or no drift)
              */
             statements?: string[];
         };
@@ -11414,8 +11761,8 @@ export type components = {
          * @description Request to run the link-time database-model classification pass.
          *
          *     An LLM job proposing `database_key` / `db_type` / `indexed` / `owned` for
-         *     the schema's WORKING COPY — first run covers every property, later runs
-         *     only properties that are new or whose JSON type / `multilingual` flag
+         *     the schema's WORKING COPY — first run covers every attribute and relationship,
+         *     later runs only those that are new or whose JSON type / `multilingual` flag
          *     changed since the last pass (per-schema ledger). Results take effect on
          *     the linked databases only through publish.
          */
@@ -11613,13 +11960,85 @@ export type components = {
             result?: components["schemas"]["SchemaQueryResponse"] | null;
             translation: components["schemas"]["DatabaseQueryTranslation"];
         };
+        /**
+         * DatabaseSampleTable
+         * @description What a schema generation read of one table of a database.
+         */
+        DatabaseSampleTable: {
+            /**
+             * Columns
+             * @description Columns that hold a value
+             */
+            columns: string[];
+            /**
+             * Rows
+             * @description Rows kept as the sample of the table (at most 20)
+             */
+            rows: number;
+        };
+        /**
+         * DatabaseSourceTablesResponse
+         * @description The tables a schema generation reads from the database (#263): those of the schema its
+         *     client's login works in, as the generation reads them.
+         */
+        DatabaseSourceTablesResponse: {
+            /** Tables */
+            tables: components["schemas"]["SourceTableModel"][];
+        };
+        /**
+         * DatabaseStructureRequest
+         * @description The tables and columns a schema generation would read, as its `database` names them.
+         */
+        DatabaseStructureRequest: {
+            /**
+             * Excluded Columns
+             * @description Columns left out, as `table.column`
+             */
+            excluded_columns?: string[];
+            /**
+             * Root
+             * @description The table wanted as the root
+             */
+            root?: string | null;
+            /**
+             * Tables
+             * @description The tables kept; empty = every table of the client's schema
+             */
+            tables?: string[];
+        };
+        /**
+         * DatabaseStructureResponse
+         * @description What the keys make of the tables kept, as a generation that keeps their structure reads them (#263):
+         *     read from the tables kept alone, so leaving a table out changes it.
+         */
+        DatabaseStructureResponse: {
+            /** Keys */
+            keys: components["schemas"]["StructureKeyModel"][];
+            /**
+             * Read
+             * @description The tables a generation reads: those a row of `root` reaches, the root first, then the link tables between them
+             */
+            read: string[];
+            /**
+             * Root
+             * @description The root a generation takes: the one wanted when it is a possible root, else the first of `roots`
+             */
+            root: string | null;
+            /**
+             * Roots
+             * @description The tables that could be the root, each entity one of its rows, the most likely first
+             */
+            roots: string[];
+        };
         /** DatabaseSync */
         DatabaseSync: {
             /**
              * Assigned Host Id
-             * @description Sync host that provisions this registration (null = unassigned)
+             * @description Sync host that provisions this Database Sync (null = unassigned)
              */
             assigned_host_id?: string | null;
+            /** @description The last compatibility check (existing databases) */
+            compatibility?: components["schemas"]["CompatibilityCheck"] | null;
             /**
              * Created At
              * Format: date-time
@@ -11637,6 +12056,12 @@ export type components = {
              */
             entity_count: number;
             /**
+             * Existing Database
+             * @description True: a database the customer already had, connected before any schema — its first snapshot waits for a passing compatibility check
+             * @default false
+             */
+            existing_database: boolean;
+            /**
              * Id
              * Format: uuid
              */
@@ -11648,7 +12073,7 @@ export type components = {
             index_scalars: string;
             /**
              * Key Language
-             * @description Language every multilingual database key of THIS database is keyed in (docs/ENTITY_LAYER.md → multilingual database keys). Chosen at registration, adopted by every schema linked afterwards; NULL while nothing language-locked ships
+             * @description Language every multilingual database key of THIS database is keyed in (docs/ENTITY_LAYER.md → multilingual database keys). Chosen when the Database Sync is created, adopted by every schema linked afterwards; NULL while nothing language-locked ships
              */
             key_language?: string | null;
             /** Max Threshold Timeout S */
@@ -11687,7 +12112,7 @@ export type components = {
             pk_strategy: string;
             /**
              * Projection Upgrade Pending
-             * @description The shipped-shape ledger was written by an older schema→relational projection and the upgrade could not be applied automatically (it migrates replica data). Data deltas are paused until POST /api/databases/{id}/migrate-projection is confirmed
+             * @description The shipped-shape ledger was written by an older schema→relational projection and the upgrade could not be applied automatically (it migrates the data of the user database). Data deltas are paused until POST /api/databases/{id}/migrate-projection is confirmed
              * @default false
              */
             projection_upgrade_pending: boolean;
@@ -11726,13 +12151,13 @@ export type components = {
             schemas?: components["schemas"]["LinkedSchemaRef"][];
             /**
              * Shape Shipped
-             * @description The replica shape has shipped (first snapshot or DDL delta — the shipped-shape ledger exists). Locks pk_strategy (no DDL travels on that toggle); on_gaps and propagate_not_null stay changeable — a change that alters the effective NOT NULL set queues a guarded per-table migration instead
+             * @description The user database's shape has shipped (first snapshot or DDL delta — the shipped-shape ledger exists). Locks pk_strategy (no DDL travels on that toggle); on_gaps and propagate_not_null stay changeable — a change that alters the effective NOT NULL set queues a guarded per-table migration instead
              * @default false
              */
             shape_shipped: boolean;
             /**
              * Snapshot Required
-             * @description Set when the replica must (re)apply the snapshot: a re-linked schema, or a changed target database. Data deltas resume once the snapshot is downloaded
+             * @description Set when the user database must (re)apply the snapshot: a re-linked schema, or a changed target database. Data deltas resume once the snapshot is downloaded
              * @default false
              */
             snapshot_required: boolean;
@@ -11745,7 +12170,7 @@ export type components = {
             state_mode: "stored" | "live";
             /**
              * Target Generation
-             * @description How many times the target database of this registration was changed (0 = never). Send it back as expected_generation to POST /api/databases/{id}/retarget
+             * @description How many times the target database of this Database Sync was changed (0 = never). Send it back as expected_generation to POST /api/databases/{id}/retarget
              * @default 0
              */
             target_generation: number;
@@ -11764,7 +12189,7 @@ export type components = {
             as_of_delta_id?: number | null;
             /**
              * Row Counts
-             * @description Entities per table as the server holds them. The hash above is a server-side digest over identity tokens and revisions — a replica cannot recompute it (a surrogate _id is replica-local, and an unchanged re-write keeps the old _sync_revision), so this count is what a consumer actually compares its own SELECT count(*) against
+             * @description Entities per table as the server holds them. The hash above is a server-side digest over identity tokens and revisions — a user database cannot recompute it (a surrogate _id is local to it, and an unchanged re-write keeps the old _sync_revision), so this count is what a consumer actually compares its own SELECT count(*) against
              */
             row_counts?: {
                 [key: string]: number;
@@ -11778,21 +12203,21 @@ export type components = {
         DatabaseSyncCreateRequest: {
             /**
              * Dialect
-             * @description Type of the target database: 'postgres' (PostgreSQL) or 'sqlserver' (SQL Server 2022 or later). The snapshot and the delta feed are rendered in its SQL. Changed after registration only by POST /api/databases/{id}/retarget, which restarts the sync on a new database
+             * @description Type of the target database: 'postgres' (PostgreSQL) or 'sqlserver' (SQL Server 2022 or later). The snapshot and the delta feed are rendered in its SQL. Changed after the database sync is created only by POST /api/databases/{id}/retarget, which restarts the sync on a new database
              * @default postgres
              * @enum {string}
              */
             dialect: "postgres" | "sqlserver";
             /**
              * Index Scalars
-             * @description Which index classes the replica materializes (docs/ENTITY_LAYER.md → indexing): 'none' = identity and feed only, 'keys' = + natural keys and the access paths child/junction tables have no other way to answer, 'filterable' (default) = + closed sets (enum refs, booleans, dates) and properties flagged `indexed`, 'all' = + every remaining scalar column. Widening queues CREATE INDEX, narrowing queues DROP INDEX — both as ordinary schema deltas; indexes you created yourself are never touched
+             * @description Which index classes the user database materializes (docs/ENTITY_LAYER.md → indexing): 'none' = identity and feed only, 'keys' = + natural keys and the access paths child/junction tables have no other way to answer, 'filterable' (default) = + closed sets (enum refs, booleans, dates) and attributes flagged `indexed`, 'all' = + every remaining scalar column. Widening queues CREATE INDEX, narrowing queues DROP INDEX — both as ordinary schema deltas; indexes you created yourself are never touched
              * @default filterable
              * @enum {string}
              */
             index_scalars: "none" | "keys" | "filterable" | "all";
             /**
              * Key Language
-             * @description Key language for multilingual database keys (docs/ENTITY_LAYER.md): the language the '{prop}_key' identity tokens are written in. Optional here — the requirement is enforced at publish, since the link-time classification pass is what decides whether a multilingual property is a database key. Ignored when the schema already locks one.
+             * @description Key language for multilingual database keys (docs/ENTITY_LAYER.md): the language the '{prop}_key' identity tokens are written in. Optional here — the requirement is enforced at publish, since the link-time classification pass is what decides whether a multilingual attribute is a database key. Ignored when the schema already locks one.
              */
             key_language?: string | null;
             /**
@@ -11811,7 +12236,7 @@ export type components = {
             notify_debounce_s: number;
             /**
              * On Gaps
-             * @description What is written when an enrichment comes back with gaps (non-nullable fields unfilled). 'reject_entity' — nothing: one gap anywhere, including inside a nested object, refuses the whole enrichment. 'skip_children' (default) — the entity, without its incomplete children: the entity's own row must be complete, a broken child is pruned and reported (an array item is dropped, a shared 1-1 reference is detached — child not written, parent's foreign key NULL); gaps with no such child above them still reject. 'accept_partial' — everything: gaps land as NULLs, nothing is rejected, and under last-write-wins a later partial run erases what an earlier one filled
+             * @description What is written when an enrichment comes back with gaps (non-nullable attributes and relationships unfilled). 'reject_entity' — nothing: one gap anywhere, including inside a nested object, refuses the whole enrichment. 'skip_children' (default) — the entity, without its incomplete children: the entity's own row must be complete, a broken child is pruned and reported (an array item is dropped, a shared 1-1 reference is detached — child not written, parent's foreign key NULL); gaps with no such child above them still reject. 'accept_partial' — everything: gaps land as NULLs, nothing is rejected, and under last-write-wins a later partial run erases what an earlier one filled
              * @default skip_children
              * @enum {string}
              */
@@ -11830,19 +12255,19 @@ export type components = {
             pattern_index_localized_keys: boolean;
             /**
              * Pk Strategy
-             * @description Physical PRIMARY KEY shape (docs/ENTITY_LAYER.md → pk_strategy). 'surrogate' (default) — every projected table gets a synthetic `_id` primary key (`BIGINT GENERATED ALWAYS AS IDENTITY` on PostgreSQL, `BIGINT IDENTITY(1,1)` on SQL Server; underscored so a schema property literally named `id` does not collide) and the schema's database key becomes a composite UNIQUE + NOT NULL. ORM-friendly (Django/Rails/Prisma model one PK column); children reference `_(parent_table)_id` (junctions `_source_id` / `_target_id`) BIGINT FKs onto the parent's `_id`; database-key changes stay migratable after publication (children reference the immutable `_id`). 'natural' — schema database keys are the PRIMARY KEY (no synthetic column and one less index per table, but owned tables copy their owner's full key — nested schemas project leaner under surrogate); a database-key change after publication also rewrites the copies of the key in every dependent table. Decide at registration: locked once the replica shape has shipped — no DDL travels on the toggle. Mutable freely until first ship.
+             * @description Physical PRIMARY KEY shape (docs/ENTITY_LAYER.md → pk_strategy). 'surrogate' (default) — every projected table gets a synthetic `_id` primary key (`BIGINT GENERATED ALWAYS AS IDENTITY` on PostgreSQL, `BIGINT IDENTITY(1,1)` on SQL Server; underscored so a schema attribute literally named `id` does not collide) and the schema's database key becomes a composite UNIQUE + NOT NULL. ORM-friendly (Django/Rails/Prisma model one PK column); children reference `_(parent_table)_id` (junctions `_source_id` / `_target_id`) BIGINT FKs onto the parent's `_id`; database-key changes stay migratable after publication (children reference the immutable `_id`). 'natural' — schema database keys are the PRIMARY KEY (no synthetic column and one less index per table, but owned tables copy their owner's full key — nested schemas project leaner under surrogate); a database-key change after publication also rewrites the copies of the key in every dependent table. Decide when the Database Sync is created: locked once the user database's shape has shipped — no DDL travels on the toggle. Mutable freely until first ship.
              * @default surrogate
              * @enum {string}
              */
             pk_strategy: "surrogate" | "natural";
             /**
              * Propagate Not Null
-             * @description Mirror the gate in the consumer's database: NOT NULL on columns the schema declares always-present — and, under on_gaps='reject_entity', on the foreign-key columns of required shared 1-1 references too (under 'skip_children' those stay nullable so a skipped child can detach). Omitted = automatic: ON under the two strict rungs, OFF under 'accept_partial'. Explicit true with 'accept_partial' is refused — the constraint and the gate are one feature; without the gate the replica rejects the delta, aborts the transaction and stalls its own feed. Changeable after the replica shape has shipped (issue #101): a change queues a guarded per-table migration — SET NOT NULL validates the rows the replica already holds and quarantines that one statement on violations (fill the rows, then re-drive from the Quarantine tab) while the rest of the feed keeps flowing; turning it off drops the constraints unconditionally
+             * @description Mirror the gate in the consumer's database: NOT NULL on columns the schema declares always-present — and, under on_gaps='reject_entity', on the foreign-key columns of required shared 1-1 references too (under 'skip_children' those stay nullable so a skipped child can detach). Omitted = automatic: ON under the two strict rungs, OFF under 'accept_partial'. Explicit true with 'accept_partial' is refused — the constraint and the gate are one feature; without the gate the user database rejects the delta, aborts the transaction and stalls its own feed. Changeable after the user database's shape has shipped (issue #101): a change queues a guarded per-table migration — SET NOT NULL validates the rows the user database already holds and quarantines that one statement on violations (fill the rows, then re-drive from the Quarantine tab) while the rest of the feed keeps flowing; turning it off drops the constraints unconditionally
              */
             propagate_not_null?: boolean | null;
             /**
              * Purge Entity State
-             * @description Also delete entity rows once every database of the schema acknowledged their latest revision (data minimization — not GDPR erasure; records remain). The server stops being a source of truth: snapshots become partial, the convergence checksum goes blind, re-enrichments lose their merge base, and a paused link cannot backfill. It also blinds the server-side duplicate probe that guards the schema's declared unique groups: purged rows are invisible to it, so a collision is caught by the replica's own UNIQUE index instead — that write quarantines and is listed in the Quarantine tab rather than being refused at enrichment time
+             * @description Also delete entity rows once every database of the schema acknowledged their latest revision (data minimization — not GDPR erasure; records remain). The server stops being a source of truth: snapshots become partial, the convergence checksum goes blind, re-enrichments lose their merge base, and a paused link cannot backfill. It also blinds the server-side duplicate probe that guards the schema's declared unique groups: purged rows are invisible to it, so a collision is caught by the user database's own UNIQUE index instead — that write quarantines and is listed in the Quarantine tab rather than being refused at enrichment time
              * @default false
              */
             purge_entity_state: boolean;
@@ -11871,13 +12296,13 @@ export type components = {
             state_mode: "stored" | "live";
             /**
              * Target Host
-             * @description Sync host (id or name) that provisions this registration. Omitted: auto-assigned when exactly one eligible host is connected, else the registration is created unassigned (the response lists connected_hosts to pick from; assign later via PATCH).
+             * @description Sync host (id or name) that provisions this Database Sync. Omitted: auto-assigned when exactly one eligible host is connected, else the Database Sync is created unassigned (the response lists connected_hosts to pick from; assign later via PATCH).
              */
             target_host?: string | null;
         };
         /** DatabaseSyncCreateResponse */
         DatabaseSyncCreateResponse: {
-            /** @description Sync host this registration was assigned to (explicit target_host, or auto-assigned when exactly one eligible host was connected) — it claims, provisions and syncs the replica automatically */
+            /** @description Sync host this Database Sync was assigned to (explicit target_host, or auto-assigned when exactly one eligible host was connected) — it claims, provisions and syncs the user database automatically */
             assigned_host?: components["schemas"]["ConnectedHostRef"] | null;
             /**
              * Classification Job Id
@@ -11886,7 +12311,7 @@ export type components = {
             classification_job_id?: string | null;
             /**
              * Classification Skipped
-             * @description Why no classification job runs — 'up_to_date' (the ledger already covers every property), 'already_running', 'no_default_model' / 'no_capable_default_model' (no pinned default and no scoring-source benchmark to pick one from: pass a model to the classify endpoint), or a quota/credit reason. The link still succeeded: the deterministic key ladder stamped the schema, and the pass can be re-run anytime from the Model tab (POST /api/schema/saved/{id}/classify-database-model).
+             * @description Why no classification job runs — 'no_schema' (a database connected without a schema), 'up_to_date' (the ledger already covers every attribute and relationship), 'already_running', 'no_default_model' / 'no_capable_default_model' (no pinned default and no scoring-source benchmark to pick one from: pass a model to the classify endpoint), or a quota/credit reason. The link still succeeded: the deterministic key ladder stamped the schema, and the pass can be re-run anytime from the Model tab (POST /api/schema/saved/{id}/classify-database-model).
              */
             classification_skipped?: string | null;
             /**
@@ -11896,13 +12321,13 @@ export type components = {
             connected_hosts?: components["schemas"]["ConnectedHostRef"][];
             /**
              * Custody Warning
-             * @description Set when purge_entity_state is enabled, or the state mode is 'live': delivered entity rows are not kept server-side, making the replica the ONLY complete copy — backups become the consumer's responsibility, snapshots turn partial, and unlinking loses the un-replicated window permanently
+             * @description Set when purge_entity_state is enabled, or the state mode is 'live': delivered entity rows are not kept server-side, making the user database the ONLY complete copy — backups become the consumer's responsibility, snapshots turn partial, and unlinking loses the un-replicated window permanently
              */
             custody_warning?: string | null;
             database: components["schemas"]["DatabaseSync"];
             /**
              * Registration Notices
-             * @description The weighty registration-time decisions (propagate_not_null, pk_strategy), restated with this schema's own numbers — read them now: after the first snapshot or DDL delta, pk_strategy can no longer be changed at all, and an on_gaps or propagate_not_null change that alters the effective NOT NULL set costs a validating migration (issue #101)
+             * @description The weighty decisions taken when the Database Sync is created (propagate_not_null, pk_strategy), restated with this schema's own numbers — read them now: after the first snapshot or DDL delta, pk_strategy can no longer be changed at all, and an on_gaps or propagate_not_null change that alters the effective NOT NULL set costs a validating migration (issue #101)
              */
             registration_notices?: components["schemas"]["RegistrationNotice"][];
             /** Stamped Keys */
@@ -11926,18 +12351,18 @@ export type components = {
          *
          *     Returned on the enrichment/fusion responses (REST, MCP) and dispatched
          *     over schema-event webhooks: a successful enrichment the admission gate
-         *     refused never reaches the consumer's replica, so the caller must be able
+         *     refused never reaches the user database, so the caller must be able
          *     to see that without subscribing to anything.
          */
         DatabaseSyncOutcome: {
             /**
              * Batch Id
-             * @description The delta batch this write queued — one id shared by every row it produced, across all the schema's databases, and the replica's transaction unit. Stamped on the record so the per-database apply state can be derived later; null when nothing was queued
+             * @description The delta batch this write queued — one id shared by every row it produced, across all the schema's databases, and the user database's transaction unit. Stamped on the record so the per-database apply state can be derived later; null when nothing was queued
              */
             batch_id?: string | null;
             /**
              * Declared Unknown
-             * @description Of the missing_fields, the ones a model explicitly declared it could not answer (rather than returning null with no signal), with the models that declared each. A declined field means the data was not in the model's knowledge — a stronger model, web search or a source document may fix it; a missing field with no entry here left no trace, which points at the schema or the input instead. Empty on runs that predate declaration capture
+             * @description Of the missing_fields, the ones a model explicitly declared it could not answer (rather than returning null with no signal), with the models that declared each. A declined attribute means the data was not in the model's knowledge — a stronger model, web search or a source document may fix it; a missing attribute with no entry here left no trace, which points at the schema or the input instead. Empty on runs that predate declaration capture
              */
             declared_unknown?: components["schemas"]["DeclaredUnknown"][];
             /**
@@ -11947,7 +12372,7 @@ export type components = {
             delta_count: number;
             /**
              * Detached References
-             * @description Shared 1-1 references detached by databases in on_gaps='skip_children' mode (the referenced entity had an unfilled non-nullable field of its own): the child was not written or updated and the parent's foreign key is NULL, instead of the whole entity being refused over it. Distinct from skipped_items — no row was dropped, a link was cut
+             * @description Shared 1-1 references detached by databases in on_gaps='skip_children' mode (the referenced entity had an unfilled non-nullable attribute of its own): the child was not written or updated and the parent's foreign key is NULL, instead of the whole entity being refused over it. Distinct from skipped_items — no row was dropped, a link was cut
              */
             detached_references?: string[];
             /**
@@ -11957,7 +12382,7 @@ export type components = {
             entity_count: number;
             /**
              * Entity Keys
-             * @description Root row's identity as stored: physical database-key column name → stored value (the semantic-id column for sid-keyed schemas, natural key values otherwise; multilingual keys contribute their '{prop}_key' token column). Correlate by THIS, never by input text — key text is an ordinary output field the model may canonicalize (fix a misspelling, drop a redundant disambiguator), so the stored value can differ from what the caller sent. Present only when saved=true
+             * @description Root row's identity as stored: physical database-key column name → stored value (the semantic-id column for sid-keyed schemas, natural key values otherwise; multilingual keys contribute their '{prop}_key' token column). Correlate by THIS, never by input text — key text is an ordinary output attribute the model may canonicalize (fix a misspelling, drop a redundant disambiguator), so the stored value can differ from what the caller sent. Present only when saved=true
              */
             entity_keys?: {
                 [key: string]: unknown;
@@ -11969,7 +12394,7 @@ export type components = {
             identity_merges?: components["schemas"]["SemanticIdentityMerge"][];
             /**
              * Identity Underidentifies
-             * @description Shared-row overwrites in which EVERY compared non-key value disagreed with the stored state: a different real-world object wearing the same identity text, not an update. The write went through (last write wins), but the schema's identity under-identifies — compose a disambiguating property into the identity (semantic_source_keys) or curate the concept
+             * @description Shared-row overwrites in which EVERY compared non-key value disagreed with the stored state: a different real-world object wearing the same identity text, not an update. The write went through (last write wins), but the schema's identity under-identifies — compose a disambiguating attribute into the identity (semantic_source_keys) or curate the concept
              */
             identity_underidentifies?: components["schemas"]["IdentityUnderidentifiesWarning"][];
             /**
@@ -11979,7 +12404,7 @@ export type components = {
             key_collisions?: components["schemas"]["EntityKeyCollision"][];
             /**
              * Missing Fields
-             * @description Property paths the run left unfilled that cost a row. Non-nullable ones: the cause of the rejection when saved=false, and of a skip_children drop or a detached_references cut when status='partial'. And the reference a list item is identified by, nullable or not: without it the item has no identity and is dropped
+             * @description Paths of attributes and relationships the run left unfilled that cost a row. Non-nullable ones: the cause of the rejection when saved=false, and of a skip_children drop or a detached_references cut when status='partial'. And the reference a list item is identified by, nullable or not: without it the item has no identity and is dropped
              */
             missing_fields?: string[];
             /**
@@ -11996,7 +12421,7 @@ export type components = {
             shared_entity_conflicts?: components["schemas"]["SharedEntityConflict"][];
             /**
              * Skipped Items
-             * @description Array items dropped: by databases in on_gaps='skip_children' mode (their own non-nullable fields were unfilled), because the reference that identifies them is unknown, or because a database of natural keys cannot hold an item one of whose identifying references is null; `reason` says which, naming that database, and the rest of the entity was admitted
+             * @description Array items dropped: by databases in on_gaps='skip_children' mode (their own non-nullable attributes were unfilled), because the reference that identifies them is unknown, or because a database of natural keys cannot hold an item one of whose identifying references is null; `reason` says which, naming that database, and the rest of the entity was admitted
              */
             skipped_items?: string[];
             /**
@@ -12007,7 +12432,7 @@ export type components = {
             readonly status: "saved" | "partial" | "rejected" | "waiting";
             /**
              * Unique Conflicts
-             * @description Declared unique groups this enrichment would have violated on a database that materializes them. The write was refused whole (nothing stored, no delta queued): the alternative is a delta the replica's UNIQUE index rejects, which stalls its entire feed
+             * @description Declared unique groups this enrichment would have violated on a database that materializes them. The write was refused whole (nothing stored, no delta queued): the alternative is a delta the user database's UNIQUE index rejects, which stalls its entire feed
              */
             unique_conflicts?: components["schemas"]["EntityUniqueConflict"][];
             /**
@@ -12048,7 +12473,7 @@ export type components = {
             dialect: "postgres" | "sqlserver";
             /**
              * Expected Generation
-             * @description The registration's target_generation as the caller last read it. A retarget that happened in between is refused (409 target_changed), so a repeated request never restarts the sync twice.
+             * @description The Database Sync's target_generation as the caller last read it. A retarget that happened in between is refused (409 target_changed), so a repeated request never restarts the sync twice.
              */
             expected_generation: number;
             /**
@@ -12059,7 +12484,7 @@ export type components = {
             force: boolean;
             /**
              * Target Host
-             * @description Sync host (id or name) that provisions the new target. Omitted: the host the registration is assigned to keeps it when it can serve the new target (same database type, a current ee-database); otherwise one is auto-assigned when exactly one eligible host is connected, and the registration is left unassigned when none or several are.
+             * @description Sync host (id or name) that provisions the new target. Omitted: the host the Database Sync is assigned to keeps it when it can serve the new target (same database type, a current ee-database); otherwise one is auto-assigned when exactly one eligible host is connected, and the Database Sync is left unassigned when none or several are.
              */
             target_host?: string | null;
         };
@@ -12150,7 +12575,7 @@ export type components = {
             reference_tables: number;
             /**
              * Requires Key Language
-             * @description This schema projects something language-locked (a multilingual database key, or a multilingual unordered value array whose '{value}_key' companion is derived): the registration must pick the language its identity tokens are written in
+             * @description This schema projects something language-locked (a multilingual database key, or a multilingual unordered value array whose '{value}_key' companion is derived): the Database Sync must pick the language its identity tokens are written in
              * @default false
              */
             requires_key_language: boolean;
@@ -12163,6 +12588,28 @@ export type components = {
             suggested_key_language?: string | null;
             /** Valid */
             valid: boolean;
+        };
+        /**
+         * DatabaseTablesSource
+         * @description A database connected to the organization, read as a source (#263).
+         */
+        DatabaseTablesSource: {
+            /**
+             * Database Id
+             * Format: uuid
+             * @description Database Sync whose ee-database client reads it
+             */
+            database_id: string;
+            /**
+             * Excluded Columns
+             * @description Columns left out, as `table.column`: never sampled, so their values never reach the model provider, and no attribute carries them. A primary-key column, and a column of a foreign key to a table read, cannot be left out — the structure is read from them
+             */
+            excluded_columns?: string[];
+            /**
+             * Tables
+             * @description The tables to read; empty = every table of the client's schema
+             */
+            tables?: string[];
         };
         /**
          * DatabaseUnservedIntents
@@ -12212,8 +12659,8 @@ export type components = {
             degraded: boolean;
             /** Degraded Reason */
             degraded_reason?: string | null;
-            /** In Scope Properties */
-            in_scope_properties: number;
+            /** In Scope Attributes */
+            in_scope_attributes: number;
             /** In Scope Relationships */
             in_scope_relationships: number;
             /** Input Tokens */
@@ -12233,13 +12680,13 @@ export type components = {
              * @description The pass produced a usable model — true even when degraded to defaults
              */
             success: boolean;
+            /** Unclassified Attribute Count */
+            unclassified_attribute_count: number;
             /**
-             * Unclassified Properties
+             * Unclassified Attributes
              * @description Asked but never answered: defaults applied, re-asked on the next run
              */
-            unclassified_properties: string[];
-            /** Unclassified Property Count */
-            unclassified_property_count: number;
+            unclassified_attributes: string[];
             /** Unclassified Relationship Count */
             unclassified_relationship_count: number;
             /** Unclassified Relationships */
@@ -12263,9 +12710,9 @@ export type components = {
          * DbModelScopeResponse
          * @description What the next database-model classification pass would (re)ask.
          *
-         *     Computed from the per-schema ledger: properties/relationship sites the last
+         *     Computed from the per-schema ledger: attributes and relationship sites the last
          *     pass never saw or never got an answer for (a degraded batch's paths leave
-         *     the ledger — issue #102), plus properties whose JSON type or `multilingual`
+         *     the ledger — issue #102), plus attributes whose JSON type or `multilingual`
          *     flag changed since. Empty lists = the database model is fully classified.
          */
         DbModelScopeResponse: {
@@ -12281,18 +12728,19 @@ export type components = {
             index_suggestions?: components["schemas"]["IndexMergeSuggestion"][];
             /**
              * Properties
-             * @description Dotted property paths awaiting classification
+             * @description Dotted attribute paths awaiting classification
              */
             properties: string[];
             /**
              * Relationships
-             * @description Relationship site ids ('<Type>.<property>') awaiting classification
+             * @description Relationship site ids ('<Type>.<relationship>') awaiting classification
              */
             relationships: string[];
         };
         /**
          * DeclaredUnknown
-         * @description A required field the model said it did not know, rather than lost.
+         * @description A required attribute or relationship the model said it did not know, rather
+         *     than lost.
          *
          *     The nullability contract lets a model answer `null` and name the path in
          *     `unknown_fields` instead of inventing a value. That declaration is consumed
@@ -12466,7 +12914,7 @@ export type components = {
             };
             /**
              * Snapshot Required
-             * @description Set when the replica must (re)apply the snapshot: a re-linked schema, or a changed target database. Delivery is paused until then: when true the batch is empty — re-bootstrap, then poll again.
+             * @description Set when the user database must (re)apply the snapshot: a re-linked schema, or a changed target database. Delivery is paused until then: when true the batch is empty — re-bootstrap, then poll again.
              * @default false
              */
             snapshot_required: boolean;
@@ -12505,7 +12953,7 @@ export type components = {
             apply_error_at?: string | null;
             /**
              * Batch Id
-             * @description Enrichment this delta belongs to; rows sharing a batch_id are applied in one replica transaction
+             * @description Enrichment this delta belongs to; rows sharing a batch_id are applied in one transaction of the user database
              */
             batch_id?: string | null;
             /**
@@ -12539,7 +12987,7 @@ export type components = {
             op: "upsert" | "delete" | "migrate";
             /**
              * Quarantined At
-             * @description The replica refused this enrichment's SQL, so its whole batch was set aside and the feed moved on past it. Quarantined rows are never pushed and never acked — they wait for a reinjection or a deletion
+             * @description The user database refused this enrichment's SQL, so its whole batch was set aside and the feed moved on past it. Quarantined rows are never pushed and never acked — they wait for a reinjection or a deletion
              */
             quarantined_at?: string | null;
             /**
@@ -12586,7 +13034,7 @@ export type components = {
         DeltaRow: {
             /**
              * Batch Id
-             * @description Enrichment this delta belongs to; rows sharing a batch_id are applied in one replica transaction
+             * @description Enrichment this delta belongs to; rows sharing a batch_id are applied in one transaction of the user database
              */
             batch_id?: string | null;
             /**
@@ -12673,7 +13121,7 @@ export type components = {
             pending_count: number;
             /**
              * Quarantined Count
-             * @description Rows set aside after the replica refused their batch
+             * @description Rows set aside after the user database refused their batch
              * @default 0
              */
             quarantined_count: number;
@@ -12858,7 +13306,8 @@ export type components = {
         };
         /**
          * DemoOutlineNode
-         * @description One property of the published schema, in `property_order`, refs resolved.
+         * @description One attribute or relationship of the published schema, in `property_order`, refs
+         *     resolved.
          *
          *     The frontend renders the JSON skeleton from this at 0 s, and groups the
          *     keys by `expertise` so each expert's arrival fills its own lines.
@@ -12893,7 +13342,7 @@ export type components = {
          * DemoPresentation
          * @description Admin overrides of one discovered schema's presentation, keyed by its slug.
          *
-         *     Every field is optional: an absent one falls back to the value derived from
+         *     Every attribute is optional: an absent one falls back to the value derived from
          *     the schema itself (icon by name, ghost example from its sample, chips from
          *     its most-viewed results). Keyed by slug, not schema id, so replacing a schema
          *     by another of the same name keeps its curation.
@@ -12942,7 +13391,7 @@ export type components = {
          * @description One resource folder against the live demo organization.
          *
          *     - `missing`: no schema of that name in the demo organization (the seed creates it)
-         *     - `in_sync`: the live contract, registration and document match the resource
+         *     - `in_sync`: the live contract, Database Sync and document match the resource
          *     - `outdated`: the resource changed since the last seed and nothing touched the live schema since (updated
          *       automatically on a local deployment, by the admin elsewhere)
          *     - `local_edits`: the live schema changed since the last seed — applying overwrites those edits
@@ -13350,7 +13799,7 @@ export type components = {
         };
         /**
          * DemoSettingsUpdate
-         * @description PUT body: every field optional; an empty secret string clears it.
+         * @description PUT body: every attribute optional; an empty secret string clears it.
          */
         DemoSettingsUpdate: {
             /** Daily Ip Cap */
@@ -13587,7 +14036,7 @@ export type components = {
         };
         /**
          * DraftInventoryRequest
-         * @description Ask one model to read the scenario's sources and draft their fact inventory.
+         * @description Ask one model to read the scenario's sources and write their fact inventory.
          */
         DraftInventoryRequest: {
             /**
@@ -13727,21 +14176,21 @@ export type components = {
         EnrichmentInputContract: {
             /**
              * Array Item Keys
-             * @description Array path → the identifying paths of its item type: the item's own identifying/database_key property names, or — when the item has none — dotted paths into the 1-1 nested object its identity delegates to ('passenger_class.class_name'). Supplying items for an array closes it (the model enriches exactly those items) and each supplied item must carry one of these identifying values (a dotted path as a nested value) so the enriched items can be matched back. An empty list means the item type has no matchable identifying property: leave that array out of the input and let the model discover its items.
+             * @description Array path → the identifying paths of its item type: the item's own identifying/database_key attribute names, or — when the item has none — dotted paths into the 1-1 nested object its identity delegates to ('passenger_class.class_name'). Supplying items for an array closes it (the model enriches exactly those items) and each supplied item must carry one of these identifying values (a dotted path as a nested value) so the enriched items can be matched back. An empty list means the item type has no matchable identifying attribute: leave that array out of the input and let the model discover its items.
              */
             array_item_keys?: {
                 [key: string]: string[];
             };
             /**
              * Identifying Keys
-             * @description Dotted paths of the schema's identifying properties. At least ONE must carry a non-empty value — they are what identifies the entity to enrich. Empty list: the schema has no identifying properties and the whole input is used as-is.
+             * @description Dotted paths of the schema's identifying attributes: the values that name the entity to enrich. An input naming it otherwise — other attribute names, or a text — is read as well; only an empty input is refused.
              */
             identifying_keys?: string[];
             /**
-             * Preserve
-             * @description Dotted paths of properties flagged preserve. EVERY one must carry a non-empty value: preserve means the value comes from the caller's own system and is copied back untouched, so the enrichment can neither research nor invent it. A path here whose value the caller does not own is a schema bug — clear the flag with update_schema rather than supplying a made-up value.
+             * Private
+             * @description Dotted paths of the `private`, non-nullable attributes. No model answers a private value from its knowledge: it comes from the input, or from an attached document. A request that lacks one of them and attaches no document is refused, since the result could only leave it empty.
              */
-            preserve?: string[];
+            private?: string[];
         };
         /**
          * EnrichmentOptionsResponse
@@ -13759,6 +14208,11 @@ export type components = {
              */
             api_key_role?: string | null;
             /**
+             * Attribute Formats
+             * @description The `format` values a string attribute may declare (date, time, date-time, uuid), for the SchemaEditor's Format select. Served for the same anti-drift reason as db_types: the list is defined once in services/schema/formats.py and also drives the generation flags prompt, the dynamic output model and the save-time validator.
+             */
+            attribute_formats?: string[];
+            /**
              * Benchmark Scenarios
              * @description Names of the scoring-source scenarios behind the models' `benchmark_scores`, keyed by task type and listed once; a model's `scenarios` indexes this list
              */
@@ -13769,7 +14223,7 @@ export type components = {
             benchmark_score_weights?: components["schemas"]["BenchmarkScoreWeightsByType"] | null;
             /**
              * Db Type Defaults
-             * @description JSON scalar type → the `db_type` its column gets when the property carries no hint. Served alongside db_types so the editor can NAME the default in its select ('text (auto)') instead of an opaque '(auto)': the value is `db_types.DEFAULT`, from which the projection's own type map is derived, so the label can never promise a column type the consumer's database does not get.
+             * @description JSON scalar type → the `db_type` its column gets when the attribute carries no hint. Served alongside db_types so the editor can NAME the default in its select ('text (auto)') instead of an opaque '(auto)': the value is `db_types.DEFAULT`, from which the projection's own type map is derived, so the label can never promise a column type the consumer's database does not get.
              */
             db_type_defaults?: {
                 [key: string]: string;
@@ -13788,7 +14242,7 @@ export type components = {
             default_embedding_model?: string | null;
             /**
              * Default Judge Floor
-             * @description The retrieval floor semantic-ID resolution applies to a property that declares none — the org setting, else the platform default. Always a number (unlike the org detail endpoint, which reports the raw setting and uses null for 'not set').
+             * @description The retrieval floor semantic-ID resolution applies to an attribute that declares none — the org setting, else the platform default. Always a number (unlike the org detail endpoint, which reports the raw setting and uses null for 'not set').
              * @default 0.55
              */
             default_judge_floor: number;
@@ -13829,11 +14283,6 @@ export type components = {
             profile_limits?: {
                 [key: string]: unknown;
             } | null;
-            /**
-             * Property Formats
-             * @description The `format` values a string property may declare (date, time, date-time, uuid), for the SchemaEditor's Format select. Served for the same anti-drift reason as db_types: the list is defined once in services/schema/formats.py and also drives the generation flags prompt, the dynamic output model and the save-time validator.
-             */
-            property_formats?: string[];
             /** Strategies */
             strategies?: components["schemas"]["StrategyInfo"][];
             /** Total Companies */
@@ -13920,9 +14369,11 @@ export type components = {
         };
         /**
          * EnrichmentPromptTexts
-         * @description What one LLM call of a record sent and received. On a plan that cannot
-         *     view prompts, the texts are replaced by an upgrade message and the wire
-         *     schema by a `{"_hidden": ...}` sentinel.
+         * @description What one LLM call of a record sent and received. The system prompt is
+         *     null unless the caller is a system admin or the record is a Playground
+         *     one, whose system prompt the user wrote. On a plan that cannot view
+         *     prompts, the texts are replaced by an upgrade message and the wire schema
+         *     by a `{"_hidden": ...}` sentinel.
          */
         EnrichmentPromptTexts: {
             /**
@@ -13950,6 +14401,92 @@ export type components = {
             wire_output_schema?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * EntityAttributeAddRequest
+         * @description One attribute to add; a relationship is added the same way.
+         */
+        EntityAttributeAddRequest: {
+            /**
+             * Definition
+             * @description {type|ref, description?, examples?, nullable?, flags?, properties?} — 'properties' nests the same shape for an inline object
+             */
+            definition: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+            /**
+             * Parent Path
+             * @description '' = root, or an object path / '$defs.X'
+             * @default
+             */
+            parent_path: string;
+        };
+        /**
+         * EntityAttributeMoveRequest
+         * @description Move one attribute into another container; a relationship moves the same
+         *     way. The attribute keeps its flags and expertise; only its parent changes.
+         */
+        EntityAttributeMoveRequest: {
+            /**
+             * New Parent Path
+             * @description '' = root, or an object path / '$defs.X'
+             * @default
+             */
+            new_parent_path: string;
+            /**
+             * Path
+             * @description Attribute path, e.g. 'ceremonies[].ceremony_type'
+             */
+            path: string;
+        };
+        /**
+         * EntityAttributeUpdateRequest
+         * @description One attribute edit; a relationship is edited the same way. Only the request
+         *     attributes passed are changed; `flags` values of null CLEAR the flag.
+         *     `remove: true` deletes the attribute instead.
+         */
+        EntityAttributeUpdateRequest: {
+            /** Description */
+            description?: string | null;
+            /**
+             * Everywhere
+             * @description With `remove`: the schemas linked to this one lose the attribute too. By default they keep it
+             * @default false
+             */
+            everywhere: boolean;
+            /** Examples */
+            examples?: (string | number | boolean)[] | null;
+            /**
+             * Flags
+             * @description Flag updates; editable: database_key, db_name, db_name_absolute, db_table, db_type, db_type_length, expertise, format, identifying, index, judge_floor, key_columns, knowledge, language_discriminator, multilingual, nullable, ordered, owner_key_columns, pattern, semantic_concept_type, semantic_embedding_model, semantic_id, shared, shared_reason, source, source_trials, technical_columns, unique_group
+             */
+            flags?: {
+                [key: string]: unknown;
+            } | null;
+            /** New Name */
+            new_name?: string | null;
+            /**
+             * Path
+             * @description Attribute path, e.g. 'ceremonies[].ceremony_type'
+             */
+            path: string;
+            /**
+             * Ref
+             * @description '#/$defs/X' or '#/$enums/X' (clears type)
+             */
+            ref?: string | null;
+            /**
+             * Remove
+             * @default false
+             */
+            remove: boolean;
+            /**
+             * Type
+             * @description New JSON type (clears $ref)
+             */
+            type?: string | null;
         };
         /** EntityChangePreview */
         EntityChangePreview: {
@@ -14001,23 +14538,28 @@ export type components = {
          */
         "EntityDefinition-Input": {
             /**
+             * Db Name
+             * @description The name of this entity type's table in a consumer database. None = the type's name in snake_case. Set from the catalog when a schema is generated from an existing database, editable on the type's row in the Model tab; migration-grade on a linked schema (publishing ships ALTER TABLE … RENAME TO)
+             */
+            db_name?: string | null;
+            /**
              * Description
              * @description Description of what this entity type represents
              */
             description: string;
             /**
              * Indexes
-             * @description Query-shaped composite indexes on this entity's table, several allowed. Declared here (not per property) because a plain btree's value lies in its ordered column list — the shape of the query it serves. Proposed by the link-time classification pass, curated in the Database Sync page's Model tab, stripped from every enrichment prompt.
+             * @description Query-shaped composite indexes on this entity's table, several allowed. Declared here (not per attribute) because a plain btree's value lies in its ordered column list — the shape of the query it serves. Proposed by the link-time classification pass, curated in the Database Sync page's Model tab, stripped from every enrichment prompt.
              */
             indexes?: components["schemas"]["EntityIndexSpec"][] | null;
             /**
              * Name
-             * @description Display name for this entity type. Serialized as `title` — the standard JSON Schema annotation for exactly this, where `name` is not a keyword and a validator would ignore it. Swapped at the boundary rather than by a field alias so an INTERNAL dump keeps the internal spelling whole: code that round-trips a schema through a dict then reads `root['name']` keeps working unchanged.
+             * @description Display name for this entity type. Serialized as `title` — the standard JSON Schema annotation for exactly this, where `name` is not a keyword and a validator would ignore it. Swapped at the boundary rather than by a Pydantic alias so an INTERNAL dump keeps the internal spelling whole: code that round-trips a schema through a dict then reads `root['name']` keeps working unchanged.
              */
             name: string;
             /**
              * Properties
-             * @description Properties of this entity type
+             * @description Attributes and relationships of this entity type
              */
             properties: {
                 [key: string]: components["schemas"]["PropertySchema-Input"];
@@ -14033,6 +14575,13 @@ export type components = {
              */
             renamed_from?: string | null;
             /**
+             * Source Tables
+             * @description The tables of the database the schema was generated from whose rows make entities of this type (#286): each row is one entity, its values given by the attributes' rules for that table
+             */
+            source_tables?: string[] | null;
+            /** @description The columns this type's table keeps for the sync (TechnicalColumns). None = the sync's own (`_ordinal`, `_created_at`, `_updated_at`, `_sync_revision`) */
+            technical_columns?: components["schemas"]["TechnicalColumns"] | null;
+            /**
              * Type
              * @description Always 'object' for entity definitions
              * @default object
@@ -14046,23 +14595,28 @@ export type components = {
          */
         "EntityDefinition-Output": {
             /**
+             * Db Name
+             * @description The name of this entity type's table in a consumer database. None = the type's name in snake_case. Set from the catalog when a schema is generated from an existing database, editable on the type's row in the Model tab; migration-grade on a linked schema (publishing ships ALTER TABLE … RENAME TO)
+             */
+            db_name?: string | null;
+            /**
              * Description
              * @description Description of what this entity type represents
              */
             description: string;
             /**
              * Indexes
-             * @description Query-shaped composite indexes on this entity's table, several allowed. Declared here (not per property) because a plain btree's value lies in its ordered column list — the shape of the query it serves. Proposed by the link-time classification pass, curated in the Database Sync page's Model tab, stripped from every enrichment prompt.
+             * @description Query-shaped composite indexes on this entity's table, several allowed. Declared here (not per attribute) because a plain btree's value lies in its ordered column list — the shape of the query it serves. Proposed by the link-time classification pass, curated in the Database Sync page's Model tab, stripped from every enrichment prompt.
              */
             indexes?: components["schemas"]["EntityIndexSpec"][] | null;
             /**
              * Name
-             * @description Display name for this entity type. Serialized as `title` — the standard JSON Schema annotation for exactly this, where `name` is not a keyword and a validator would ignore it. Swapped at the boundary rather than by a field alias so an INTERNAL dump keeps the internal spelling whole: code that round-trips a schema through a dict then reads `root['name']` keeps working unchanged.
+             * @description Display name for this entity type. Serialized as `title` — the standard JSON Schema annotation for exactly this, where `name` is not a keyword and a validator would ignore it. Swapped at the boundary rather than by a Pydantic alias so an INTERNAL dump keeps the internal spelling whole: code that round-trips a schema through a dict then reads `root['name']` keeps working unchanged.
              */
             name: string;
             /**
              * Properties
-             * @description Properties of this entity type
+             * @description Attributes and relationships of this entity type
              */
             properties: {
                 [key: string]: components["schemas"]["PropertySchema-Output"];
@@ -14077,6 +14631,13 @@ export type components = {
              * @description Transient rename marker: the `name` this entity type ($def or root) had in the PUBLISHED contract. Same contract as PropertySchema.renamed_from — the name IS the entity type, so the publish renders a RENAME TABLE (plus the dependent join columns named after it) and re-types the stored entities.
              */
             renamed_from?: string | null;
+            /**
+             * Source Tables
+             * @description The tables of the database the schema was generated from whose rows make entities of this type (#286): each row is one entity, its values given by the attributes' rules for that table
+             */
+            source_tables?: string[] | null;
+            /** @description The columns this type's table keeps for the sync (TechnicalColumns). None = the sync's own (`_ordinal`, `_created_at`, `_updated_at`, `_sync_revision`) */
+            technical_columns?: components["schemas"]["TechnicalColumns"] | null;
             /**
              * Type
              * @description Always 'object' for entity definitions
@@ -14130,12 +14691,12 @@ export type components = {
          *     first, the range-or-sort column last; PostgreSQL 18 skip scan lets a
          *     well-ordered composite also serve a FILTER on a trailing column, while a
          *     sort on it alone stays the column's own single btree). Members are dot
-         *     paths relative to the entity: a direct property (`status`) or a path into
+         *     paths relative to the entity: a direct attribute (`status`) or a path into
          *     an owned flattened 1-1 object (`engine.thrust_kn`) — anything that lands
          *     on the entity's own physical row, multilingual included (the shape then
          *     ships once per language the database has received, as an expression
          *     composite). Order is part of the index identity: reordering ships as
-         *     DROP + CREATE. Ships under index class 'explicit' (each registration's
+         *     DROP + CREATE. Ships under index class 'explicit' (each Database Sync's
          *     index_scalars policy decides), never migration-grade.
          */
         EntityIndexSpec: {
@@ -14146,7 +14707,7 @@ export type components = {
             name?: string | null;
             /**
              * Properties
-             * @description Ordered member property paths, relative to the entity. Order is significant (leftmost-prefix rule) and part of the index identity.
+             * @description Ordered member attribute paths, relative to the entity. Order is significant (leftmost-prefix rule) and part of the index identity.
              */
             properties: string[];
             /**
@@ -14165,17 +14726,17 @@ export type components = {
          *     Reported rather than applied silently, and classified: a `duplicate` is one
          *     thing listed twice (nothing was lost), a `conflicting` collision is two items
          *     that disagree outside the key — the model fabricated one id for two things,
-         *     or the stamped key misses a discriminating property (a region, a year).
+         *     or the stamped key misses a discriminating attribute (a region, a year).
          */
         EntityKeyCollision: {
             /**
              * Differing Fields
-             * @description Properties both items answered with different values (empty on a 'duplicate'). One-sided nulls are not counted — only the dropped item's answer to a question the kept one also answered is lost
+             * @description Attributes both items answered with different values (empty on a 'duplicate'). One-sided nulls are not counted — only the dropped item's answer to a question the kept one also answered is lost
              */
             differing_fields?: string[];
             /**
              * Dropped
-             * @description …of the item dropped; the differing fields are the disagreement
+             * @description …of the item dropped; the differing attributes are the disagreement
              */
             dropped: {
                 [key: string]: string;
@@ -14196,7 +14757,7 @@ export type components = {
             kept_path: string;
             /**
              * Kind
-             * @description 'duplicate' when every value both items answered agrees (a harmless repeat); 'conflicting' when some non-key value differs — that value is lost, and the key may need a discriminating property
+             * @description 'duplicate' when every value both items answered agrees (a harmless repeat); 'conflicting' when some non-key value differs — that value is lost, and the key may need a discriminating attribute
              * @enum {string}
              */
             kind: "duplicate" | "conflicting";
@@ -14213,7 +14774,7 @@ export type components = {
         EntityMap: {
             /**
              * Proposals
-             * @description Cross-site unifications the model asserted but the field surfaces cannot prove — pending user decisions, never applied automatically (issue #181).
+             * @description Cross-site unifications the model asserted but the attribute surfaces cannot prove — pending user decisions, never applied automatically (issue #181).
              */
             proposals?: components["schemas"]["UnifyProposal"][];
             /**
@@ -14225,14 +14786,14 @@ export type components = {
             };
             /**
              * Site Regions
-             * @description Site path → region id, for the one shape a property-level stamp cannot express (issue #161): a relationship site inside a `$def` referenced from several places is ONE property object reached under SEVERAL paths, so stamping it would speak for every occurrence at once. An entry here places one occurrence — by its full path, spelled the way `entity_regions.collect` walks it — and outranks the shared property stamp for that path alone. Sites only: a value member's membership stays on the property (cross-object transfers need the reason recorded there).
+             * @description Site path → region id, for the one shape a relationship-level stamp cannot express (issue #161): a relationship site inside a `$def` referenced from several places is ONE relationship object reached under SEVERAL paths, so stamping it would speak for every occurrence at once. An entry here places one occurrence — by its full path, spelled the way `entity_regions.collect` walks it — and outranks the shared relationship stamp for that path alone. Sites only: a value member's membership stays on the attribute (cross-object transfers need the reason recorded there).
              */
             site_regions?: {
                 [key: string]: string;
             };
             /**
              * Value Sites
-             * @description Compact scalar relationship occurrences, keyed by data path. A many-valued path ends in [] (for example categories[]); a one-valued path names the scalar property directly. The source value binds to value_field when the editor materializes the region as one shared object definition.
+             * @description Compact scalar relationship occurrences, keyed by data path. A many-valued path ends in [] (for example categories[]); a one-valued path names the scalar attribute directly. The source value binds to value_field when the editor materializes the region as one shared object definition.
              */
             value_sites?: {
                 [key: string]: components["schemas"]["EntityValueSite"];
@@ -14369,7 +14930,7 @@ export type components = {
             endpoints?: string[];
             /**
              * Fingerprint
-             * @description Sorted member field names this region's judgment was rendered on. A drifted member set marks the region STALE — re-judged incrementally, never silently trusted.
+             * @description Sorted names of the member attributes and relationships this region's judgment was rendered on. A drifted member set marks the region STALE — re-judged incrementally, never silently trusted.
              */
             fingerprint?: string[];
             /**
@@ -14380,7 +14941,7 @@ export type components = {
             kind: "entity" | "pairing";
             /**
              * Member Paths
-             * @description Every property path belonging to this region, sites included — derived from the per-property membership and re-stamped whenever the map is written. Legibility only, never authoritative: the stamps on the properties are the membership. The root region stores none — it owns every path no other region claims.
+             * @description Every attribute path belonging to this region, sites included — derived from the per-attribute membership and re-stamped whenever the map is written. Legibility only, never authoritative: the stamps on the attributes and relationships are the membership. The root region stores none — it owns every path no other region claims.
              */
             member_paths?: string[];
             /**
@@ -14433,7 +14994,7 @@ export type components = {
             key_identity?: string | null;
             /**
              * Keys
-             * @description Key property values (entity_keys) for display/lookup
+             * @description Key attribute values (entity_keys) for display/lookup
              */
             keys?: {
                 [key: string]: string;
@@ -14484,7 +15045,7 @@ export type components = {
             uses: number;
             /**
              * Values
-             * @description Its identifying values and semantic ID, by property, as a reference to it holds them: what tells two entities of one label apart
+             * @description Its identifying values and semantic ID, by attribute, as a reference to it holds them: what tells two entities of one label apart
              */
             values?: {
                 [key: string]: unknown;
@@ -14530,12 +15091,12 @@ export type components = {
             entity_type: string;
             /**
              * Owned By
-             * @description Owning entity type when this type is a weak entity (owned relationship site); its rows are identified by the owner's keys plus database_keys. A 1-1-owned type with a non-nullable semantic_id keeps that column as its database key (source 'semantic_id') so the row's identity column is indexed; a 1-1-owned type without one is identified by the owner alone (database_keys is empty, source 'owner'). An array-owned type with a promoted 1-1 reference keys on (owner, reference) — the junction-with-attributes grain (reference_keys names the columns; source 'reference' when it has no scalar key of its own, a scalar key on it being a discriminator that extends the tuple); one whose only identity material sits in an OWNED 1-1 target that flattens into its row borrows that target's own designation as dotted keys (source 'owned_identity')
+             * @description Owning entity type when this type is a weak entity (owned relationship site); its rows are identified by the owner's keys plus database_keys. A 1-1-owned type with a non-nullable semantic_id keeps that column as its database key (source 'semantic_id') so the row's identity column is indexed; a 1-1-owned type without one is identified by the owner alone (database_keys is empty, source 'owner'). An array-owned type with a promoted 1-1 reference keys on (owner, reference) — the junction-with-attributes grain (reference_keys names the columns; a scalar key on it is a discriminator that extends the tuple); one whose only identity material sits in an OWNED 1-1 target that flattens into its row borrows that target's own designation as dotted keys (source 'owned_identity')
              */
             owned_by?: string | null;
             /**
              * Owner Keys
-             * @description Owned types only: the owner-copy columns that LEAD the row identity in the shipped constraint (`_(owner_table)_(key)`, e.g. `_video_game_console_id`) — the full key the replica enforces is owner_keys + database_keys + reference_keys, never database_keys alone (issues #177, #199)
+             * @description Owned types only: the owner-copy columns that LEAD the row identity in the shipped constraint (`_(owner_table)_(key)`, e.g. `_video_game_console_id`) — the full key the user database enforces is owner_keys + database_keys + reference_keys, never database_keys alone (issues #177, #199)
              */
             owner_keys?: string[];
             /**
@@ -14545,14 +15106,14 @@ export type components = {
             path: string;
             /**
              * Reference Keys
-             * @description Array-owned types carrying a promoted 1-1 reference (the junction grain, issues #130/#133/#199): the reference columns that CLOSE the row identity — natural FK copies of the target's keys (`<prop>_<key>`) under natural, the `<prop>_id` columns under surrogate. Rows are identified by (owner, reference, database_keys): a database_key on such a type is a discriminator EXTENDING the reference identity (the same referenced thing twice under one owner — a role, a seat), never a replacement for it. With none (source 'position'), the row's position in the list does that job
+             * @description Array-owned types carrying a promoted 1-1 reference (the junction grain, issues #130/#133/#199): the reference columns that CLOSE the row identity — natural FK copies of the target's keys (`<prop>_<key>`) under natural, the `<prop>_id` columns under surrogate. Rows are identified by (owner, reference, database_keys): a database_key on such a type is a discriminator EXTENDING the reference identity (the same referenced thing twice under one owner — a role, a seat), never a replacement for it. With none, the row's position in the list does that job (source 'position'), or, in a table the customer already had that keeps no position, the reference alone identifies the row (source 'reference')
              */
             reference_keys?: string[];
             /**
              * Source
              * @enum {string}
              */
-            source: "semantic_id" | "id_field" | "natural_keys" | "manual" | "owner" | "owned_identity" | "position";
+            source: "semantic_id" | "id_field" | "natural_keys" | "manual" | "owner" | "owned_identity" | "position" | "reference";
         };
         /**
          * EntityUniqueConflict
@@ -14562,7 +15123,7 @@ export type components = {
          *     enrichment: this one is a clash with a row that is already stored (or with
          *     another entity of the same run), on a constraint that is not the identity.
          *     Reported as a REFUSAL rather than a silent drop — the row is valid to the
-         *     entity layer, and only the consumer's registration says otherwise, so the
+         *     entity layer, and only the consumer's Database Sync says otherwise, so the
          *     choice of which of the two to keep is theirs.
          */
         EntityUniqueConflict: {
@@ -14592,13 +15153,13 @@ export type components = {
          *
          *     The source stays a scalar in the approved wire shape until the editor
          *     materializes the region. ``many`` means each array item is one occurrence;
-         *     ``one`` means the property value is the occurrence. In both cases the
+         *     ``one`` means the attribute value is the occurrence. In both cases the
          *     primitive binds to ``value_field`` on the eventual shared object type.
          */
         EntityValueSite: {
             /**
              * Cardinality
-             * @description one = the scalar property is one reference; many = every scalar array item is one reference
+             * @description one = the scalar attribute is one reference; many = every scalar array item is one reference
              * @enum {string}
              */
             cardinality: "one" | "many";
@@ -14620,7 +15181,7 @@ export type components = {
             value_description: string;
             /**
              * Value Field
-             * @description Property on the materialized entity which receives the primitive value, usually name, code, id or value
+             * @description Attribute on the materialized entity which receives the primitive value, usually name, code, id or value
              * @default name
              */
             value_field: string;
@@ -14667,7 +15228,7 @@ export type components = {
          *     ``closed`` decides how hard the set binds (issue #163). Open (the default,
          *     and the only state generation ever emits — samples can prove a set exists
          *     but never that it is complete): the members are guidance on the wire, the
-         *     property stays a plain string, and out-of-set values enrich normally and
+         *     attribute stays a plain string, and out-of-set values enrich normally and
          *     surface as candidates for the author to admit. Closed (an explicit author
          *     act in the editor): the members become a wire ``Literal`` that strict-mode
          *     providers enforce at decode time — the contract that a value outside the
@@ -14675,7 +15236,7 @@ export type components = {
          *
          *     Lives in its own top-level ``$enums`` section rather than in ``$defs``
          *     because this codebase reads a ``#/$defs/`` ref as a *relationship* — the
-         *     target becomes a table, a junction, or a weak entity in the user's replica.
+         *     target becomes a table, a junction, or a weak entity in the user database.
          *     An enum is not a relationship but a constrained scalar, so it gets a
          *     disjoint namespace and every ``$defs`` consumer keeps working untouched.
          *
@@ -14713,7 +15274,7 @@ export type components = {
             rejected_values?: string[] | null;
             /**
              * Type
-             * @description Always 'string' — enums constrain string-typed properties
+             * @description Always 'string' — enums constrain string-typed attributes
              * @default string
              * @constant
              */
@@ -14773,7 +15334,7 @@ export type components = {
         };
         /**
          * EnvironmentSyncSettingsUpdate
-         * @description PUT body: every field optional; an empty key string clears the stored key.
+         * @description PUT body: every attribute optional; an empty key string clears the stored key.
          */
         EnvironmentSyncSettingsUpdate: {
             /**
@@ -14828,7 +15389,7 @@ export type components = {
             reason: "user" | "unlinked" | "cascade";
             /**
              * Sources
-             * @description The sources it was read in: document file names, `pasted records` for the records handed in
+             * @description The sources it was read in: document file names, `pasted samples` for the samples handed in
              */
             sources?: string[];
         };
@@ -14846,7 +15407,7 @@ export type components = {
             many: boolean;
             /**
              * Name
-             * @description Property name of the link on its source
+             * @description Name of the relationship on its source
              */
             name: string;
             /**
@@ -14909,7 +15470,7 @@ export type components = {
             facts: components["schemas"]["InventoryFact"][];
             /**
              * Instance Terms
-             * @description Lower-case names of the things THESE sources describe (a brand, a person, a company): a type, a property or a description carrying one serves this record, not every record of its kind
+             * @description Lower-case names of the things THESE sources describe (a brand, a person, a company): a type, an attribute, a relationship or a description carrying one serves this record, not every record of its kind
              */
             instance_terms?: string[];
         };
@@ -14955,12 +15516,12 @@ export type components = {
         };
         /**
          * FieldConflict
-         * @description Represents a conflict at a specific field path.
+         * @description Represents a conflict at a specific attribute or relationship path.
          */
         FieldConflict: {
             /**
              * Field Type
-             * @description Type of the field for conflict resolution
+             * @description Type of the attribute or relationship for conflict resolution
              * @enum {string}
              */
             field_type: "scalar" | "multilingual" | "array" | "object";
@@ -14971,7 +15532,7 @@ export type components = {
             needs_arbitration: boolean;
             /**
              * Path
-             * @description Dot-notation path to the field, e.g., 'foundingYear' or 'address.city'
+             * @description Dot-notation path to the attribute or relationship, e.g., 'foundingYear' or 'address.city'
              */
             path: string;
             /**
@@ -14998,7 +15559,7 @@ export type components = {
              * Flag
              * @description kind=flag: which flag
              */
-            flag?: ("nullable" | "multilingual" | "preserve") | null;
+            flag?: ("nullable" | "multilingual" | "private") | null;
             /**
              * Kind
              * @enum {string}
@@ -15006,17 +15567,17 @@ export type components = {
             kind: "flag" | "type" | "description" | "enum" | "keys" | "participants" | "add" | "value" | "item";
             /**
              * Name
-             * @description kind=add: the new property's name
+             * @description kind=add: the name of the new attribute or relationship
              */
             name?: string | null;
             /**
              * Path
-             * @description flag / type / description / enum: the property path (dot segments, '[]' array hops); keys / participants: the object scope path ('' = root); add: the parent scope path; value / item: dotted path into the reference output, '[n]' indexing array positions (item: the array path to append to)
+             * @description flag / type / description / enum: the attribute or relationship path (dot segments, '[]' array hops); keys / participants: the object scope path ('' = root); add: the parent scope path; value / item: dotted path into the reference output, '[n]' indexing array positions (item: the array path to append to)
              */
             path: string;
             /**
              * Value
-             * @description flag → bool; type → scalar type name; description → text; enum → the closed set to attach as {name, description, values}, null to open the value; keys → {keys: [...], replaces: [...]} (relative paths); participants → ordered list or null for the default composition; add → the property definition; value → the JSON value to set; item → the JSON item to append
+             * @description flag → bool; type → scalar type name; description → text; enum → the closed set to attach as {name, description, values}, null to open the value; keys → {keys: [...], replaces: [...]} (relative paths); participants → ordered list or null for the default composition; add → the attribute or relationship definition; value → the JSON value to set; item → the JSON item to append
              */
             value?: unknown;
         };
@@ -15068,7 +15629,7 @@ export type components = {
              * @description Cost of LLM arbitration (None if rule-based)
              */
             cost_usd?: number | null;
-            /** @description Entity-layer outcome for the merged result (docs/ENTITY_LAYER.md). saved=false carries the admission-gate rejection reason — a fused result can validate yet still be refused by a strict-on_gaps database because merging left required fields null. */
+            /** @description Entity-layer outcome for the merged result (docs/ENTITY_LAYER.md). saved=false carries the admission-gate rejection reason — a fused result can validate yet still be refused by a strict-on_gaps database because merging left required attributes or relationships null. */
             database?: components["schemas"]["DatabaseSyncOutcome"] | null;
             /** Error Message */
             error_message?: string | null;
@@ -15168,11 +15729,11 @@ export type components = {
             $defs?: {
                 [key: string]: components["schemas"]["EntityDefinition-Input"];
             } | null;
-            /** @description Entity map region registry (issue #160): the logical partition of every property path into entity/pairing regions, orthogonal to the JSON object structure. Membership itself lives on each property (`entity_region`); this half says what each region IS. Absent = never mapped, and every property belongs to its host object. */
+            /** @description Entity map region registry (issue #160): the logical partition of every attribute path into entity/pairing regions, orthogonal to the JSON object structure. Membership itself lives on each attribute (`entity_region`); this half says what each region IS. Absent = never mapped, and every attribute belongs to its host object. */
             $entity_map?: components["schemas"]["EntityMap"] | null;
             /**
              * $Enums
-             * @description Reusable closed value sets, referenced from properties via $ref: '#/$enums/Name'. Kept out of $defs so the 'a $defs ref is a relationship' invariant of the entity layer holds unchanged.
+             * @description Reusable closed value sets, referenced from attributes via $ref: '#/$enums/Name'. Kept out of $defs so the 'a $defs ref is a relationship' invariant of the entity layer holds unchanged.
              */
             $enums?: {
                 [key: string]: components["schemas"]["EnumDefinition"];
@@ -15183,6 +15744,8 @@ export type components = {
              * @default https://json-schema.org/draft/2020-12/schema
              */
             $schema: string;
+            /** @description The database the schema was generated from, as its source rules read it (#286). Absent = no rule: every value comes from the input or a model. */
+            $source?: components["schemas"]["SchemaSource"] | null;
             /**
              * Expertise Domains
              * @description Map of expertise key to domain definition with display name and description. Empty is legal and means 'no domain routing': an imported schema has none, and the strategy selector reads zero domains as single_pass. Generation always populates it.
@@ -15190,7 +15753,7 @@ export type components = {
             expertise_domains?: {
                 [key: string]: components["schemas"]["ExpertiseDomain"];
             };
-            /** @description The root entity definition with its properties */
+            /** @description The root entity definition with its attributes and relationships */
             root: components["schemas"]["EntityDefinition-Input"];
         };
         /**
@@ -15208,11 +15771,11 @@ export type components = {
             $defs?: {
                 [key: string]: components["schemas"]["EntityDefinition-Output"];
             } | null;
-            /** @description Entity map region registry (issue #160): the logical partition of every property path into entity/pairing regions, orthogonal to the JSON object structure. Membership itself lives on each property (`entity_region`); this half says what each region IS. Absent = never mapped, and every property belongs to its host object. */
+            /** @description Entity map region registry (issue #160): the logical partition of every attribute path into entity/pairing regions, orthogonal to the JSON object structure. Membership itself lives on each attribute (`entity_region`); this half says what each region IS. Absent = never mapped, and every attribute belongs to its host object. */
             $entity_map?: components["schemas"]["EntityMap"] | null;
             /**
              * $Enums
-             * @description Reusable closed value sets, referenced from properties via $ref: '#/$enums/Name'. Kept out of $defs so the 'a $defs ref is a relationship' invariant of the entity layer holds unchanged.
+             * @description Reusable closed value sets, referenced from attributes via $ref: '#/$enums/Name'. Kept out of $defs so the 'a $defs ref is a relationship' invariant of the entity layer holds unchanged.
              */
             $enums?: {
                 [key: string]: components["schemas"]["EnumDefinition"];
@@ -15223,6 +15786,8 @@ export type components = {
              * @default https://json-schema.org/draft/2020-12/schema
              */
             $schema: string;
+            /** @description The database the schema was generated from, as its source rules read it (#286). Absent = no rule: every value comes from the input or a model. */
+            $source?: components["schemas"]["SchemaSource"] | null;
             /**
              * Expertise Domains
              * @description Map of expertise key to domain definition with display name and description. Empty is legal and means 'no domain routing': an imported schema has none, and the strategy selector reads zero domains as single_pass. Generation always populates it.
@@ -15230,7 +15795,7 @@ export type components = {
             expertise_domains?: {
                 [key: string]: components["schemas"]["ExpertiseDomain"];
             };
-            /** @description The root entity definition with its properties */
+            /** @description The root entity definition with its attributes and relationships */
             root: components["schemas"]["EntityDefinition-Output"];
         };
         /** GenerateSampleRequest */
@@ -15250,14 +15815,14 @@ export type components = {
             enable_web_search: boolean;
             /**
              * Existing Samples
-             * @description Extend a set of samples the caller already holds: every new sample reproduces the first existing sample's exact field set (pinned on the wire, no ambiguity check or restructuring — the shape is yours), and the instances already in the set are excluded from the new ones. Only the new samples are returned. Knowledge path only: refused with attachment_ids; request becomes optional context. Refused when the first sample is too large or too deep to pin (400).
+             * @description Extend a set of samples the caller already holds: every new sample reproduces the first existing sample's exact attributes and relationships (pinned on the wire, no ambiguity check or restructuring — the shape is yours), and the instances already in the set are excluded from the new ones. Only the new samples are returned. Knowledge path only: refused with attachment_ids; request becomes optional context. Refused when the first sample is too large or too deep to pin (400).
              */
             existing_samples?: {
                 [key: string]: unknown;
             }[] | null;
             /**
              * Language
-             * @description Output language code for generated sample values AND field names (e.g. 'en', 'fr'); an explicit code applies even when the attachment is in another language. Omitted (or 'auto', the default) → the generator follows the language the request itself is written in (the request text and named typical instances), else the attached document's language, else English.
+             * @description Output language code for generated sample values AND attribute names (e.g. 'en', 'fr'); an explicit code applies even when the attachment is in another language. Omitted (or 'auto', the default) → the generator follows the language the request itself is written in (the request text and named typical instances), else the attached document's language, else English.
              */
             language?: string | null;
             /**
@@ -15268,7 +15833,7 @@ export type components = {
             model: string;
             /**
              * Naming Convention
-             * @description Field naming convention: 'auto', 'snake_case', or 'camelCase'
+             * @description Naming convention of the attributes and relationships: 'auto', 'snake_case', or 'camelCase'
              * @default auto
              */
             naming_convention: string;
@@ -15279,13 +15844,13 @@ export type components = {
             reasoning_effort?: ("low" | "medium" | "high") | null;
             /**
              * Request
-             * @description What the sample should contain, in free text: the kind of entity (optionally a specific instance), the properties it must include, size/depth budgets, structural preferences. Binding for the generation — it overrides the generator's default choices; only the output contract (JSON-only, naming convention, quantity units, single-language samples, one instance per sample) cannot be overridden. The NUMBER of samples is sample_count, never part of this text: a request for 'three samples' does not produce three — each sample is exactly one instance. When the request is materially ambiguous the job may pause on clarification questions (see auto_answer). Required unless attachment_ids is set, where the attached document is the request and this text only narrows it.
+             * @description What the sample should contain, in free text: the kind of entity (optionally a specific instance), the attributes and relationships it must include, size/depth budgets, structural preferences. Binding for the generation — it overrides the generator's default choices; only the output contract (JSON-only, naming convention, quantity units, single-language samples, one instance per sample) cannot be overridden. The NUMBER of samples is sample_count, never part of this text: a request for 'three samples' does not produce three — each sample is exactly one instance. When the request is materially ambiguous the job may pause on clarification questions (see auto_answer). Required unless attachment_ids is set, where the attached document is the request and this text only narrows it.
              * @default
              */
             request: string;
             /**
              * Sample Count
-             * @description How many samples of this entity type to generate in one job. Sample 1 defines the field set (full pipeline incl. the ambiguity check) and names the instances for the remaining slots; samples 2..N are parallel follow-up turns that keep the same fields and fill values for their named instance. Forced to 1 whenever attachment_ids is set. With existing_samples it is the number of NEW samples, and the set may not exceed 20.
+             * @description How many samples of this entity type to generate in one job. Sample 1 defines the attributes and relationships (full pipeline incl. the ambiguity check) and names the instances for the remaining slots; samples 2..N are parallel follow-up turns that keep the same attributes and relationships and fill values for their named instance. Forced to 1 whenever attachment_ids is set. With existing_samples it is the number of NEW samples, and the set may not exceed 20.
              * @default 1
              */
             sample_count: number;
@@ -15304,6 +15869,13 @@ export type components = {
             cost_usd?: number | null;
             /** @description Business-model runs only: what the sources hold and the schema does not. */
             coverage?: components["schemas"]["SourceCoverage"] | null;
+            /**
+             * Database Sample
+             * @description Generated from a database (#263): the rows read of each table, and the columns some of them hold a value in
+             */
+            database_sample?: {
+                [key: string]: components["schemas"]["DatabaseSampleTable"];
+            } | null;
             /** Error Message */
             error_message?: string | null;
             /** Expertise Count */
@@ -15321,8 +15893,8 @@ export type components = {
             processing_time_ms?: number | null;
             /** Record Id */
             record_id?: string | null;
-            /** Sample Property Count */
-            sample_property_count?: number | null;
+            /** Sample Attribute Count */
+            sample_attribute_count?: number | null;
             schema?: components["schemas"]["GeneratedJsonSchema-Output"] | null;
             /**
              * Schema Id
@@ -15350,15 +15922,42 @@ export type components = {
             warnings?: string[] | null;
         };
         /**
+         * GenerationDatabaseSource
+         * @description The database a schema is generated from.
+         */
+        GenerationDatabaseSource: {
+            /**
+             * Database Id
+             * Format: uuid
+             * @description Database Sync whose ee-database client reads it
+             */
+            database_id: string;
+            /**
+             * Excluded Columns
+             * @description Columns left out, as `table.column`: never sampled, so their values never reach the model provider, and no attribute carries them. A primary-key column, and a column of a foreign key to a table read, cannot be left out — the structure is read from them
+             */
+            excluded_columns?: string[];
+            /**
+             * Root
+             * @description With the structure kept: the root table, each entity one of its rows. It must be a possible root of the tables read — no table read owns its rows, and it does not only pair two others (`POST /databases/{id}/catalog/structure` lists them). Omitted = the one holding the most lists, then the one reaching the most tables. Only the tables a row of the root reaches are read
+             */
+            root?: string | null;
+            /**
+             * Tables
+             * @description The tables to read; empty = every table of the client's schema
+             */
+            tables?: string[];
+        };
+        /**
          * GroupEntity
          * @description An entity several schemas of the group have.
          */
         GroupEntity: {
             /**
-             * Common Properties
-             * @description The properties at least two schemas have (`address.zip`), and those that have them: an edit of one is written to each
+             * Common Attributes
+             * @description The attributes and relationships at least two schemas have (`address.zip`), and those that have them: an edit of one is written to each
              */
-            common_properties: {
+            common_attributes: {
                 [key: string]: string[];
             };
             /**
@@ -15379,7 +15978,7 @@ export type components = {
             /**
              * Database Id
              * Format: uuid
-             * @description The assigned database sync to claim
+             * @description The assigned Database Sync to claim
              */
             database_id: string;
         };
@@ -15408,19 +16007,19 @@ export type components = {
             server_url: string;
             /**
              * Suggested Database Name
-             * @description Snake_cased registration name, followed by `__<n>` after the n-th change of target database — the conventional physical database name the host composes with its base DSN (locally overridable)
+             * @description Snake_cased Database Sync name, followed by `__<n>` after the n-th change of target database — the conventional physical database name the host composes with its base DSN (locally overridable)
              */
             suggested_database_name: string;
             /**
              * Target Generation
-             * @description How many times the registration's target database was changed; a local profile claimed at another value belongs to the previous target
+             * @description How many times the Database Sync's target database was changed; a local profile claimed at another value belongs to the previous target
              * @default 0
              */
             target_generation: number;
         };
         /**
          * HostRegistrationReport
-         * @description What a sync host reported about one registration it could not start
+         * @description What a sync host reported about one Database Sync it could not start
          *     (ee-database >= 1.9.0). Kept on the host's live session only: a host that
          *     reconnects reports again as it retries.
          */
@@ -15473,26 +16072,27 @@ export type components = {
          * @description Scoping verdict for one relationship site (issue #116).
          *
          *     `mixed=False` is the clean marker (no chip) — the analog of level="low".
-         *     A mixed site's fields split into facts the related entity carries on its
+         *     A mixed site's attributes split into facts the related entity carries on its
          *     own and facts about the pairing with the parent; the remedy is structural
-         *     (nest the entity fields into a subobject), so the finding survives
-         *     description edits and is invalidated only by a change to the item's field
-         *     set — which consumers detect by comparing against the recorded fields.
+         *     (nest the entity attributes into a subobject), so the finding survives
+         *     description edits and is invalidated only by a change to the item's
+         *     attribute set — which consumers detect by comparing against the recorded
+         *     `fields`.
          */
         IdentityScopingFinding: {
             /**
              * Entity Carrier
-             * @description Set when that subobject ALREADY exists on the item: the entity fields are misplaced beside it and belong inside it
+             * @description Set when that subobject ALREADY exists on the item: the entity attributes are misplaced beside it and belong inside it
              */
             entity_carrier?: string | null;
             /**
              * Entity Fields
-             * @description Fields that are facts about the related entity itself
+             * @description Attributes that are facts about the related entity itself
              */
             entity_fields?: string[];
             /**
              * Mixed
-             * @description True when the item mixes entity-intrinsic and pair-scoped fields
+             * @description True when the item mixes entity-intrinsic and pair-scoped attributes
              */
             mixed: boolean;
             /**
@@ -15503,7 +16103,7 @@ export type components = {
             note: string;
             /**
              * Pair Fields
-             * @description Fields that are facts about the pairing with the parent
+             * @description Attributes that are facts about the pairing with the parent
              */
             pair_fields?: string[];
             /**
@@ -15513,7 +16113,7 @@ export type components = {
             path: string;
             /**
              * Suggested Entity Name
-             * @description snake_case name of the subobject the entity fields belong in
+             * @description snake_case name of the subobject the entity attributes belong in
              */
             suggested_entity_name?: string | null;
         };
@@ -15525,26 +16125,27 @@ export type components = {
          *     Written by the schema analysis (the same pass as `ambiguity`), NEVER
          *     by the generation/edit LLM (stripped from every prompt). Its lifecycle
          *     deliberately DIVERGES from `ambiguity`: the remedy is structural
-         *     (nest the entity fields into a subobject and regenerate), so a description
-         *     edit does not clear it — only a change to the item's field set does. The
-         *     recorded `fields` are the self-invalidation fingerprint: every consumer
-         *     treats the flag as absent when they no longer match the item's fields.
+         *     (nest the entity attributes into a subobject and regenerate), so a
+         *     description edit does not clear it — only a change to the item's attributes
+         *     and relationships does. The recorded `fields` are the self-invalidation fingerprint: every
+         *     consumer treats the flag as absent when they no longer match the item's
+         *     attributes and relationships.
          *     `mixed=False` is a clean marker (no chip) driving incremental re-analysis.
          */
         IdentityScopingInfo: {
             /**
              * Entity Carrier
-             * @description Set when that subobject ALREADY exists on the item: the entity fields are misplaced beside it and belong inside it
+             * @description Set when that subobject ALREADY exists on the item: the entity attributes are misplaced beside it and belong inside it
              */
             entity_carrier?: string | null;
             /**
              * Entity Fields
-             * @description Fields that are facts about the related entity itself
+             * @description Attributes that are facts about the related entity itself
              */
             entity_fields?: string[];
             /**
              * Fields
-             * @description The item field names this verdict was rendered on — compare to the current fields; a mismatch invalidates the flag
+             * @description The item's attribute and relationship names this verdict was rendered on — compare to the current ones; a mismatch invalidates the flag
              */
             fields?: string[];
             /**
@@ -15559,12 +16160,12 @@ export type components = {
             note?: string | null;
             /**
              * Pair Fields
-             * @description Fields that are facts about the pairing with the parent
+             * @description Attributes that are facts about the pairing with the parent
              */
             pair_fields?: string[];
             /**
              * Suggested Entity Name
-             * @description snake_case name of the subobject the entity fields belong in
+             * @description snake_case name of the subobject the entity attributes belong in
              */
             suggested_entity_name?: string | null;
         };
@@ -15572,23 +16173,23 @@ export type components = {
          * IdentityUnderidentifiesWarning
          * @description A shared-row overwrite in which EVERY compared non-key value disagreed.
          *
-         *     An update touches some fields; a write that agrees with the stored state on
+         *     An update touches some attributes; a write that agrees with the stored state on
          *     nothing but the identity text itself is a different real-world object
          *     wearing the same name (issue #118 — five stadiums named 'Olympic Stadium'
          *     collapsing onto one row). The write still went through — last write wins is
          *     the contract, and blocking would be just as wrong for a genuine correction —
          *     but the pattern is promoted from a routine conflict entry to this explicit
          *     verdict: the schema's identity under-identifies. The fix is identity, not
-         *     data: compose a disambiguating property into the identity
+         *     data: compose a disambiguating attribute into the identity
          *     (semantic_source_keys — e.g. the location for places, the parent for parts),
          *     or curate the concept on the Semantic IDs page. The sibling
-         *     shared_entity_conflicts entry at the same path carries the field-level
+         *     shared_entity_conflicts entry at the same path carries the attribute-level
          *     evidence.
          */
         IdentityUnderidentifiesWarning: {
             /**
              * Compared Fields
-             * @description Non-key fields both payloads answered — every one of them disagreed
+             * @description Non-key attributes both payloads answered — every one of them disagreed
              */
             compared_fields: number;
             /** Entity Type */
@@ -15618,14 +16219,14 @@ export type components = {
         IgnoredKeyword: {
             /**
              * Hint
-             * @description Why it was dropped and where it belongs — e.g. a property flag placed on an object names the property level it is read at.
+             * @description Why it was dropped and where it belongs — e.g. an attribute flag placed on an object names the attribute level it is read at.
              */
             hint: string;
             /** Keyword */
             keyword: string;
             /**
              * Path
-             * @description Property-tool path of the node that carried the keyword: '' for the document root, dot-separated property paths with `[]` entering an array item, `$defs.Type` / `$enums.Name` for named definitions.
+             * @description Attribute-tool path of the node that carried the keyword: '' for the document root, dot-separated attribute paths with `[]` entering an array item, `$defs.Type` / `$enums.Name` for named definitions.
              */
             path: string;
         };
@@ -15656,9 +16257,16 @@ export type components = {
             deleted: number;
             /**
              * Imported
+             * @description Results of the payload now stored
              * @default 0
              */
             imported: number;
+            /**
+             * Unchanged
+             * @description Of `imported`, the results the scenario already held with the same values: left as they were
+             * @default 0
+             */
+            unchanged: number;
         };
         /**
          * ImportedBenchmarkResult
@@ -15743,7 +16351,9 @@ export type components = {
         };
         /**
          * ImportResult
-         * @description Result of importing configuration.
+         * @description Result of importing configuration. Each count names the rows the import
+         *     created or changed: a row that already held the file's values is left as it
+         *     was, and counted nowhere.
          */
         ImportResult: {
             /** Errors */
@@ -15760,6 +16370,7 @@ export type components = {
             models_updated: number;
             /**
              * Overrides Imported
+             * @description Overrides created or changed
              * @default 0
              */
             overrides_imported: number;
@@ -15775,6 +16386,7 @@ export type components = {
             providers_updated: number;
             /**
              * Specs Imported
+             * @description Specs created or changed
              * @default 0
              */
             specs_imported: number;
@@ -15943,7 +16555,7 @@ export type components = {
             credit: number;
             /**
              * Holder
-             * @description The type that property sits on
+             * @description The type that attribute or relationship sits on
              */
             holder?: string | null;
             /** Id */
@@ -15955,7 +16567,7 @@ export type components = {
             note: string;
             /**
              * Path
-             * @description The property that holds it; null = no home
+             * @description The attribute or relationship that holds it; null = no home
              */
             path?: string | null;
             /** Right Entity */
@@ -16116,7 +16728,7 @@ export type components = {
              * @description The root or shared entities they have in common with this one
              */
             common_entities: string[];
-            /** @description The database sync they feed */
+            /** @description The Database Sync they feed */
             database?: components["schemas"]["SchemaRef"] | null;
             /**
              * Refused
@@ -16149,7 +16761,7 @@ export type components = {
             linked_at: string;
             /**
              * Publish State
-             * @description The linked schema's publish state: 'unpublished' (linked but never published — nothing reaches this replica yet), 'in_sync' or 'dirty' (working-copy changes pending publish)
+             * @description The linked schema's publish state: 'unpublished' (linked but never published — nothing reaches this user database yet), 'in_sync' or 'dirty' (working-copy changes pending publish)
              * @default in_sync
              */
             publish_state: string;
@@ -16296,6 +16908,13 @@ export type components = {
             /** Refresh Token */
             refresh_token: string;
             user: components["schemas"]["UserResponse"];
+        };
+        /** LostColumn */
+        LostColumn: {
+            /** Column */
+            column: string;
+            /** Table */
+            table: string;
         };
         /**
          * ManualLimitRequest
@@ -16480,6 +17099,11 @@ export type components = {
             action_taken?: string | null;
             /** Composite Key */
             composite_key: string;
+            /**
+             * Embedding Dimensions
+             * @description An embedding model only: the size of the vector its one probe call returned. Its probe measures nothing else — `flags` stays empty, and `route_capabilities` holds the `embeddings` route alone, with no capability.
+             */
+            embedding_dimensions?: number | null;
             /**
              * Error Message
              * @description Unreachable: the first route's baseline failure. Reachable: the baselines of routes that failed transiently, joined — whether those endpoints serve the model is undecided, so flags and route_capabilities are empty and nothing was persisted. An undecided capability probe is not an error: it is left out of the persisted verdicts.
@@ -16745,7 +17369,7 @@ export type components = {
          *     round-trips with its original reason instead of a generic re-stamp on import.
          *
          *     `override` is the global override row a system admin's edits created on
-         *     this base row (NULL = field not overridden). Only `/catalog` fills it —
+         *     this base row (NULL = not overridden). Only `/catalog` fills it —
          *     the portable `/export` file leaves the tuning layer out.
          */
         ModelExport: {
@@ -16835,7 +17459,7 @@ export type components = {
         ModelOverrideBaseSnapshot: {
             /**
              * Field Values
-             * @description Base values for fields that are overridden (subset of model fields).
+             * @description Base values for attributes that are overridden (subset of the model's attributes).
              */
             field_values?: {
                 [key: string]: unknown;
@@ -16886,7 +17510,7 @@ export type components = {
             created_by_email?: string | null;
             /**
              * Field Values
-             * @description Sparse {column: override_value} dict; one entry per overridden field
+             * @description Sparse {column: override_value} dict; one entry per overridden column
              */
             field_values: {
                 [key: string]: unknown;
@@ -16970,7 +17594,7 @@ export type components = {
             canonical_key?: string | null;
             /**
              * Capabilities
-             * @description The route-keyed capability map: route -> {capability: verdict}. Claims (sync sources, a human edit) sit under '*' and carry no endpoint; measurements sit under the route they were taken on. Sent only for a model measured on at least one route: without a measurement the map holds nothing but the '*' claims, which the flat `supports_*` fields (the union across routes) already carry.
+             * @description The route-keyed capability map: route -> {capability: verdict}. Claims (sync sources, a human edit) sit under '*' and carry no endpoint; measurements sit under the route they were taken on. Sent only for a model measured on at least one route: without a measurement the map holds nothing but the '*' claims, which the flat `supports_*` attributes (the union across routes) already carry.
              */
             capabilities?: {
                 [key: string]: {
@@ -17616,7 +18240,7 @@ export type components = {
             cost_usd?: number | null;
             /**
              * Declared Unknown Fields
-             * @description Field paths the model declared it could not answer; null when not captured
+             * @description Attribute paths the model declared it could not answer; null when not captured
              */
             declared_unknown_fields?: string[] | null;
             /** Input Tokens */
@@ -17905,7 +18529,7 @@ export type components = {
          *     The entity map's structural upgrade: a region whose members sit flat in
          *     some object (`product_id`, `product_name` on an order line — judgment C)
          *     becomes a real nested object named after it, carrying every region that
-         *     hangs from it along (its maker's fields move with the product's), the
+         *     hangs from it along (its maker's attributes move with the product's), the
          *     pair facts staying on the host. A region represented by compact scalar
          *     occurrences instead becomes one shared `$defs` object: a scalar is a 1-1
          *     ref and every primitive array item is an N-valued ref. All occurrences of
@@ -17947,7 +18571,7 @@ export type components = {
             schema_id?: string | null;
             /**
              * Strip Prefix
-             * @description Drop the region's name tokens from the moved fields (`product_name` → `name` inside `product`)
+             * @description Drop the region's name tokens from the moved attributes (`product_name` → `name` inside `product`)
              * @default true
              */
             strip_prefix: boolean;
@@ -17961,7 +18585,7 @@ export type components = {
             applied: boolean;
             /**
              * Moved
-             * @description Original names of the fields that moved into it
+             * @description Original names of the attributes that moved into it
              */
             moved?: string[];
             /** Notes */
@@ -18158,7 +18782,7 @@ export type components = {
             record_retention_days?: number | null;
             /**
              * Required Contact Fields
-             * @description The fields that must all be filled in to have the prompt quotas reset
+             * @description The attributes that must all be filled in to have the prompt quotas reset
              */
             required_contact_fields?: string[];
             /** Schema Retention Days */
@@ -18288,11 +18912,11 @@ export type components = {
         };
         /**
          * OrganizationUpdate
-         * @description Partial update of organization information. Omitted fields are left unchanged;
+         * @description Partial update of organization information. Omitted attributes are left unchanged;
          *     explicit nulls clear the value. Slug is intentionally not updatable here (tunnel
          *     hostnames embed it) — only the account-type switch may rename it. Requires owner+ role.
          *
-         *     A retention field set above the plan's ceiling is refused with HTTP 402 (see
+         *     A retention period set above the plan's ceiling is refused with HTTP 402 (see
          *     `check_retention_limits`); an explicit null means keep forever, which the same
          *     ceiling governs.
          */
@@ -18469,6 +19093,43 @@ export type components = {
             id: string;
         };
         /**
+         * PerformanceStatsByAttributeCount
+         * @description Aggregated performance statistics grouped by the number of attributes and
+         *     relationships of the schema.
+         */
+        PerformanceStatsByAttributeCount: {
+            /**
+             * Attribute Count
+             * @description Number of attributes and relationships of the schema
+             */
+            attribute_count: number;
+            /**
+             * Avg Cost Usd
+             * @description Average cost in USD
+             */
+            avg_cost_usd: number;
+            /**
+             * Avg Duration Ms
+             * @description Average processing time in ms
+             */
+            avg_duration_ms: number;
+            /**
+             * Avg Input Tokens
+             * @description Average input tokens
+             */
+            avg_input_tokens: number;
+            /**
+             * Avg Output Tokens
+             * @description Average output tokens
+             */
+            avg_output_tokens: number;
+            /**
+             * Request Count
+             * @description Number of requests
+             */
+            request_count: number;
+        };
+        /**
          * PerformanceStatsByInputTokenRange
          * @description Aggregated performance statistics grouped by input token range.
          */
@@ -18592,46 +19253,15 @@ export type components = {
             total_duration_ms: number;
         };
         /**
-         * PerformanceStatsByPropertyCount
-         * @description Aggregated performance statistics grouped by schema property count.
-         */
-        PerformanceStatsByPropertyCount: {
-            /**
-             * Avg Cost Usd
-             * @description Average cost in USD
-             */
-            avg_cost_usd: number;
-            /**
-             * Avg Duration Ms
-             * @description Average processing time in ms
-             */
-            avg_duration_ms: number;
-            /**
-             * Avg Input Tokens
-             * @description Average input tokens
-             */
-            avg_input_tokens: number;
-            /**
-             * Avg Output Tokens
-             * @description Average output tokens
-             */
-            avg_output_tokens: number;
-            /**
-             * Property Count
-             * @description Number of properties in schema
-             */
-            property_count: number;
-            /**
-             * Request Count
-             * @description Number of requests
-             */
-            request_count: number;
-        };
-        /**
          * PerformanceStatsResponse
          * @description Complete performance statistics response.
          */
         PerformanceStatsResponse: {
+            /**
+             * By Attribute Count
+             * @description Stats grouped by the number of attributes and relationships of the schema (enrichment only)
+             */
+            by_attribute_count: components["schemas"]["PerformanceStatsByAttributeCount"][];
             /**
              * By Input Tokens
              * @description Stats grouped by input token range
@@ -18648,15 +19278,20 @@ export type components = {
              */
             by_model: components["schemas"]["PerformanceStatsByModel"][];
             /**
-             * By Property Count
-             * @description Stats grouped by schema property count (enrichment only)
-             */
-            by_property_count: components["schemas"]["PerformanceStatsByPropertyCount"][];
-            /**
              * Total Records
              * @description Total number of records analyzed
              */
             total_records: number;
+        };
+        /**
+         * PkShapesResponse
+         * @description The tables a schema would project under each primary-key strategy, for
+         *     comparison of the two shapes in the form that creates a Database Sync. Keys
+         *     are stamped as creating a Database Sync would stamp them; nullability is the default rung's.
+         */
+        PkShapesResponse: {
+            natural: components["schemas"]["RelationalMapResponse"];
+            surrogate: components["schemas"]["RelationalMapResponse"];
         };
         /**
          * PlansWithContext
@@ -18673,6 +19308,237 @@ export type components = {
             plans: components["schemas"]["SubscriptionPlanWithLimits"][];
             /** Subscription Period End */
             subscription_period_end?: string | null;
+        };
+        /**
+         * PlaygroundHistoryItem
+         * @description One Playground run in the history list — enough to show the row. The
+         *     prompts, answer and wire schema load with the run itself
+         *     (GET /api/playground/history/{id}).
+         */
+        PlaygroundHistoryItem: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Model Composite Key */
+            model_composite_key: string;
+            /** Model Name */
+            model_name: string;
+            /** Success */
+            success: boolean;
+            /**
+             * User Prompt Preview
+             * @description The user prompt's first 80 characters
+             */
+            user_prompt_preview: string;
+        };
+        /**
+         * PlaygroundHistoryModel
+         * @description A model the organization's live Playground history contains.
+         */
+        PlaygroundHistoryModel: {
+            /** Composite Key */
+            composite_key: string;
+            /** Name */
+            name: string;
+        };
+        /** PlaygroundHistoryResponse */
+        PlaygroundHistoryResponse: {
+            /**
+             * Models
+             * @description Every model of the organization's live history, whatever the `model` filter — the filter's options
+             */
+            models: components["schemas"]["PlaygroundHistoryModel"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Records */
+            records: components["schemas"]["PlaygroundHistoryItem"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * PlaygroundRequest
+         * @description One prompt to send to one model.
+         */
+        PlaygroundRequest: {
+            /**
+             * Attachment Ids
+             * @description Optional uploaded attachments (UUIDs from POST /api/attachments).
+             */
+            attachment_ids?: string[] | null;
+            /**
+             * Language
+             * @description Language for the response
+             * @default en
+             */
+            language: string;
+            /**
+             * Model
+             * @description Model composite key (e.g., 'anthropic::claude-3-opus')
+             */
+            model: string;
+            /**
+             * Output Schema
+             * @description Optional example JSON describing the desired output structure, or a JSON Schema. When provided, the model is asked to produce structured output matching its shape (attribute names and inferred types); the schema it becomes on the wire comes back as `wire_output_schema`.
+             */
+            output_schema?: {
+                [key: string]: unknown;
+            } | unknown[] | null;
+            /**
+             * Source Record Id
+             * @description The record this run replays — the one last reloaded into the Playground. Kept only when the caller's organization has that record
+             */
+            source_record_id?: string | null;
+            /**
+             * System Prompt
+             * @description System prompt to set the context/role for the model
+             * @default
+             */
+            system_prompt: string;
+            /**
+             * User Prompt
+             * @description User prompt to send to the model
+             */
+            user_prompt: string;
+        };
+        /**
+         * PlaygroundResponse
+         * @description The run of one prompt.
+         */
+        PlaygroundResponse: {
+            /** Cost Usd */
+            cost_usd?: number | null;
+            /** Error Message */
+            error_message?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Input Tokens */
+            input_tokens?: number | null;
+            /** Model */
+            model: string;
+            /** Output Tokens */
+            output_tokens?: number | null;
+            /** Processing Time Ms */
+            processing_time_ms?: number | null;
+            /**
+             * Response
+             * @description The answer: the structured output as indented JSON when an output schema was given, else the model's text; on a failed call, what the model last sent
+             */
+            response?: string | null;
+            /** Success */
+            success: boolean;
+            /**
+             * Wire Output Schema
+             * @description The output schema as the provider received it, read from the request sent on the wire; null for a text answer
+             */
+            wire_output_schema?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * PlaygroundRun
+         * @description One Playground run, whole: what restoring it into the Playground reads.
+         */
+        PlaygroundRun: {
+            /**
+             * Cost Usd
+             * @description Cost in USD
+             */
+            cost_usd?: number | null;
+            /**
+             * Created At
+             * @description When the record was created
+             */
+            created_at?: string | null;
+            /**
+             * Error Message
+             * @description Error message if failed
+             */
+            error_message?: string | null;
+            /**
+             * Id
+             * @description Record ID (assigned on save)
+             */
+            id?: string | null;
+            /**
+             * Input Tokens
+             * @description Input tokens used
+             */
+            input_tokens?: number | null;
+            /**
+             * Language
+             * @description Language code for the response
+             * @default en
+             */
+            language: string;
+            /**
+             * Model Composite Key
+             * @description Model composite key (e.g., 'anthropic::claude-sonnet-4-5')
+             */
+            model_composite_key: string;
+            /**
+             * Model Name
+             * @description Display name of the model
+             */
+            model_name: string;
+            /**
+             * Output Schema
+             * @description The Output Schema tab's content: an example JSON or a JSON Schema; null for a text answer
+             */
+            output_schema?: {
+                [key: string]: unknown;
+            } | unknown[] | null;
+            /**
+             * Output Tokens
+             * @description Output tokens generated
+             */
+            output_tokens?: number | null;
+            /**
+             * Processing Time Ms
+             * @description Processing time in ms
+             */
+            processing_time_ms?: number | null;
+            /**
+             * Response
+             * @description The answer: the structured output as indented JSON when an output schema was given, else the model's text; on a failed call, what the model last sent
+             */
+            response?: string | null;
+            /**
+             * Source Record Id
+             * @description The record this run replays — the one last reloaded into the Playground; null when none was, or once that record is deleted
+             */
+            source_record_id?: string | null;
+            /**
+             * Success
+             * @description Whether execution succeeded
+             * @default false
+             */
+            success: boolean;
+            /**
+             * System Prompt
+             * @description System prompt used
+             */
+            system_prompt?: string | null;
+            /**
+             * User Prompt
+             * @description User prompt that was executed
+             */
+            user_prompt: string;
+            /**
+             * Wire Output Schema
+             * @description The output schema as the provider received it, read from the request sent on the wire; null for a text answer
+             */
+            wire_output_schema?: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * PricingSourceInfo
@@ -18844,7 +19710,7 @@ export type components = {
         ProjectionMigrationRequest: {
             /**
              * Confirm Transforms
-             * @description Confirm transform-grade drift (re-key, column type): the migration runs against the replica's own data, so it is never applied implicitly
+             * @description Confirm transform-grade drift (re-key, column type): the migration runs against the user database's own data, so it is never applied implicitly
              * @default false
              */
             confirm_transforms: boolean;
@@ -18862,66 +19728,12 @@ export type components = {
             message: string;
         };
         /**
-         * PromptHistoryItem
-         * @description One playground run in the history list — enough to show the row. The
-         *     prompts, response and wire schema load with the run itself
-         *     (GET /api/custom-prompt/history/{id}).
-         */
-        PromptHistoryItem: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Model Composite Key */
-            model_composite_key: string;
-            /** Model Name */
-            model_name: string;
-            /** Success */
-            success: boolean;
-            /**
-             * User Prompt Preview
-             * @description The user prompt's first 80 characters
-             */
-            user_prompt_preview: string;
-        };
-        /**
-         * PromptHistoryModel
-         * @description A model the organization's live playground history contains.
-         */
-        PromptHistoryModel: {
-            /** Composite Key */
-            composite_key: string;
-            /** Name */
-            name: string;
-        };
-        /** PromptHistoryResponse */
-        PromptHistoryResponse: {
-            /**
-             * Models
-             * @description Every model of the organization's live history, whatever the `model` filter — the filter's options
-             */
-            models: components["schemas"]["PromptHistoryModel"][];
-            /** Page */
-            page: number;
-            /** Page Size */
-            page_size: number;
-            /** Records */
-            records: components["schemas"]["PromptHistoryItem"][];
-            /** Total */
-            total: number;
-        };
-        /**
          * PropertySchema
-         * @description JSON Schema property with enrichment annotations.
+         * @description An attribute or a relationship (an entry of JSON Schema `properties`) with
+         *     enrichment annotations.
          *
          *     **The wire form and this form differ on purpose** (see `_to_wire` /
-         *     `_from_wire`). Conformance is a property of the DOCUMENT — what is stored,
+         *     `_from_wire`). Conformance is a trait of the DOCUMENT — what is stored,
          *     shown and handed to a validator — while `type` + `nullable` + `multilingual`
          *     as three orthogonal scalars is the better representation to compute with:
          *     one comparison instead of a list membership test, at 161 `prop.type == "x"`
@@ -18951,40 +19763,45 @@ export type components = {
             $ref?: string | null;
             /**
              * Additionalproperties
-             * @description True = this object property is FREE-FORM: the enrichment returns whatever JSON the `description` asks for, with no per-key contract, and the projection stores it whole in one JSON column (JSONB on PostgreSQL, checked JSON text on SQL Server). For the part of an entity whose shape is genuinely open — a raw payload, a vendor blob, notes whose keys differ per instance.
+             * @description True = this object attribute is FREE-FORM: the enrichment returns whatever JSON the `description` asks for, with no per-key contract, and the projection stores it whole in one JSON column (JSONB on PostgreSQL, checked JSON text on SQL Server). For the part of an entity whose shape is genuinely open — a raw payload, a vendor blob, notes whose keys differ per instance.
              *
-             *     Object properties only, and mutually exclusive with `properties`: a site is either a typed object or a free-form one. JSON Schema itself composes the two ('these keys, plus anything'), but a half-typed site is neither reviewable as a contract nor storable as one column, so this codebase refuses the mix (validate_free_form).
+             *     Object attributes only, and mutually exclusive with `properties`: a site is either a typed object or a free-form one. JSON Schema itself composes the two ('these keys, plus anything'), but a half-typed site is neither reviewable as a contract nor storable as one column, so this codebase refuses the mix (validate_free_form).
              *
-             *     The description carries the ENTIRE contract — it is the only thing the model is given — so a free-form property with a vague description returns vague JSON. Identity and shape flags are refused on it (identifying, database_key, semantic_id, unique_group, index, db_type, format, pattern, multilingual): a document nothing indexes cannot be an identity, and last-write-wins replaces it whole — there is no per-key merge.
+             *     The description carries the ENTIRE contract — it is the only thing the model is given — so a free-form attribute with a vague description returns vague JSON. Identity and shape flags are refused on it (identifying, database_key, semantic_id, unique_group, index, db_type, format, pattern, multilingual): a document nothing indexes cannot be an identity, and last-write-wins replaces it whole — there is no per-key merge.
              *
              *     NOTE: it makes strict structured output impossible for the WHOLE schema (agent_factory._output_type_allows_strict) — strict mode rewrites `additionalProperties` to false, which would make the dynamic keys unemittable. Strict is off by default, so this only bites a run that asked for it.
              */
             additionalProperties?: boolean | null;
-            /** @description Advisory: this property's name, read against its parent, admits more than one meaning (or none at all) — so the enriching model may answer a different question than intended. Written by the ambiguity analyzer post-generation; stripped from every LLM prompt; dropped when the property is renamed, removed, or its description edited. Absent = never analyzed. */
+            /** @description Advisory: the name of this attribute or relationship, read against its parent, admits more than one meaning (or none at all) — so the enriching model may answer a different question than intended. Written by the ambiguity analyzer post-generation; stripped from every LLM prompt; dropped when it is renamed, removed, or its description edited. Absent = never analyzed. */
             ambiguity?: components["schemas"]["AmbiguityInfo"] | null;
             /**
              * Database Key
-             * @description True = this property is part of its containing object's Database key: the upsert conflict target and DDL unique index shared by all schema databases (docs/ENTITY_LAYER.md). Proposed by the flags step at schema generation and finalized by the stamping ladder (semantic_id → Id-like field → natural keys, which also backfills legacy schemas at link time); must be scalar (multilingual allowed — projects a '{prop}_key' companion column); required at write time. Stripped from every LLM prompt.
+             * @description True = this attribute is part of its containing object's Database key: the upsert conflict target and DDL unique index shared by all schema databases (docs/ENTITY_LAYER.md). Proposed by the flags step at schema generation and finalized by the stamping ladder (semantic_id → Id-like attribute → natural keys, which also backfills legacy schemas at link time); must be scalar (multilingual allowed — projects a '{prop}_key' companion column); required at write time. Stripped from every LLM prompt.
              */
             database_key?: boolean | null;
             /**
              * Database Key Reason
-             * @description Why this property was made a `database_key`, in the schema's own prose language — written by whatever stamped it (the link-time classification call, or the deterministic ladder). Review provenance only, never an input to any decision: it is stripped from every LLM prompt, ignored by the publish diff, and CLEARED the moment a human changes `database_key` by hand, which is exactly how the editor tells a proposal from your own choice. A set flag with no reason means a person set it.
+             * @description Why this attribute was made a `database_key`, in the schema's own prose language — written by whatever stamped it (the link-time classification call, or the deterministic ladder). Review provenance only, never an input to any decision: it is stripped from every LLM prompt, ignored by the publish diff, and CLEARED the moment a human changes `database_key` by hand, which is exactly how the editor tells a proposal from your own choice. A set flag with no reason means a person set it.
              */
             database_key_reason?: string | null;
             /**
              * Db Name
-             * @description Physical identifier segment this property contributes to a consumer database (docs/ENTITY_LAYER.md → physical naming). None = use the property name verbatim, which is the case for almost every property. On an OBJECT it renames the flattening prefix of the whole subtree — so every property of that object, and of its descendants, carries the same shortened prefix; on a scalar or array it renames just that column / child table. Stamped automatically when a flattened path would exceed the 63-byte identifier limit PostgreSQL truncates at (the strictest of the supported databases), and editable under each property row in the Database Sync page's Model tab. Once stamped it is NEVER recomputed: deleting the long property that forced it must not rename the columns its siblings already have.
+             * @description Physical identifier segment this attribute or relationship contributes to a consumer database (docs/ENTITY_LAYER.md → physical naming). None = use its own name verbatim, which is the case for almost every one of them. On an OBJECT it renames the flattening prefix of the whole subtree — so every attribute of that object, and of its descendants, carries the same shortened prefix; on a scalar or array it renames just that column / child table. Stamped automatically when a flattened path would exceed the 63-byte identifier limit PostgreSQL truncates at (the strictest of the supported databases), and editable under each row in the Database Sync page's Model tab. Once stamped it is NEVER recomputed: deleting the long attribute that forced it must not rename the columns its siblings already have.
              */
             db_name?: string | null;
             /**
              * Db Name Absolute
-             * @description True = this property's physical name DETACHES from its ancestors' flattening prefix: the column (or the child table, inside its entity's table name) is called exactly `db_name` or the property name, with no `parent_grandparent_` chain in front (docs/ENTITY_LAYER.md → physical naming). Absent/false = the normal rule, where every column of one object shares its prefix. An escape hatch for matching a column a consumer database already has, not a shortening tool — shortening belongs on the ancestor's `db_name`, which keeps the group together. Only meaningful on a property that actually inherits a prefix; on a detached ancestor the innermost flag wins. Migration-grade on a linked schema: publishing ships an ALTER … RENAME COLUMN.
+             * @description True = the physical name of this attribute or relationship DETACHES from its ancestors' flattening prefix: the column (or the child table, inside its entity's table name) is called exactly `db_name` or its own name, with no `parent_grandparent_` chain in front (docs/ENTITY_LAYER.md → physical naming). Absent/false = the normal rule, where every column of one object shares its prefix. An escape hatch for matching a column a consumer database already has, not a shortening tool — shortening belongs on the ancestor's `db_name`, which keeps the group together. Only meaningful on an attribute or relationship that actually inherits a prefix; on a detached ancestor the innermost flag wins. Migration-grade on a linked schema: publishing ships an ALTER … RENAME COLUMN.
              */
             db_name_absolute?: boolean | null;
             /**
+             * Db Table
+             * @description Many-to-many relationship only: the name of the table its pairs are written to. None = `<table>_<property>_links`. Set from the catalog when a schema is generated from an existing database; migration-grade on a linked schema
+             */
+            db_table?: string | null;
+            /**
              * Db Type
-             * @description Generic SQL type for this property's column in a consumer database (docs/ENTITY_LAYER.md → projection). None = 'auto': the default type map applies (string→TEXT, integer→BIGINT, …). Deliberately generic rather than dialect-specific — 'nvarchar' is SQL-Server-only and 'TIMESTAMPTZ' PostgreSQL-only, while one schema may feed databases of different dialects, so the renderer maps it per dialect. Proposed by the flags step at schema generation and bounded against the samples; changing it on a linked schema is migration-grade.
+             * @description Generic SQL type for this attribute's column in a consumer database (docs/ENTITY_LAYER.md → projection). None = 'auto': the default type map applies (string→TEXT, integer→BIGINT, …). Deliberately generic rather than dialect-specific — 'nvarchar' is SQL-Server-only and 'TIMESTAMPTZ' PostgreSQL-only, while one schema may feed databases of different dialects, so the renderer maps it per dialect. Proposed by the flags step at schema generation and bounded against the samples; changing it on a linked schema is migration-grade.
              */
             db_type?: ("text" | "varchar" | "char" | "uuid" | "date" | "timestamp" | "time" | "smallint" | "integer" | "bigint" | "numeric" | "double") | null;
             /**
@@ -18994,86 +19811,98 @@ export type components = {
             db_type_length?: number | null;
             /**
              * Description
-             * @description Human-readable description of what this property represents
+             * @description Human-readable description of what this attribute or relationship represents
              */
             description?: string | null;
             /**
              * Entity Region
-             * @description Entity map (issue #160): the id of the region this property belongs to — the logical entity or pairing its value states a fact about, which is NOT necessarily the object it physically sits in. Absent = unjudged, and the property belongs to its host object's region. The registry is `$entity_map` at the schema root. Written by the map builder, stripped from every LLM prompt; membership travels with the property, so a rename or a move carries it.
+             * @description Entity map (issue #160): the id of the region this attribute belongs to — the logical entity or pairing its value states a fact about, which is NOT necessarily the object it physically sits in. Absent = unjudged, and the attribute belongs to its host object's region. The registry is `$entity_map` at the schema root. Written by the map builder, stripped from every LLM prompt; membership travels with the attribute, so a rename or a move carries it.
              */
             entity_region?: string | null;
             /**
              * Entity Region Reason
-             * @description Only for a CROSS-OBJECT membership (the region is not the host object's): the evidence for moving this property's allegiance, in one sentence. Required there — a transfer with no recorded reason is refused, because a parent fact absorbed into a shared entity corrupts it for every other parent.
+             * @description Only for a CROSS-OBJECT membership (the region is not the host object's): the evidence for moving this attribute's allegiance, in one sentence. Required there — a transfer with no recorded reason is refused, because a parent fact absorbed into a shared entity corrupts it for every other parent.
              */
             entity_region_reason?: string | null;
             /**
              * Examples
-             * @description Example values for this property (native JSON types preserved)
+             * @description Example values for this attribute (native JSON types preserved)
              */
             examples?: (string | number | boolean)[] | null;
             /**
              * Expertise
-             * @description Expertise domain this property belongs to
+             * @description Expertise domain this attribute or relationship belongs to
              */
             expertise?: string | null;
             /**
              * Format
-             * @description Machine-checkable shape of a string property's value (JSON Schema 'format'). An ENRICHMENT contract: the dynamic output model enforces the shape (date → datetime.date, uuid → UUID, email/uri/ipv4/ipv6 → StringConstraints regex), so a malformed value ('9:00', 'not@ok', '999.0.0.1') is a validation error the model retries on; date-family and uuid additionally re-serialize into the canonical rendering. Detected from the sample values at schema generation and bounded against them (every value must prove the format, else it is dropped); the URI shape requires 'scheme://' so bare domains like 'example.com' stay plain strings. Also defaults the column type at link time (date→DATE, time→TIME, date-time→TIMESTAMP, uuid→UUID) unless db_type says otherwise; email/uri/ipv4/ipv6 stay TEXT. Mutually exclusive with pattern and with multilingual.
+             * @description Machine-checkable shape of a string attribute's value (JSON Schema 'format'). An ENRICHMENT contract: the dynamic output model enforces the shape (date → datetime.date, uuid → UUID, email/uri/ipv4/ipv6 → StringConstraints regex), so a malformed value ('9:00', 'not@ok', '999.0.0.1') is a validation error the model retries on; date-family and uuid additionally re-serialize into the canonical rendering. Detected from the sample values at schema generation and bounded against them (every value must prove the format, else it is dropped); the URI shape requires 'scheme://' so bare domains like 'example.com' stay plain strings. Also defaults the column type at link time (date→DATE, time→TIME, date-time→TIMESTAMP, uuid→UUID) unless db_type says otherwise; email/uri/ipv4/ipv6 stay TEXT. Mutually exclusive with pattern and with multilingual.
              */
             format?: ("date" | "time" | "date-time" | "uuid" | "email" | "uri" | "ipv4" | "ipv6") | null;
             /**
              * Identifying
-             * @description True = identifier field for entity lookup and array item deduplication, null = output-only field
+             * @description True = identifying attribute, for entity lookup and array item deduplication, null = output-only attribute
              */
             identifying?: boolean | null;
-            /** @description Advisory, relationship sites only: the item mixes the related entity's own facts with facts about the pairing (issue #116). Written by the schema analysis; stripped from every LLM prompt; survives description edits and self-invalidates when the item's field set changes. Absent = never analyzed. */
+            /** @description Advisory, relationship sites only: the item mixes the related entity's own facts with facts about the pairing (issue #116). Written by the schema analysis; stripped from every LLM prompt; survives description edits and self-invalidates when the item's attributes and relationships change. Absent = never analyzed. */
             identity_scoping?: components["schemas"]["IdentityScopingInfo"] | null;
             /**
              * Index
-             * @description Why this property's column should be indexed in consumer databases, stated as intent — never as a physical index type (btree/GiST is the renderer's per-dialect call; docs/ENTITY_LAYER.md → indexing). 'search': a consumer app substring-searches this text column (%text% in a search box) — string properties only; projects as a pg_trgm trigram index on PostgreSQL (per language on localized columns, uncapped), nothing on SQL Server; policy tier 'explicit'. Plain filter/sort btrees are NOT a per-property role: they are declared as entity-level query-shaped indexes (EntityDefinition.indexes), ordered like the query they serve. 'lat'/'lon' (+ optional 'alt'): one role of a geographic position — a complete pair under one parent object projects as one spatial index; a lone role emits nothing. 'range_start'/'range_end': one bound of an interval (validity period, band) — a complete pair projects as one overlap-queryable range index. None = no explicit request; identity properties (identifying/database_key are indexed by identity) and date-ish columns (indexed by type) keep their own derived classes. Every index is paid on each write, so this is a deliberate read/write trade, not a default. Proposed by the link-time classification pass — roles seeded from obvious names, bounded against the samples (coordinates in range, start <= end) — and curated in the Database Sync page's Model tab. Stripped from every enrichment prompt.
+             * @description Why this attribute's column should be indexed in consumer databases, stated as intent — never as a physical index type (btree/GiST is the renderer's per-dialect call; docs/ENTITY_LAYER.md → indexing). 'search': a consumer app substring-searches this text column (%text% in a search box) — string attributes only; projects as a pg_trgm trigram index on PostgreSQL (per language on localized columns, uncapped), nothing on SQL Server; policy tier 'explicit'. Plain filter/sort btrees are NOT a per-attribute role: they are declared as entity-level query-shaped indexes (EntityDefinition.indexes), ordered like the query they serve. 'lat'/'lon' (+ optional 'alt'): one role of a geographic position — a complete pair under one parent object projects as one spatial index; a lone role emits nothing. 'range_start'/'range_end': one bound of an interval (validity period, band) — a complete pair projects as one overlap-queryable range index. None = no explicit request; identity attributes (identifying/database_key are indexed by identity) and date-ish columns (indexed by type) keep their own derived classes. Every index is paid on each write, so this is a deliberate read/write trade, not a default. Proposed by the link-time classification pass — roles seeded from obvious names, bounded against the samples (coordinates in range, start <= end) — and curated in the Database Sync page's Model tab. Stripped from every enrichment prompt.
              */
             index?: ("search" | "lat" | "lon" | "alt" | "range_start" | "range_end") | null;
             /** @description For array types: schema of array items */
             items?: components["schemas"]["PropertySchema-Input"] | null;
             /**
              * Judge Floor
-             * @description Only on the semantic_id property, and only ever an OVERRIDE: similarity at or above which an existing concept is put to the identity judge. NOT a merge threshold — nothing merges on similarity; the judge decides, and below this floor there is simply no question worth asking. Omit it (the normal case) to follow the organization's default_judge_floor, else the platform default 0.55 — set here only for a concept type whose true duplicates are worded very differently from the rest of the schema's.
+             * @description Only on the semantic_id attribute, and only ever an OVERRIDE: similarity at or above which an existing concept is put to the identity judge. NOT a merge threshold — nothing merges on similarity; the judge decides, and below this floor there is simply no question worth asking. Omit it (the normal case) to follow the organization's default_judge_floor, else the platform default 0.55 — set here only for a concept type whose true duplicates are worded very differently from the rest of the schema's.
              */
             judge_floor?: number | null;
             /**
+             * Key Columns
+             * @description Reference to a shared entity: the column holding each of the target's key columns, `{target key column: column}` — on the holder's row, or in the pair table of a many-to-many relationship. None = `<property>_<key>`
+             */
+            key_columns?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Knowledge
+             * @description Who may complete this attribute when no source gives its value (#286): `private` — a fact of the business no model can know: the input's value is kept, else only an attached document can state it; `general` — a model's knowledge, a web search or a document; `recent` — a fact that changes often: asked as `general` is, a model's own knowledge of it may be dated without a web search or a document. Absent = general.
+             */
+            knowledge?: ("private" | "general" | "recent") | null;
+            /**
              * Language Discriminator
-             * @description True = this string property IS the language axis of its containing object: each sibling row of the parent array carries one language's values, discriminated by this ISO 639-1 code (language is the DATA, as in per-language description rows or official names). Proposed by the flags step at schema generation and dropped unless every observed sample value is a known language code. Its presence turns the integrated language mechanism OFF for the whole subtree: no property under the same parent may be multilingual (enforced at generation and refused at publish), and the property never gets a closed enum — the language set is a per-request parameter, not a domain fact one sample can close.
+             * @description True = this string attribute IS the language axis of its containing object: each sibling row of the parent array carries one language's values, discriminated by this ISO 639-1 code (language is the DATA, as in per-language description rows or official names). Proposed by the flags step at schema generation and dropped unless every observed sample value is a known language code. Its presence turns the integrated language mechanism OFF for the whole subtree: no attribute under the same parent may be multilingual (enforced at generation and refused at publish), and the attribute never gets a closed enum — the language set is a per-request parameter, not a domain fact one sample can close.
              */
             language_discriminator?: boolean | null;
             /**
              * Max Depth
-             * @description Relationship-only (a `$ref` to an entity, or an array of one), for a property whose target type leads back to the type holding it. How many times that target type may appear on one path of an enrichment output: the schema keeps the true recursion, and the model sent to the LLM stops carrying this property once the count is reached. Absent = 3.
+             * @description Relationship-only (a `$ref` to an entity, or an array of one), for a relationship whose target type leads back to the type holding it. How many times that target type may appear on one path of an enrichment output: the schema keeps the true recursion, and the model sent to the LLM stops carrying this relationship once the count is reached. Absent = 3.
              */
             max_depth?: number | null;
             /**
              * Maximum
-             * @description Inclusive upper bound of a numeric property (JSON Schema 'maximum'). See `minimum`.
+             * @description Inclusive upper bound of a numeric attribute (JSON Schema 'maximum'). See `minimum`.
              */
             maximum?: number | null;
             /**
              * Maxitems
-             * @description Maximum number of items an array property may hold (JSON Schema 'maxItems'). Array properties only. A cap the enriching model is held to — 'the three largest cities', not 'every city' — so it is a contract, not a truncation: exceeding it fails validation and retries.
+             * @description Maximum number of items an array attribute or relationship may hold (JSON Schema 'maxItems'). Array attributes and relationships only. A cap the enriching model is held to — 'the three largest cities', not 'every city' — so it is a contract, not a truncation: exceeding it fails validation and retries.
              */
             maxItems?: number | null;
             /**
              * Maxlength
-             * @description Maximum character count of a string property (JSON Schema 'maxLength'). See `minLength`. Distinct from `db_type_length`, which sizes the COLUMN in a consumer database: this one constrains the enriched VALUE and is enforced on the model's output, that one is DDL.
+             * @description Maximum character count of a string attribute (JSON Schema 'maxLength'). See `minLength`. Distinct from `db_type_length`, which sizes the COLUMN in a consumer database: this one constrains the enriched VALUE and is enforced on the model's output, that one is DDL.
              */
             maxLength?: number | null;
             /**
              * Minimum
-             * @description Inclusive lower bound of a numeric property (JSON Schema 'minimum'). Enforced by the dynamic output model (Field(ge=…)), so an out-of-range value is a validation error the model retries on rather than a wrong fact written to the record — an age of -3 or a founding year of 190 is the shape of a hallucination, and catching it costs one retry. Numeric properties only (integer/number); a bound on any other type is refused at save. Serialized as a plain int when it has no fractional part (int | float in smart mode), so an integer property's bound stays an integer on the wire.
+             * @description Inclusive lower bound of a numeric attribute (JSON Schema 'minimum'). Enforced by the dynamic output model (`Field(ge=…)`), so an out-of-range value is a validation error the model retries on rather than a wrong fact written to the record — an age of -3 or a founding year of 190 is the shape of a hallucination, and catching it costs one retry. Numeric attributes only (integer/number); a bound on any other type is refused at save. Serialized as a plain int when it has no fractional part (int | float in smart mode), so an integer attribute's bound stays an integer on the wire.
              */
             minimum?: number | null;
             /**
              * Minlength
-             * @description Minimum character count of a string property (JSON Schema 'minLength'). String properties only. Mutually exclusive with multilingual — the value there is a language map, not a string.
+             * @description Minimum character count of a string attribute (JSON Schema 'minLength'). String attributes only. Mutually exclusive with multilingual — the value there is a language map, not a string.
              */
             minLength?: number | null;
             /**
@@ -19083,27 +19912,29 @@ export type components = {
             multilingual?: boolean | null;
             /**
              * Nullable
-             * @description True if this property can be null
+             * @description True if this attribute or relationship can be null
              */
             nullable?: boolean | null;
             /**
              * Ordered
-             * @description Array-only. True = the order of items is part of the answer (steps, rankings, timelines). Projected child/junction rows keep their `_ordinal` position column and are identified by position — a reordered re-enrichment rewrites the moved rows. Absent/false (default) = set semantics: item identity is the value itself (or the item's declared identifying properties for object arrays, or a `value_key` token for multilingual scalar arrays); duplicates collapse (keep-first), nulls are skipped, and a reordered re-enrichment becomes a no-op — but the LLM's original answer order is NOT preserved in the projected replica (it survives in `records` and in the entity layer). The shuffle test decides: if shuffling the items would lose information, mark it ordered. Refused on non-array properties (docs/ENTITY_LAYER.md → ordered arrays).
+             * @description Array-only. True = the order of items is part of the answer (steps, rankings, timelines). Projected child/junction rows keep their `_ordinal` position column and are identified by position — a reordered re-enrichment rewrites the moved rows. Absent/false (default) = set semantics: item identity is the value itself (or the item's declared identifying attributes for object arrays, or a `value_key` token for multilingual scalar arrays); duplicates collapse (keep-first), nulls are skipped, and a reordered re-enrichment becomes a no-op — but the LLM's original answer order is NOT preserved in the user database's tables (it survives in `records` and in the entity layer). The shuffle test decides: if shuffling the items would lose information, mark it ordered. Refused on non-array attributes and relationships (docs/ENTITY_LAYER.md → ordered arrays).
              */
             ordered?: boolean | null;
             /**
+             * Owner Key Columns
+             * @description Relationship whose rows live in another table (owned items, the pairs of a many-to-many relationship): the column of that table holding each key column of the entity that owns the relationship, `{owner key column: column}`. None = `_<owner table>_<key>` (`_source_<key>` in a pair table)
+             */
+            owner_key_columns?: {
+                [key: string]: string;
+            } | null;
+            /**
              * Pattern
-             * @description Regex the value of a string property must match (JSON Schema 'pattern'), for machine-formatted strings no named format covers — emails, codes, identifiers. Enforced by the dynamic output model (StringConstraints), so a non-matching value is a validation error the model retries on. Proposed by the flags step at schema generation and dropped unless every observed sample value matches it. Never for natural-language text. Mutually exclusive with format and with multilingual.
+             * @description Regex the value of a string attribute must match (JSON Schema 'pattern'), for machine-formatted strings no named format covers — emails, codes, identifiers. Enforced by the dynamic output model (StringConstraints), so a non-matching value is a validation error the model retries on. Proposed by the flags step at schema generation and dropped unless every observed sample value matches it. Never for natural-language text. Mutually exclusive with format and with multilingual.
              */
             pattern?: string | null;
             /**
-             * Preserve
-             * @description If true, the original input value is preserved and not overwritten by the enriched value
-             */
-            preserve?: boolean | null;
-            /**
              * Properties
-             * @description For object types: nested property definitions
+             * @description For object types: nested attribute and relationship definitions
              */
             properties?: {
                 [key: string]: components["schemas"]["PropertySchema-Input"];
@@ -19115,37 +19946,37 @@ export type components = {
             property_order?: string[] | null;
             /**
              * Provenance
-             * @description Where the sources a schema was generated from state this fact: the document and the heading, label or field it was read from. Written by a business-model generation, shown in the editor, and never sent to an enrichment.
+             * @description Where the sources a schema was generated from state this fact: the document and the heading, label or attribute it was read from. Written by a business-model generation, shown in the editor, and never sent to an enrichment.
              */
             provenance?: string | null;
             /**
              * Renamed From
-             * @description Transient rename marker (docs/ENTITY_LAYER.md → declared renames): the name this property had in the PUBLISHED contract, set by the editor and the property tools when a published schema's property is renamed — and only then; a draft that was never published carries none. Its old PATH is derived structurally (the parent chain's own markers + this name), so renaming an object never touches its members. Set once and kept: a second rename leaves the published name in place; renaming back to it removes the marker. Consumed by the publish, which renders the replica-side RENAME COLUMN / RENAME TABLE, rewrites the stored entity state, and strips the marker from both contents. A marker matching no published property is ignored with a preview warning.
+             * @description Transient rename marker (docs/ENTITY_LAYER.md → declared renames): the name this attribute or relationship had in the PUBLISHED contract, set by the editor and the attribute tools when it is renamed on a published schema — and only then; a schema that was never published carries none. Its old PATH is derived structurally (the parent chain's own markers + this name), so renaming an object never touches its members. Set once and kept: a second rename leaves the published name in place; renaming back to it removes the marker. Consumed by the publish, which renders the user database's RENAME COLUMN / RENAME TABLE, rewrites the stored entity state, and strips the marker from both contents. A marker matching no published attribute or relationship is ignored with a preview warning.
              */
             renamed_from?: string | null;
             /**
              * Semantic Concept Type
-             * @description Only on the semantic_id property: overrides the concept type scoping embedding matches (default: the $def/entity name, or the object's JSON path for inline objects). Lets schemas naming the same entity differently share one concept space.
+             * @description Only on the semantic_id attribute: overrides the concept type scoping embedding matches (default: the $def/entity name, or the object's JSON path for inline objects). Lets schemas naming the same entity differently share one concept space.
              */
             semantic_concept_type?: string | null;
             /**
              * Semantic Embedding Model
-             * @description Only on the semantic_id property: provider::model composite pinning the embedding model resolving this object's concepts. Default (absent): the model the concept type's existing concepts are already stored under, else the organization default. Setting it steers a NEW concept type to a specific model, or deliberately diverges from the org default; for a type with existing concepts, converge them with a type-scoped embedding-model migration (Semantic IDs page), since concepts only match within one model.
+             * @description Only on the semantic_id attribute: provider::model composite pinning the embedding model resolving this object's concepts. Default (absent): the model the concept type's existing concepts are already stored under, else the organization default. Setting it steers a NEW concept type to a specific model, or deliberately diverges from the org default; for a type with existing concepts, converge them with a type-scoped embedding-model migration (Semantic IDs page), since concepts only match within one model.
              */
             semantic_embedding_model?: string | null;
             /**
              * Semantic Id
-             * @description True = this string property holds the embedding-based semantic ID of its containing object (the root entity, a 1-1 nested object, or an array item). Written post-enrichment (not by the LLM); mutually exclusive with identifying; at most one per object.
+             * @description True = this string attribute holds the embedding-based semantic ID of its containing object (the root entity, a 1-1 nested object, or an array item). Written post-enrichment (not by the LLM); mutually exclusive with identifying; at most one per object.
              */
             semantic_id?: boolean | null;
             /**
              * Semantic Source Keys
-             * @description Only on the semantic_id property: subset of identifying property paths (relative dotted paths from the containing object, 1-1 nested descendants included, e.g. 'title' or 'manufacturer.name') whose values compose the embedding text. None/absent = all keys (default). Lets several schemas converge on identical semantic IDs by selecting the keys they share.
+             * @description Only on the semantic_id attribute: subset of identifying attribute paths (relative dotted paths from the containing object, 1-1 nested descendants included, e.g. 'title' or 'manufacturer.name') whose values compose the embedding text. None/absent = all keys (default). Lets several schemas converge on identical semantic IDs by selecting the keys they share.
              */
             semantic_source_keys?: string[] | null;
             /**
              * Shared
-             * @description Whether one row of this relationship's target serves EVERY parent that points at it. **true** = shared: one converged row, a junction table (array) or a plain FK (1-1). **false** = owned: the target's data is per-parent (docs/ENTITY_LAYER.md - owned entities) - an owned ARRAY's items are weak entities in a child table with owner FK columns instead of a junction, identity scoped by the owner, while an owned 1-1 target FLATTENS into the parent's row (issue #93): no table of its own, members as prefixed columns, its semantic_id - which keeps resolving to an org-global concept - as a plain data column. An owned type has exactly one owning site and is referenced nowhere else. **null** = no pass has judged this site; it behaves as shared, and a classification pass may still decide it. This is BOTH the recorded verdict and the effective flag the projection and write path read. It used to be two fields - a public `owned` and a verdict-only `shared` - which could disagree: the 'already judged' test read `shared`, a flag no API caller ever set, so an explicit `owned: false` was silently overturned on the next pass (issue #97). One field cannot drift from itself.
+             * @description Whether one row of this relationship's target serves EVERY parent that points at it. **true** = shared: one converged row, a junction table (array) or a plain FK (1-1). **false** = owned: the target's data is per-parent (docs/ENTITY_LAYER.md - owned entities) - an owned ARRAY's items are weak entities in a child table with owner FK columns instead of a junction, identity scoped by the owner, while an owned 1-1 target FLATTENS into the parent's row (issue #93): no table of its own, members as prefixed columns, its semantic_id - which keeps resolving to an org-global concept - as a plain data column. An owned type has exactly one owning site and is referenced nowhere else. **null** = no pass has judged this site; it behaves as shared, and a classification pass may still decide it. This is BOTH the recorded verdict and the effective flag the projection and write path read. It used to be two keywords - a public `owned` and a verdict-only `shared` - which could disagree: the 'already judged' test read `shared`, a flag no API caller ever set, so an explicit `owned: false` was silently overturned on the next pass (issue #97). One keyword cannot drift from itself.
              */
             shared?: boolean | null;
             /**
@@ -19154,27 +19985,40 @@ export type components = {
              */
             shared_reason?: string | null;
             /**
+             * Source
+             * @description Where code copies the value of this attribute or relationship from the database the schema was generated from (#286), one rule per table whose rows make entities of the type holding it. A value: a pipe chain over a column of the row, `table.column | function(args) | ...` (functions: number, unit, trim, split, part, lookup), or a quoted constant. A relationship: the rows it points at, `table` (the same row), `table.fk_column` (the row a foreign key points at), `child_table` (the rows pointing at this one), `link_table.fk_column` (through a link table), or a value chain ending in `lookup(Type, property)`. A value a rule gives is the entity's own: never asked of a model, never overwritten.
+             */
+            source?: string[] | null;
+            /**
+             * Source Trials
+             * @description The rules of `source` on trial (#306): verified by each enrichment until confirmed or withdrawn. A rule with no entry is confirmed; an entry whose rule is no longer in `source` is dropped.
+             */
+            source_trials?: components["schemas"]["RuleTrial"][] | null;
+            /** @description Many-to-many relationship only: the technical columns of its pair table (see EntityDefinition.technical_columns) */
+            technical_columns?: components["schemas"]["TechnicalColumns"] | null;
+            /**
              * Type
              * @description JSON Schema type: string, number, integer, boolean, array, object
              */
             type?: string | null;
             /**
              * Unique Group
-             * @description Label declaring that this property's value identifies AT MOST ONE object of its type. Properties of one object sharing a label form a single UNIQUE constraint over their columns together (first_name + last_name identify jointly); a label used once is a one-column unique. An object may carry several independent labels — three registry identifiers are three constraints, not one composite. This is why the flag is a label and not a boolean, and why `identifying` cannot stand in for it: the default-key ladder already reads N identifying properties as ONE composite key (schema_validation._pick_default_keys). Materialized on EVERY database the schema is linked to: a constraint the schema declares is not a read/write trade a registration gets to decline, so declaring the label is the whole decision. Every member must be a non-nullable scalar (NULLs are distinct in SQL, so a nullable member silently disables the constraint). Stripped from every LLM prompt; curated in the Database Sync page's Model tab.
+             * @description Label declaring that this attribute's value identifies AT MOST ONE object of its type. Attributes of one object sharing a label form a single UNIQUE constraint over their columns together (first_name + last_name identify jointly); a label used once is a one-column unique. An object may carry several independent labels — three registry identifiers are three constraints, not one composite. This is why the flag is a label and not a boolean, and why `identifying` cannot stand in for it: the default-key ladder already reads N identifying attributes as ONE composite key (schema_validation._pick_default_keys). Materialized on EVERY database the schema is linked to: a constraint the schema declares is not a read/write trade a Database Sync gets to decline, so declaring the label is the whole decision. Every member must be a non-nullable scalar (NULLs are distinct in SQL, so a nullable member silently disables the constraint). Stripped from every LLM prompt; curated in the Database Sync page's Model tab.
              */
             unique_group?: string | null;
             /**
              * Unique Reason
-             * @description Why this property carries its `unique_group`, in the schema's own prose language. Same provenance contract as `database_key_reason` — and the one that matters most: a wrong UNIQUE makes the consumer's database refuse a row and stops their whole feed, so the classification call must justify the constraint or it is not proposed at all.
+             * @description Why this attribute carries its `unique_group`, in the schema's own prose language. Same provenance contract as `database_key_reason` — and the one that matters most: a wrong UNIQUE makes the consumer's database refuse a row and stops their whole feed, so the classification call must justify the constraint or it is not proposed at all.
              */
             unique_reason?: string | null;
         };
         /**
          * PropertySchema
-         * @description JSON Schema property with enrichment annotations.
+         * @description An attribute or a relationship (an entry of JSON Schema `properties`) with
+         *     enrichment annotations.
          *
          *     **The wire form and this form differ on purpose** (see `_to_wire` /
-         *     `_from_wire`). Conformance is a property of the DOCUMENT — what is stored,
+         *     `_from_wire`). Conformance is a trait of the DOCUMENT — what is stored,
          *     shown and handed to a validator — while `type` + `nullable` + `multilingual`
          *     as three orthogonal scalars is the better representation to compute with:
          *     one comparison instead of a list membership test, at 161 `prop.type == "x"`
@@ -19204,40 +20048,45 @@ export type components = {
             $ref?: string | null;
             /**
              * Additionalproperties
-             * @description True = this object property is FREE-FORM: the enrichment returns whatever JSON the `description` asks for, with no per-key contract, and the projection stores it whole in one JSON column (JSONB on PostgreSQL, checked JSON text on SQL Server). For the part of an entity whose shape is genuinely open — a raw payload, a vendor blob, notes whose keys differ per instance.
+             * @description True = this object attribute is FREE-FORM: the enrichment returns whatever JSON the `description` asks for, with no per-key contract, and the projection stores it whole in one JSON column (JSONB on PostgreSQL, checked JSON text on SQL Server). For the part of an entity whose shape is genuinely open — a raw payload, a vendor blob, notes whose keys differ per instance.
              *
-             *     Object properties only, and mutually exclusive with `properties`: a site is either a typed object or a free-form one. JSON Schema itself composes the two ('these keys, plus anything'), but a half-typed site is neither reviewable as a contract nor storable as one column, so this codebase refuses the mix (validate_free_form).
+             *     Object attributes only, and mutually exclusive with `properties`: a site is either a typed object or a free-form one. JSON Schema itself composes the two ('these keys, plus anything'), but a half-typed site is neither reviewable as a contract nor storable as one column, so this codebase refuses the mix (validate_free_form).
              *
-             *     The description carries the ENTIRE contract — it is the only thing the model is given — so a free-form property with a vague description returns vague JSON. Identity and shape flags are refused on it (identifying, database_key, semantic_id, unique_group, index, db_type, format, pattern, multilingual): a document nothing indexes cannot be an identity, and last-write-wins replaces it whole — there is no per-key merge.
+             *     The description carries the ENTIRE contract — it is the only thing the model is given — so a free-form attribute with a vague description returns vague JSON. Identity and shape flags are refused on it (identifying, database_key, semantic_id, unique_group, index, db_type, format, pattern, multilingual): a document nothing indexes cannot be an identity, and last-write-wins replaces it whole — there is no per-key merge.
              *
              *     NOTE: it makes strict structured output impossible for the WHOLE schema (agent_factory._output_type_allows_strict) — strict mode rewrites `additionalProperties` to false, which would make the dynamic keys unemittable. Strict is off by default, so this only bites a run that asked for it.
              */
             additionalProperties?: boolean | null;
-            /** @description Advisory: this property's name, read against its parent, admits more than one meaning (or none at all) — so the enriching model may answer a different question than intended. Written by the ambiguity analyzer post-generation; stripped from every LLM prompt; dropped when the property is renamed, removed, or its description edited. Absent = never analyzed. */
+            /** @description Advisory: the name of this attribute or relationship, read against its parent, admits more than one meaning (or none at all) — so the enriching model may answer a different question than intended. Written by the ambiguity analyzer post-generation; stripped from every LLM prompt; dropped when it is renamed, removed, or its description edited. Absent = never analyzed. */
             ambiguity?: components["schemas"]["AmbiguityInfo"] | null;
             /**
              * Database Key
-             * @description True = this property is part of its containing object's Database key: the upsert conflict target and DDL unique index shared by all schema databases (docs/ENTITY_LAYER.md). Proposed by the flags step at schema generation and finalized by the stamping ladder (semantic_id → Id-like field → natural keys, which also backfills legacy schemas at link time); must be scalar (multilingual allowed — projects a '{prop}_key' companion column); required at write time. Stripped from every LLM prompt.
+             * @description True = this attribute is part of its containing object's Database key: the upsert conflict target and DDL unique index shared by all schema databases (docs/ENTITY_LAYER.md). Proposed by the flags step at schema generation and finalized by the stamping ladder (semantic_id → Id-like attribute → natural keys, which also backfills legacy schemas at link time); must be scalar (multilingual allowed — projects a '{prop}_key' companion column); required at write time. Stripped from every LLM prompt.
              */
             database_key?: boolean | null;
             /**
              * Database Key Reason
-             * @description Why this property was made a `database_key`, in the schema's own prose language — written by whatever stamped it (the link-time classification call, or the deterministic ladder). Review provenance only, never an input to any decision: it is stripped from every LLM prompt, ignored by the publish diff, and CLEARED the moment a human changes `database_key` by hand, which is exactly how the editor tells a proposal from your own choice. A set flag with no reason means a person set it.
+             * @description Why this attribute was made a `database_key`, in the schema's own prose language — written by whatever stamped it (the link-time classification call, or the deterministic ladder). Review provenance only, never an input to any decision: it is stripped from every LLM prompt, ignored by the publish diff, and CLEARED the moment a human changes `database_key` by hand, which is exactly how the editor tells a proposal from your own choice. A set flag with no reason means a person set it.
              */
             database_key_reason?: string | null;
             /**
              * Db Name
-             * @description Physical identifier segment this property contributes to a consumer database (docs/ENTITY_LAYER.md → physical naming). None = use the property name verbatim, which is the case for almost every property. On an OBJECT it renames the flattening prefix of the whole subtree — so every property of that object, and of its descendants, carries the same shortened prefix; on a scalar or array it renames just that column / child table. Stamped automatically when a flattened path would exceed the 63-byte identifier limit PostgreSQL truncates at (the strictest of the supported databases), and editable under each property row in the Database Sync page's Model tab. Once stamped it is NEVER recomputed: deleting the long property that forced it must not rename the columns its siblings already have.
+             * @description Physical identifier segment this attribute or relationship contributes to a consumer database (docs/ENTITY_LAYER.md → physical naming). None = use its own name verbatim, which is the case for almost every one of them. On an OBJECT it renames the flattening prefix of the whole subtree — so every attribute of that object, and of its descendants, carries the same shortened prefix; on a scalar or array it renames just that column / child table. Stamped automatically when a flattened path would exceed the 63-byte identifier limit PostgreSQL truncates at (the strictest of the supported databases), and editable under each row in the Database Sync page's Model tab. Once stamped it is NEVER recomputed: deleting the long attribute that forced it must not rename the columns its siblings already have.
              */
             db_name?: string | null;
             /**
              * Db Name Absolute
-             * @description True = this property's physical name DETACHES from its ancestors' flattening prefix: the column (or the child table, inside its entity's table name) is called exactly `db_name` or the property name, with no `parent_grandparent_` chain in front (docs/ENTITY_LAYER.md → physical naming). Absent/false = the normal rule, where every column of one object shares its prefix. An escape hatch for matching a column a consumer database already has, not a shortening tool — shortening belongs on the ancestor's `db_name`, which keeps the group together. Only meaningful on a property that actually inherits a prefix; on a detached ancestor the innermost flag wins. Migration-grade on a linked schema: publishing ships an ALTER … RENAME COLUMN.
+             * @description True = the physical name of this attribute or relationship DETACHES from its ancestors' flattening prefix: the column (or the child table, inside its entity's table name) is called exactly `db_name` or its own name, with no `parent_grandparent_` chain in front (docs/ENTITY_LAYER.md → physical naming). Absent/false = the normal rule, where every column of one object shares its prefix. An escape hatch for matching a column a consumer database already has, not a shortening tool — shortening belongs on the ancestor's `db_name`, which keeps the group together. Only meaningful on an attribute or relationship that actually inherits a prefix; on a detached ancestor the innermost flag wins. Migration-grade on a linked schema: publishing ships an ALTER … RENAME COLUMN.
              */
             db_name_absolute?: boolean | null;
             /**
+             * Db Table
+             * @description Many-to-many relationship only: the name of the table its pairs are written to. None = `<table>_<property>_links`. Set from the catalog when a schema is generated from an existing database; migration-grade on a linked schema
+             */
+            db_table?: string | null;
+            /**
              * Db Type
-             * @description Generic SQL type for this property's column in a consumer database (docs/ENTITY_LAYER.md → projection). None = 'auto': the default type map applies (string→TEXT, integer→BIGINT, …). Deliberately generic rather than dialect-specific — 'nvarchar' is SQL-Server-only and 'TIMESTAMPTZ' PostgreSQL-only, while one schema may feed databases of different dialects, so the renderer maps it per dialect. Proposed by the flags step at schema generation and bounded against the samples; changing it on a linked schema is migration-grade.
+             * @description Generic SQL type for this attribute's column in a consumer database (docs/ENTITY_LAYER.md → projection). None = 'auto': the default type map applies (string→TEXT, integer→BIGINT, …). Deliberately generic rather than dialect-specific — 'nvarchar' is SQL-Server-only and 'TIMESTAMPTZ' PostgreSQL-only, while one schema may feed databases of different dialects, so the renderer maps it per dialect. Proposed by the flags step at schema generation and bounded against the samples; changing it on a linked schema is migration-grade.
              */
             db_type?: ("text" | "varchar" | "char" | "uuid" | "date" | "timestamp" | "time" | "smallint" | "integer" | "bigint" | "numeric" | "double") | null;
             /**
@@ -19247,86 +20096,98 @@ export type components = {
             db_type_length?: number | null;
             /**
              * Description
-             * @description Human-readable description of what this property represents
+             * @description Human-readable description of what this attribute or relationship represents
              */
             description?: string | null;
             /**
              * Entity Region
-             * @description Entity map (issue #160): the id of the region this property belongs to — the logical entity or pairing its value states a fact about, which is NOT necessarily the object it physically sits in. Absent = unjudged, and the property belongs to its host object's region. The registry is `$entity_map` at the schema root. Written by the map builder, stripped from every LLM prompt; membership travels with the property, so a rename or a move carries it.
+             * @description Entity map (issue #160): the id of the region this attribute belongs to — the logical entity or pairing its value states a fact about, which is NOT necessarily the object it physically sits in. Absent = unjudged, and the attribute belongs to its host object's region. The registry is `$entity_map` at the schema root. Written by the map builder, stripped from every LLM prompt; membership travels with the attribute, so a rename or a move carries it.
              */
             entity_region?: string | null;
             /**
              * Entity Region Reason
-             * @description Only for a CROSS-OBJECT membership (the region is not the host object's): the evidence for moving this property's allegiance, in one sentence. Required there — a transfer with no recorded reason is refused, because a parent fact absorbed into a shared entity corrupts it for every other parent.
+             * @description Only for a CROSS-OBJECT membership (the region is not the host object's): the evidence for moving this attribute's allegiance, in one sentence. Required there — a transfer with no recorded reason is refused, because a parent fact absorbed into a shared entity corrupts it for every other parent.
              */
             entity_region_reason?: string | null;
             /**
              * Examples
-             * @description Example values for this property (native JSON types preserved)
+             * @description Example values for this attribute (native JSON types preserved)
              */
             examples?: (string | number | boolean)[] | null;
             /**
              * Expertise
-             * @description Expertise domain this property belongs to
+             * @description Expertise domain this attribute or relationship belongs to
              */
             expertise?: string | null;
             /**
              * Format
-             * @description Machine-checkable shape of a string property's value (JSON Schema 'format'). An ENRICHMENT contract: the dynamic output model enforces the shape (date → datetime.date, uuid → UUID, email/uri/ipv4/ipv6 → StringConstraints regex), so a malformed value ('9:00', 'not@ok', '999.0.0.1') is a validation error the model retries on; date-family and uuid additionally re-serialize into the canonical rendering. Detected from the sample values at schema generation and bounded against them (every value must prove the format, else it is dropped); the URI shape requires 'scheme://' so bare domains like 'example.com' stay plain strings. Also defaults the column type at link time (date→DATE, time→TIME, date-time→TIMESTAMP, uuid→UUID) unless db_type says otherwise; email/uri/ipv4/ipv6 stay TEXT. Mutually exclusive with pattern and with multilingual.
+             * @description Machine-checkable shape of a string attribute's value (JSON Schema 'format'). An ENRICHMENT contract: the dynamic output model enforces the shape (date → datetime.date, uuid → UUID, email/uri/ipv4/ipv6 → StringConstraints regex), so a malformed value ('9:00', 'not@ok', '999.0.0.1') is a validation error the model retries on; date-family and uuid additionally re-serialize into the canonical rendering. Detected from the sample values at schema generation and bounded against them (every value must prove the format, else it is dropped); the URI shape requires 'scheme://' so bare domains like 'example.com' stay plain strings. Also defaults the column type at link time (date→DATE, time→TIME, date-time→TIMESTAMP, uuid→UUID) unless db_type says otherwise; email/uri/ipv4/ipv6 stay TEXT. Mutually exclusive with pattern and with multilingual.
              */
             format?: ("date" | "time" | "date-time" | "uuid" | "email" | "uri" | "ipv4" | "ipv6") | null;
             /**
              * Identifying
-             * @description True = identifier field for entity lookup and array item deduplication, null = output-only field
+             * @description True = identifying attribute, for entity lookup and array item deduplication, null = output-only attribute
              */
             identifying?: boolean | null;
-            /** @description Advisory, relationship sites only: the item mixes the related entity's own facts with facts about the pairing (issue #116). Written by the schema analysis; stripped from every LLM prompt; survives description edits and self-invalidates when the item's field set changes. Absent = never analyzed. */
+            /** @description Advisory, relationship sites only: the item mixes the related entity's own facts with facts about the pairing (issue #116). Written by the schema analysis; stripped from every LLM prompt; survives description edits and self-invalidates when the item's attributes and relationships change. Absent = never analyzed. */
             identity_scoping?: components["schemas"]["IdentityScopingInfo"] | null;
             /**
              * Index
-             * @description Why this property's column should be indexed in consumer databases, stated as intent — never as a physical index type (btree/GiST is the renderer's per-dialect call; docs/ENTITY_LAYER.md → indexing). 'search': a consumer app substring-searches this text column (%text% in a search box) — string properties only; projects as a pg_trgm trigram index on PostgreSQL (per language on localized columns, uncapped), nothing on SQL Server; policy tier 'explicit'. Plain filter/sort btrees are NOT a per-property role: they are declared as entity-level query-shaped indexes (EntityDefinition.indexes), ordered like the query they serve. 'lat'/'lon' (+ optional 'alt'): one role of a geographic position — a complete pair under one parent object projects as one spatial index; a lone role emits nothing. 'range_start'/'range_end': one bound of an interval (validity period, band) — a complete pair projects as one overlap-queryable range index. None = no explicit request; identity properties (identifying/database_key are indexed by identity) and date-ish columns (indexed by type) keep their own derived classes. Every index is paid on each write, so this is a deliberate read/write trade, not a default. Proposed by the link-time classification pass — roles seeded from obvious names, bounded against the samples (coordinates in range, start <= end) — and curated in the Database Sync page's Model tab. Stripped from every enrichment prompt.
+             * @description Why this attribute's column should be indexed in consumer databases, stated as intent — never as a physical index type (btree/GiST is the renderer's per-dialect call; docs/ENTITY_LAYER.md → indexing). 'search': a consumer app substring-searches this text column (%text% in a search box) — string attributes only; projects as a pg_trgm trigram index on PostgreSQL (per language on localized columns, uncapped), nothing on SQL Server; policy tier 'explicit'. Plain filter/sort btrees are NOT a per-attribute role: they are declared as entity-level query-shaped indexes (EntityDefinition.indexes), ordered like the query they serve. 'lat'/'lon' (+ optional 'alt'): one role of a geographic position — a complete pair under one parent object projects as one spatial index; a lone role emits nothing. 'range_start'/'range_end': one bound of an interval (validity period, band) — a complete pair projects as one overlap-queryable range index. None = no explicit request; identity attributes (identifying/database_key are indexed by identity) and date-ish columns (indexed by type) keep their own derived classes. Every index is paid on each write, so this is a deliberate read/write trade, not a default. Proposed by the link-time classification pass — roles seeded from obvious names, bounded against the samples (coordinates in range, start <= end) — and curated in the Database Sync page's Model tab. Stripped from every enrichment prompt.
              */
             index?: ("search" | "lat" | "lon" | "alt" | "range_start" | "range_end") | null;
             /** @description For array types: schema of array items */
             items?: components["schemas"]["PropertySchema-Output"] | null;
             /**
              * Judge Floor
-             * @description Only on the semantic_id property, and only ever an OVERRIDE: similarity at or above which an existing concept is put to the identity judge. NOT a merge threshold — nothing merges on similarity; the judge decides, and below this floor there is simply no question worth asking. Omit it (the normal case) to follow the organization's default_judge_floor, else the platform default 0.55 — set here only for a concept type whose true duplicates are worded very differently from the rest of the schema's.
+             * @description Only on the semantic_id attribute, and only ever an OVERRIDE: similarity at or above which an existing concept is put to the identity judge. NOT a merge threshold — nothing merges on similarity; the judge decides, and below this floor there is simply no question worth asking. Omit it (the normal case) to follow the organization's default_judge_floor, else the platform default 0.55 — set here only for a concept type whose true duplicates are worded very differently from the rest of the schema's.
              */
             judge_floor?: number | null;
             /**
+             * Key Columns
+             * @description Reference to a shared entity: the column holding each of the target's key columns, `{target key column: column}` — on the holder's row, or in the pair table of a many-to-many relationship. None = `<property>_<key>`
+             */
+            key_columns?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Knowledge
+             * @description Who may complete this attribute when no source gives its value (#286): `private` — a fact of the business no model can know: the input's value is kept, else only an attached document can state it; `general` — a model's knowledge, a web search or a document; `recent` — a fact that changes often: asked as `general` is, a model's own knowledge of it may be dated without a web search or a document. Absent = general.
+             */
+            knowledge?: ("private" | "general" | "recent") | null;
+            /**
              * Language Discriminator
-             * @description True = this string property IS the language axis of its containing object: each sibling row of the parent array carries one language's values, discriminated by this ISO 639-1 code (language is the DATA, as in per-language description rows or official names). Proposed by the flags step at schema generation and dropped unless every observed sample value is a known language code. Its presence turns the integrated language mechanism OFF for the whole subtree: no property under the same parent may be multilingual (enforced at generation and refused at publish), and the property never gets a closed enum — the language set is a per-request parameter, not a domain fact one sample can close.
+             * @description True = this string attribute IS the language axis of its containing object: each sibling row of the parent array carries one language's values, discriminated by this ISO 639-1 code (language is the DATA, as in per-language description rows or official names). Proposed by the flags step at schema generation and dropped unless every observed sample value is a known language code. Its presence turns the integrated language mechanism OFF for the whole subtree: no attribute under the same parent may be multilingual (enforced at generation and refused at publish), and the attribute never gets a closed enum — the language set is a per-request parameter, not a domain fact one sample can close.
              */
             language_discriminator?: boolean | null;
             /**
              * Max Depth
-             * @description Relationship-only (a `$ref` to an entity, or an array of one), for a property whose target type leads back to the type holding it. How many times that target type may appear on one path of an enrichment output: the schema keeps the true recursion, and the model sent to the LLM stops carrying this property once the count is reached. Absent = 3.
+             * @description Relationship-only (a `$ref` to an entity, or an array of one), for a relationship whose target type leads back to the type holding it. How many times that target type may appear on one path of an enrichment output: the schema keeps the true recursion, and the model sent to the LLM stops carrying this relationship once the count is reached. Absent = 3.
              */
             max_depth?: number | null;
             /**
              * Maximum
-             * @description Inclusive upper bound of a numeric property (JSON Schema 'maximum'). See `minimum`.
+             * @description Inclusive upper bound of a numeric attribute (JSON Schema 'maximum'). See `minimum`.
              */
             maximum?: number | null;
             /**
              * Maxitems
-             * @description Maximum number of items an array property may hold (JSON Schema 'maxItems'). Array properties only. A cap the enriching model is held to — 'the three largest cities', not 'every city' — so it is a contract, not a truncation: exceeding it fails validation and retries.
+             * @description Maximum number of items an array attribute or relationship may hold (JSON Schema 'maxItems'). Array attributes and relationships only. A cap the enriching model is held to — 'the three largest cities', not 'every city' — so it is a contract, not a truncation: exceeding it fails validation and retries.
              */
             maxItems?: number | null;
             /**
              * Maxlength
-             * @description Maximum character count of a string property (JSON Schema 'maxLength'). See `minLength`. Distinct from `db_type_length`, which sizes the COLUMN in a consumer database: this one constrains the enriched VALUE and is enforced on the model's output, that one is DDL.
+             * @description Maximum character count of a string attribute (JSON Schema 'maxLength'). See `minLength`. Distinct from `db_type_length`, which sizes the COLUMN in a consumer database: this one constrains the enriched VALUE and is enforced on the model's output, that one is DDL.
              */
             maxLength?: number | null;
             /**
              * Minimum
-             * @description Inclusive lower bound of a numeric property (JSON Schema 'minimum'). Enforced by the dynamic output model (Field(ge=…)), so an out-of-range value is a validation error the model retries on rather than a wrong fact written to the record — an age of -3 or a founding year of 190 is the shape of a hallucination, and catching it costs one retry. Numeric properties only (integer/number); a bound on any other type is refused at save. Serialized as a plain int when it has no fractional part (int | float in smart mode), so an integer property's bound stays an integer on the wire.
+             * @description Inclusive lower bound of a numeric attribute (JSON Schema 'minimum'). Enforced by the dynamic output model (`Field(ge=…)`), so an out-of-range value is a validation error the model retries on rather than a wrong fact written to the record — an age of -3 or a founding year of 190 is the shape of a hallucination, and catching it costs one retry. Numeric attributes only (integer/number); a bound on any other type is refused at save. Serialized as a plain int when it has no fractional part (int | float in smart mode), so an integer attribute's bound stays an integer on the wire.
              */
             minimum?: number | null;
             /**
              * Minlength
-             * @description Minimum character count of a string property (JSON Schema 'minLength'). String properties only. Mutually exclusive with multilingual — the value there is a language map, not a string.
+             * @description Minimum character count of a string attribute (JSON Schema 'minLength'). String attributes only. Mutually exclusive with multilingual — the value there is a language map, not a string.
              */
             minLength?: number | null;
             /**
@@ -19336,27 +20197,29 @@ export type components = {
             multilingual?: boolean | null;
             /**
              * Nullable
-             * @description True if this property can be null
+             * @description True if this attribute or relationship can be null
              */
             nullable?: boolean | null;
             /**
              * Ordered
-             * @description Array-only. True = the order of items is part of the answer (steps, rankings, timelines). Projected child/junction rows keep their `_ordinal` position column and are identified by position — a reordered re-enrichment rewrites the moved rows. Absent/false (default) = set semantics: item identity is the value itself (or the item's declared identifying properties for object arrays, or a `value_key` token for multilingual scalar arrays); duplicates collapse (keep-first), nulls are skipped, and a reordered re-enrichment becomes a no-op — but the LLM's original answer order is NOT preserved in the projected replica (it survives in `records` and in the entity layer). The shuffle test decides: if shuffling the items would lose information, mark it ordered. Refused on non-array properties (docs/ENTITY_LAYER.md → ordered arrays).
+             * @description Array-only. True = the order of items is part of the answer (steps, rankings, timelines). Projected child/junction rows keep their `_ordinal` position column and are identified by position — a reordered re-enrichment rewrites the moved rows. Absent/false (default) = set semantics: item identity is the value itself (or the item's declared identifying attributes for object arrays, or a `value_key` token for multilingual scalar arrays); duplicates collapse (keep-first), nulls are skipped, and a reordered re-enrichment becomes a no-op — but the LLM's original answer order is NOT preserved in the user database's tables (it survives in `records` and in the entity layer). The shuffle test decides: if shuffling the items would lose information, mark it ordered. Refused on non-array attributes and relationships (docs/ENTITY_LAYER.md → ordered arrays).
              */
             ordered?: boolean | null;
             /**
+             * Owner Key Columns
+             * @description Relationship whose rows live in another table (owned items, the pairs of a many-to-many relationship): the column of that table holding each key column of the entity that owns the relationship, `{owner key column: column}`. None = `_<owner table>_<key>` (`_source_<key>` in a pair table)
+             */
+            owner_key_columns?: {
+                [key: string]: string;
+            } | null;
+            /**
              * Pattern
-             * @description Regex the value of a string property must match (JSON Schema 'pattern'), for machine-formatted strings no named format covers — emails, codes, identifiers. Enforced by the dynamic output model (StringConstraints), so a non-matching value is a validation error the model retries on. Proposed by the flags step at schema generation and dropped unless every observed sample value matches it. Never for natural-language text. Mutually exclusive with format and with multilingual.
+             * @description Regex the value of a string attribute must match (JSON Schema 'pattern'), for machine-formatted strings no named format covers — emails, codes, identifiers. Enforced by the dynamic output model (StringConstraints), so a non-matching value is a validation error the model retries on. Proposed by the flags step at schema generation and dropped unless every observed sample value matches it. Never for natural-language text. Mutually exclusive with format and with multilingual.
              */
             pattern?: string | null;
             /**
-             * Preserve
-             * @description If true, the original input value is preserved and not overwritten by the enriched value
-             */
-            preserve?: boolean | null;
-            /**
              * Properties
-             * @description For object types: nested property definitions
+             * @description For object types: nested attribute and relationship definitions
              */
             properties?: {
                 [key: string]: components["schemas"]["PropertySchema-Output"];
@@ -19368,37 +20231,37 @@ export type components = {
             property_order?: string[] | null;
             /**
              * Provenance
-             * @description Where the sources a schema was generated from state this fact: the document and the heading, label or field it was read from. Written by a business-model generation, shown in the editor, and never sent to an enrichment.
+             * @description Where the sources a schema was generated from state this fact: the document and the heading, label or attribute it was read from. Written by a business-model generation, shown in the editor, and never sent to an enrichment.
              */
             provenance?: string | null;
             /**
              * Renamed From
-             * @description Transient rename marker (docs/ENTITY_LAYER.md → declared renames): the name this property had in the PUBLISHED contract, set by the editor and the property tools when a published schema's property is renamed — and only then; a draft that was never published carries none. Its old PATH is derived structurally (the parent chain's own markers + this name), so renaming an object never touches its members. Set once and kept: a second rename leaves the published name in place; renaming back to it removes the marker. Consumed by the publish, which renders the replica-side RENAME COLUMN / RENAME TABLE, rewrites the stored entity state, and strips the marker from both contents. A marker matching no published property is ignored with a preview warning.
+             * @description Transient rename marker (docs/ENTITY_LAYER.md → declared renames): the name this attribute or relationship had in the PUBLISHED contract, set by the editor and the attribute tools when it is renamed on a published schema — and only then; a schema that was never published carries none. Its old PATH is derived structurally (the parent chain's own markers + this name), so renaming an object never touches its members. Set once and kept: a second rename leaves the published name in place; renaming back to it removes the marker. Consumed by the publish, which renders the user database's RENAME COLUMN / RENAME TABLE, rewrites the stored entity state, and strips the marker from both contents. A marker matching no published attribute or relationship is ignored with a preview warning.
              */
             renamed_from?: string | null;
             /**
              * Semantic Concept Type
-             * @description Only on the semantic_id property: overrides the concept type scoping embedding matches (default: the $def/entity name, or the object's JSON path for inline objects). Lets schemas naming the same entity differently share one concept space.
+             * @description Only on the semantic_id attribute: overrides the concept type scoping embedding matches (default: the $def/entity name, or the object's JSON path for inline objects). Lets schemas naming the same entity differently share one concept space.
              */
             semantic_concept_type?: string | null;
             /**
              * Semantic Embedding Model
-             * @description Only on the semantic_id property: provider::model composite pinning the embedding model resolving this object's concepts. Default (absent): the model the concept type's existing concepts are already stored under, else the organization default. Setting it steers a NEW concept type to a specific model, or deliberately diverges from the org default; for a type with existing concepts, converge them with a type-scoped embedding-model migration (Semantic IDs page), since concepts only match within one model.
+             * @description Only on the semantic_id attribute: provider::model composite pinning the embedding model resolving this object's concepts. Default (absent): the model the concept type's existing concepts are already stored under, else the organization default. Setting it steers a NEW concept type to a specific model, or deliberately diverges from the org default; for a type with existing concepts, converge them with a type-scoped embedding-model migration (Semantic IDs page), since concepts only match within one model.
              */
             semantic_embedding_model?: string | null;
             /**
              * Semantic Id
-             * @description True = this string property holds the embedding-based semantic ID of its containing object (the root entity, a 1-1 nested object, or an array item). Written post-enrichment (not by the LLM); mutually exclusive with identifying; at most one per object.
+             * @description True = this string attribute holds the embedding-based semantic ID of its containing object (the root entity, a 1-1 nested object, or an array item). Written post-enrichment (not by the LLM); mutually exclusive with identifying; at most one per object.
              */
             semantic_id?: boolean | null;
             /**
              * Semantic Source Keys
-             * @description Only on the semantic_id property: subset of identifying property paths (relative dotted paths from the containing object, 1-1 nested descendants included, e.g. 'title' or 'manufacturer.name') whose values compose the embedding text. None/absent = all keys (default). Lets several schemas converge on identical semantic IDs by selecting the keys they share.
+             * @description Only on the semantic_id attribute: subset of identifying attribute paths (relative dotted paths from the containing object, 1-1 nested descendants included, e.g. 'title' or 'manufacturer.name') whose values compose the embedding text. None/absent = all keys (default). Lets several schemas converge on identical semantic IDs by selecting the keys they share.
              */
             semantic_source_keys?: string[] | null;
             /**
              * Shared
-             * @description Whether one row of this relationship's target serves EVERY parent that points at it. **true** = shared: one converged row, a junction table (array) or a plain FK (1-1). **false** = owned: the target's data is per-parent (docs/ENTITY_LAYER.md - owned entities) - an owned ARRAY's items are weak entities in a child table with owner FK columns instead of a junction, identity scoped by the owner, while an owned 1-1 target FLATTENS into the parent's row (issue #93): no table of its own, members as prefixed columns, its semantic_id - which keeps resolving to an org-global concept - as a plain data column. An owned type has exactly one owning site and is referenced nowhere else. **null** = no pass has judged this site; it behaves as shared, and a classification pass may still decide it. This is BOTH the recorded verdict and the effective flag the projection and write path read. It used to be two fields - a public `owned` and a verdict-only `shared` - which could disagree: the 'already judged' test read `shared`, a flag no API caller ever set, so an explicit `owned: false` was silently overturned on the next pass (issue #97). One field cannot drift from itself.
+             * @description Whether one row of this relationship's target serves EVERY parent that points at it. **true** = shared: one converged row, a junction table (array) or a plain FK (1-1). **false** = owned: the target's data is per-parent (docs/ENTITY_LAYER.md - owned entities) - an owned ARRAY's items are weak entities in a child table with owner FK columns instead of a junction, identity scoped by the owner, while an owned 1-1 target FLATTENS into the parent's row (issue #93): no table of its own, members as prefixed columns, its semantic_id - which keeps resolving to an org-global concept - as a plain data column. An owned type has exactly one owning site and is referenced nowhere else. **null** = no pass has judged this site; it behaves as shared, and a classification pass may still decide it. This is BOTH the recorded verdict and the effective flag the projection and write path read. It used to be two keywords - a public `owned` and a verdict-only `shared` - which could disagree: the 'already judged' test read `shared`, a flag no API caller ever set, so an explicit `owned: false` was silently overturned on the next pass (issue #97). One keyword cannot drift from itself.
              */
             shared?: boolean | null;
             /**
@@ -19407,18 +20270,30 @@ export type components = {
              */
             shared_reason?: string | null;
             /**
+             * Source
+             * @description Where code copies the value of this attribute or relationship from the database the schema was generated from (#286), one rule per table whose rows make entities of the type holding it. A value: a pipe chain over a column of the row, `table.column | function(args) | ...` (functions: number, unit, trim, split, part, lookup), or a quoted constant. A relationship: the rows it points at, `table` (the same row), `table.fk_column` (the row a foreign key points at), `child_table` (the rows pointing at this one), `link_table.fk_column` (through a link table), or a value chain ending in `lookup(Type, property)`. A value a rule gives is the entity's own: never asked of a model, never overwritten.
+             */
+            source?: string[] | null;
+            /**
+             * Source Trials
+             * @description The rules of `source` on trial (#306): verified by each enrichment until confirmed or withdrawn. A rule with no entry is confirmed; an entry whose rule is no longer in `source` is dropped.
+             */
+            source_trials?: components["schemas"]["RuleTrial"][] | null;
+            /** @description Many-to-many relationship only: the technical columns of its pair table (see EntityDefinition.technical_columns) */
+            technical_columns?: components["schemas"]["TechnicalColumns"] | null;
+            /**
              * Type
              * @description JSON Schema type: string, number, integer, boolean, array, object
              */
             type?: string | null;
             /**
              * Unique Group
-             * @description Label declaring that this property's value identifies AT MOST ONE object of its type. Properties of one object sharing a label form a single UNIQUE constraint over their columns together (first_name + last_name identify jointly); a label used once is a one-column unique. An object may carry several independent labels — three registry identifiers are three constraints, not one composite. This is why the flag is a label and not a boolean, and why `identifying` cannot stand in for it: the default-key ladder already reads N identifying properties as ONE composite key (schema_validation._pick_default_keys). Materialized on EVERY database the schema is linked to: a constraint the schema declares is not a read/write trade a registration gets to decline, so declaring the label is the whole decision. Every member must be a non-nullable scalar (NULLs are distinct in SQL, so a nullable member silently disables the constraint). Stripped from every LLM prompt; curated in the Database Sync page's Model tab.
+             * @description Label declaring that this attribute's value identifies AT MOST ONE object of its type. Attributes of one object sharing a label form a single UNIQUE constraint over their columns together (first_name + last_name identify jointly); a label used once is a one-column unique. An object may carry several independent labels — three registry identifiers are three constraints, not one composite. This is why the flag is a label and not a boolean, and why `identifying` cannot stand in for it: the default-key ladder already reads N identifying attributes as ONE composite key (schema_validation._pick_default_keys). Materialized on EVERY database the schema is linked to: a constraint the schema declares is not a read/write trade a Database Sync gets to decline, so declaring the label is the whole decision. Every member must be a non-nullable scalar (NULLs are distinct in SQL, so a nullable member silently disables the constraint). Stripped from every LLM prompt; curated in the Database Sync page's Model tab.
              */
             unique_group?: string | null;
             /**
              * Unique Reason
-             * @description Why this property carries its `unique_group`, in the schema's own prose language. Same provenance contract as `database_key_reason` — and the one that matters most: a wrong UNIQUE makes the consumer's database refuse a row and stops their whole feed, so the classification call must justify the constraint or it is not proposed at all.
+             * @description Why this attribute carries its `unique_group`, in the schema's own prose language. Same provenance contract as `database_key_reason` — and the one that matters most: a wrong UNIQUE makes the consumer's database refuse a row and stops their whole feed, so the classification call must justify the constraint or it is not proposed at all.
              */
             unique_reason?: string | null;
         };
@@ -19929,7 +20804,7 @@ export type components = {
             added_indexes?: string[];
             /**
              * Added Relationships
-             * @description New ref/link/owned relationship property names
+             * @description New ref/link/owned relationship names
              */
             added_relationships?: string[];
             /**
@@ -20061,7 +20936,7 @@ export type components = {
         QuarantineActionRequest: {
             /**
              * Delta Ids
-             * @description Quarantined MIGRATION deltas to discard (delete only). Migrations are never swept by the omit-everything call: dropping one says the replica will live without a constraint the schema declares, so it has to be named. Use quarantine/redrive to replay one instead
+             * @description Quarantined MIGRATION deltas to discard (delete only). Migrations are never swept by the omit-everything call: dropping one says the user database will live without a constraint the schema declares, so it has to be named. Use quarantine/redrive to replay one instead
              */
             delta_ids?: number[] | null;
             /**
@@ -20072,7 +20947,7 @@ export type components = {
         };
         /**
          * QuarantinedEntity
-         * @description One entity whose deltas the replica refused — the Quarantine tab's row.
+         * @description One entity whose deltas the user database refused — the Quarantine tab's row.
          *
          *     Grouped by entity rather than by delta because the action is entity-shaped:
          *     reinjection re-projects current entity state, it does not replay these rows.
@@ -20096,7 +20971,7 @@ export type components = {
             entity_type?: string | null;
             /**
              * Failing Delta Id
-             * @description The delta the replica actually refused, when it belongs to this entity
+             * @description The delta the user database actually refused, when it belongs to this entity
              */
             failing_delta_id?: number | null;
             /** First Delta Id */
@@ -20116,7 +20991,7 @@ export type components = {
          *     statement, where an entity is re-projected from current state.
          *
          *     The common case is a guarded `CREATE UNIQUE INDEX` meeting duplicates the
-         *     replica already held (`EE-MIGRATE: N duplicate value group(s) …`). Its feed
+         *     user database already held (`EE-MIGRATE: N duplicate value group(s) …`). Its feed
          *     keeps flowing — that is what quarantine buys — so without this row the
          *     consumer's only symptom would be a declared constraint that silently is not
          *     there.
@@ -20124,7 +20999,7 @@ export type components = {
         QuarantinedMigration: {
             /**
              * Apply Error
-             * @description The replica's error (an EE-MIGRATE message names the offending rows and the remedy)
+             * @description The user database's error (an EE-MIGRATE message names the offending rows and the remedy)
              */
             apply_error?: string | null;
             /** Batch Id */
@@ -20137,7 +21012,7 @@ export type components = {
             saved_schema_id?: string | null;
             /**
              * Sql
-             * @description The DDL the replica refused, replayed verbatim on re-drive
+             * @description The DDL the user database refused, replayed verbatim on re-drive
              */
             sql: string;
         };
@@ -20303,7 +21178,7 @@ export type components = {
             is_root: boolean;
             /**
              * Label
-             * @description The property a reference to this type shows, and opens it by (`WHERE <it> = …`)
+             * @description The attribute a reference to this type shows, and opens it by (`WHERE <it> = …`)
              */
             label?: string | null;
             /** Paths */
@@ -20332,9 +21207,9 @@ export type components = {
         };
         /**
          * RecordDetail
-         * @description Full enrichment record with all fields.
+         * @description Full enrichment record with all attributes.
          *
-         *     Note: Prompt/response data is now in the `prompts` field.
+         *     Note: Prompt/response data is now in the `prompts` attribute.
          */
         RecordDetail: {
             /**
@@ -20371,7 +21246,7 @@ export type components = {
             created_by_name?: string | null;
             /**
              * Db Sync Collisions
-             * @description Sibling list items this write DROPPED because a later item of the same list claimed their identity (issue #177, last wins) — the reason a 'partial' record is partial. A 'conflicting' entry lost values: the stamped key needs a discriminating property, or the model repeated one thing with noisy values; a 'duplicate' lost nothing
+             * @description Sibling list items this write DROPPED because a later item of the same list claimed their identity (issue #177, last wins) — the reason a 'partial' record is partial. A 'conflicting' entry lost values: the stamped key needs a discriminating attribute, or the model repeated one thing with noisy values; a 'duplicate' lost nothing
              */
             db_sync_collisions?: components["schemas"]["EntityKeyCollision"][];
             /**
@@ -20386,7 +21261,7 @@ export type components = {
             db_sync_error?: string | null;
             /**
              * Db Sync State
-             * @description Entity-layer outcome of this record: 'saved' (admitted, deltas queued for every linked database), 'partial' (the entity landed but some rows did not), 'rejected' (the admission gate refused it; nothing was stored), or 'waiting' (the database is in live state mode and no client answering queries is connected yet). Null = never attempted — the schema has no linked database, the run opted out with database_sync=false, or the record predates this tracking. NOTE 'saved' means queued, not applied by the consumer's replica: apply state is per-database and lives on the delta feed, never on a record.
+             * @description Entity-layer outcome of this record: 'saved' (admitted, deltas queued for every linked database), 'partial' (the entity landed but some rows did not), 'rejected' (the admission gate refused it; nothing was stored), or 'waiting' (the database is in live state mode and no client answering queries is connected yet). Null = never attempted — the schema has no linked database, the run opted out with database_sync=false, or the record predates this tracking. NOTE 'saved' means queued, not applied by the user database: apply state is per-database and lives on the delta feed, never on a record.
              */
             db_sync_state?: string | null;
             /**
@@ -20396,7 +21271,7 @@ export type components = {
             db_synced_at?: string | null;
             /**
              * Declared Unknown Fields
-             * @description Field paths the model itself declared it could not answer, rather than silently returning null. Null for records written before this was captured; [] when the model declared nothing.
+             * @description Attribute paths the model itself declared it could not answer, rather than silently returning null. Null for records written before this was captured; [] when the model declared nothing.
              */
             declared_unknown_fields?: string[] | null;
             /** Deleted At */
@@ -20420,7 +21295,7 @@ export type components = {
             entity_id: string;
             /**
              * Entity Input Data
-             * @description Original input entity data submitted for enrichment (for faithful replay)
+             * @description Original input entity data submitted for enrichment (for faithful replay); for a playground record, `{output_schema}`: the Output Schema tab's content
              */
             entity_input_data?: {
                 [key: string]: unknown;
@@ -20521,6 +21396,11 @@ export type components = {
              */
             semantic_concepts?: components["schemas"]["SemanticConceptRef"][];
             /**
+             * Source Record Id
+             * @description The record this one was made from: for a playground record, the record its run replays; for an injected record, the record whose output it modified. Null once that record is deleted
+             */
+            source_record_id?: string | null;
+            /**
              * Strategy
              * @description Enrichment strategy used (e.g., 'single_pass', 'expert_domains')
              */
@@ -20587,7 +21467,7 @@ export type components = {
         };
         /**
          * RecordInjectionRequest
-         * @description Inject one or more entities into the entity layer / database sync.
+         * @description Inject one or more entities into the entity layer / Database Sync.
          */
         RecordInjectionRequest: {
             /**
@@ -20756,7 +21636,7 @@ export type components = {
             db_sync_error?: string | null;
             /**
              * Db Sync State
-             * @description Entity-layer outcome of this record: 'saved' (admitted, deltas queued for every linked database), 'partial' (the entity landed but some rows did not), 'rejected' (the admission gate refused it; nothing was stored), or 'waiting' (the database is in live state mode and no client answering queries is connected yet). Null = never attempted — the schema has no linked database, the run opted out with database_sync=false, or the record predates this tracking. NOTE 'saved' means queued, not applied by the consumer's replica: apply state is per-database and lives on the delta feed, never on a record.
+             * @description Entity-layer outcome of this record: 'saved' (admitted, deltas queued for every linked database), 'partial' (the entity landed but some rows did not), 'rejected' (the admission gate refused it; nothing was stored), or 'waiting' (the database is in live state mode and no client answering queries is connected yet). Null = never attempted — the schema has no linked database, the run opted out with database_sync=false, or the record predates this tracking. NOTE 'saved' means queued, not applied by the user database: apply state is per-database and lives on the delta feed, never on a record.
              */
             db_sync_state?: string | null;
             /**
@@ -20905,7 +21785,7 @@ export type components = {
             acked: number;
             /**
              * Apply Error
-             * @description The SQL error the replica reported for this batch, if any
+             * @description The SQL error the user database reported for this batch, if any
              */
             apply_error?: string | null;
             /**
@@ -20925,7 +21805,7 @@ export type components = {
             pending: number;
             /**
              * Quarantined
-             * @description Rows set aside after the replica refused this enrichment's batch
+             * @description Rows set aside after the user database refused this enrichment's batch
              * @default 0
              */
             quarantined: number;
@@ -20937,14 +21817,15 @@ export type components = {
         };
         /**
          * RecordSyncState
-         * @description A record's live database-sync state: the gate's verdict and the replica's.
+         * @description A record's live database-sync state: the gate's verdict and the user
+         *     database's.
          *     The write's findings (shared overwrites, key collisions) never change while
          *     the feed drains: the record detail carries them (RecordDetail.db_sync_*).
          *
          *     `state` collapses both into the one thing a list cell can show. The two
          *     halves stay separately visible because they fail for different reasons and
          *     have different fixes: the gate refuses data (fix the schema or re-enrich),
-         *     the replica refuses SQL (fix the constraint or the conflicting row).
+         *     the user database refuses SQL (fix the constraint or the conflicting row).
          */
         RecordSyncState: {
             /**
@@ -20961,7 +21842,7 @@ export type components = {
             gate_error?: string | null;
             /**
              * Gate Missing Fields
-             * @description The property paths `gate_error` blames: the non-nullable fields the run left unfilled, or the database-key values that could not be resolved. Empty on a whole save and on records that predate the capture. Cross-reference with the record's `declared_unknown_fields` to tell a field the model declined from one it left silently null
+             * @description The paths `gate_error` blames: the non-nullable attributes and relationships the run left unfilled, or the database-key values that could not be resolved. Empty on a whole save and on records that predate the capture. Cross-reference with the record's `declared_unknown_fields` to tell an attribute the model declined from one it left silently null
              */
             gate_missing_fields?: string[];
             /**
@@ -20986,7 +21867,7 @@ export type components = {
             record_id: string;
             /**
              * State
-             * @description Resolved outcome, worst-state-wins across every database: 'rejected' (the admission gate refused it — nothing was queued), 'failed' (a replica refused the batch; its rows are quarantined), 'waiting' (not written yet: the database is in live state mode and no client answering queries is connected), 'pending' (queued, not yet acknowledged), 'partial' (admitted but some rows were dropped and nothing re-sends them), 'applied' (every queued row was acknowledged), 'queued' (admitted, but the record predates the delta link so apply state is unknowable). Null when no write was ever attempted
+             * @description Resolved outcome, worst-state-wins across every database: 'rejected' (the admission gate refused it — nothing was queued), 'failed' (a user database refused the batch; its rows are quarantined), 'waiting' (not written yet: the database is in live state mode and no client answering queries is connected), 'pending' (queued, not yet acknowledged), 'partial' (admitted but some rows were dropped and nothing re-sends them), 'applied' (every queued row was acknowledged), 'queued' (admitted, but the record predates the delta link so apply state is unknowable). Null when no write was ever attempted
              */
             state?: ("rejected" | "failed" | "waiting" | "pending" | "partial" | "applied" | "queued") | null;
             /** Synced At */
@@ -21013,13 +21894,13 @@ export type components = {
          *     Raised by a judge verdict in the candidate's favour, by the samples when the
          *     reference violates a rule they prove (a nullable they show, a type they
          *     contradict, a key set that collapses two of them), by a structural fact of the
-         *     documents (an undescribed or omitted sampled property), or by a judge-confirmed
+         *     documents (an undescribed or omitted sampled attribute), or by a judge-confirmed
          *     addition (a value or an item the reference lacks).
          */
         ReferenceFinding: {
             /**
              * Attribute
-             * @description type | nullable | multilingual | preserve | enum | description | keys | participants | property | region | value | missing_value | missing_item
+             * @description type | nullable | multilingual | private | enum | description | keys | participants | property | region | value | missing_value | missing_item
              */
             attribute: string;
             /** Candidate */
@@ -21156,13 +22037,14 @@ export type components = {
         };
         /**
          * RegistrationNotice
-         * @description One registration-time decision restated with the schema's own numbers.
+         * @description One decision taken when a Database Sync is created, restated with the
+         *     schema's own numbers.
          *
          *     Issue #101: the weighty options used to be decided silently by their
          *     defaults, before anyone could have an opinion — and the sequence a normal
-         *     user follows (register, publish, sync, look at the data) reaches one only
+         *     user follows (create the Database Sync, publish, sync, look at the data) reaches one only
          *     after the defaults have shipped. Each notice names the option, the value
-         *     this registration took (chosen or default), and its concrete effect
+         *     this Database Sync took (chosen or default), and its concrete effect
          *     computed from the linked schema. `locked_after_ship` separates the option
          *     that truly locks (pk_strategy) from one changeable later at migration cost
          *     (propagate_not_null, option 3). A `dialect` notice counts one kind of index
@@ -21172,23 +22054,23 @@ export type components = {
         RegistrationNotice: {
             /**
              * Effect
-             * @description What that value does to this schema's replica, with the schema's own numbers
+             * @description What that value does to this schema's user database, with the schema's own numbers
              */
             effect: string;
             /**
              * Locked After Ship
-             * @description True when the option can no longer be changed once the replica shape has shipped (first snapshot or DDL delta)
+             * @description True when the option can no longer be changed once the user database's shape has shipped (first snapshot or DDL delta)
              * @default true
              */
             locked_after_ship: boolean;
             /**
              * Option
-             * @description The registration option the notice is about
+             * @description The Database Sync option the notice is about
              */
             option: string;
             /**
              * Value
-             * @description The value this registration took (chosen or default)
+             * @description The value this Database Sync took (chosen or default)
              */
             value: string;
         };
@@ -21197,6 +22079,11 @@ export type components = {
          * @description Array of value objects → child table (parent keys + ordinal implied).
          */
         RelationalChildTable: {
+            /**
+             * Attribute Name
+             * @description The attribute or relationship holding the list whose items are the rows
+             */
+            attribute_name: string;
             /** Columns */
             columns: components["schemas"]["RelationalColumn"][];
             /**
@@ -21205,8 +22092,6 @@ export type components = {
              * @default false
              */
             ordered: boolean;
-            /** Property Name */
-            property_name: string;
             /**
              * Schema Names
              * @description Schemas feeding this child table (database-scoped map only; null on single-schema maps)
@@ -21219,7 +22104,7 @@ export type components = {
         RelationalColumn: {
             /**
              * Fk Enforced
-             * @description False when the column references `references_table` but the replica holds no FOREIGN KEY for it: on SQL Server, a reference inside a cycle of references gets none, because a constraint cannot be deferred to the end of the transaction there. The column and its values are the same; only the constraint is absent
+             * @description False when the column references `references_table` but the user database holds no FOREIGN KEY for it: on SQL Server, a reference inside a cycle of references gets none, because a constraint cannot be deferred to the end of the transaction there. The column and its values are the same; only the constraint is absent
              * @default true
              */
             fk_enforced: boolean;
@@ -21242,13 +22127,13 @@ export type components = {
             name: string;
             /**
              * Nullable
-             * @description The column ships without NOT NULL on this replica — the effective constraint after the registration's propagate_not_null gate and pk_strategy, not the schema's nullable flag alone
+             * @description The column ships without NOT NULL on this user database — the effective constraint after the Database Sync's propagate_not_null gate and pk_strategy, not the schema's nullable flag alone
              * @default true
              */
             nullable: boolean;
             /**
              * Origin
-             * @description Where the column comes from. 'property' = a schema property; every other value is a column the projection adds around the schema's own — 'surrogate_pk' (`_id`, pk_strategy='surrogate'), 'owner_fk' (FK to the owner / parent table: the `_(table)_id` stub under surrogate, the key copies under natural), 'reference_fk' (a shared 1-1 reference: `<prop>_id` under surrogate, the target-key copies under natural), 'junction_endpoint' (`_source_*` / `_target_*`), 'ordinal' (`_ordinal`, positional identity), 'value_key' (the key-language token identifying a row of an unordered multilingual value array), 'bookkeeping' (`_sync_revision`, `_created_at`, `_updated_at`). The Diagram tab hides everything but 'property' unless the projection columns are switched on
+             * @description Where the column comes from. 'property' = a schema attribute; every other value is a column the projection adds around the schema's own — 'surrogate_pk' (`_id`, pk_strategy='surrogate'), 'owner_fk' (FK to the owner / parent table: the `_(table)_id` stub under surrogate, the key copies under natural), 'reference_fk' (a shared 1-1 reference: `<prop>_id` under surrogate, the target-key copies under natural), 'junction_endpoint' (`_source_*` / `_target_*`), 'ordinal' (`_ordinal`, positional identity), 'value_key' (the key-language token identifying a row of an unordered multilingual value array), 'bookkeeping' (`_sync_revision`, `_created_at`, `_updated_at`). The Diagram tab hides everything but 'property' unless the projection columns are switched on
              * @default property
              * @enum {string}
              */
@@ -21272,8 +22157,13 @@ export type components = {
          */
         RelationalLinkTable: {
             /**
+             * Attribute Name
+             * @description The relationship holding the list this junction table stores
+             */
+            attribute_name: string;
+            /**
              * Columns
-             * @description Every column the junction table ships (endpoints, `_ordinal` when ordered, bookkeeping) — none is a schema property, so the Diagram tab draws the table as a card only with the projection columns on
+             * @description Every column the junction table ships (endpoints, `_ordinal` when ordered, bookkeeping) — none is a schema attribute, so the Diagram tab draws the table as a card only with the projection columns on
              */
             columns?: components["schemas"]["RelationalColumn"][];
             /**
@@ -21282,8 +22172,6 @@ export type components = {
              * @default false
              */
             ordered: boolean;
-            /** Property Name */
-            property_name: string;
             /**
              * Schema Names
              * @description Schemas feeding this junction table (database-scoped map only; null on single-schema maps)
@@ -21312,8 +22200,13 @@ export type components = {
          */
         RelationalRef: {
             /**
+             * Attribute Name
+             * @description The relationship these target-key columns carry
+             */
+            attribute_name: string;
+            /**
              * Nullable
-             * @description The foreign-key columns ship without NOT NULL on this replica: the schema site (or a wrapper above it) is nullable, or the registration can admit a row without the reference — NOT NULL needs on_gaps='reject_entity' with propagate_not_null. The ER diagram draws it as a dotted 0–1 edge
+             * @description The foreign-key columns ship without NOT NULL on this user database: the schema site (or a wrapper above it) is nullable, or the Database Sync can admit a row without the reference — NOT NULL needs on_gaps='reject_entity' with propagate_not_null. The ER diagram draws it as a dotted 0–1 edge
              * @default true
              */
             nullable: boolean;
@@ -21323,8 +22216,6 @@ export type components = {
              * @default
              */
             physical_name: string;
-            /** Property Name */
-            property_name: string;
             /**
              * Schema Names
              * @description Schemas declaring this reference (database-scoped map only; null on single-schema maps)
@@ -21364,7 +22255,7 @@ export type components = {
             owned_ordered: boolean;
             /**
              * Owned Via
-             * @description The owning relationship property name on the owner type
+             * @description The name of the owning relationship on the owner type
              */
             owned_via?: string | null;
             /**
@@ -21389,18 +22280,18 @@ export type components = {
         RemovedHereOnly: {
             /**
              * Path
-             * @description An entity (`Person`) or a property (`Person.email`)
+             * @description An entity (`Person`), or an attribute or relationship (`Person.email`)
              */
             path: string;
             /** Schemas */
             schemas: components["schemas"]["SchemaRef"][];
         };
         /**
-         * ReplacedProperty
+         * ReplacedAttribute
          * @description A plain value the schema held, replaced by the link to the entity it
          *     named.
          */
-        ReplacedProperty: {
+        ReplacedAttribute: {
             /**
              * Link
              * @description The link in its place, which may keep its name
@@ -21408,7 +22299,7 @@ export type components = {
             link: string;
             /**
              * Name
-             * @description The property replaced
+             * @description The attribute replaced
              */
             name: string;
             /**
@@ -21418,7 +22309,7 @@ export type components = {
             target: string;
             /**
              * Type Name
-             * @description Type holding the property
+             * @description Type holding the attribute
              */
             type_name: string;
         };
@@ -21453,11 +22344,11 @@ export type components = {
             enable_web_search: boolean;
             /**
              * Entity Data
-             * @description Entity data for enrichment
+             * @description The record's entity input: a JSON object, or a text read as the enrichment reads it (a JSON object, a CSV header line and one value line, or free text)
              */
             entity_data: {
                 [key: string]: unknown;
-            };
+            } | string;
             /**
              * Languages
              * @description Output languages of the retried expertises. Defaults to the record's own.
@@ -21470,7 +22361,7 @@ export type components = {
             model?: string | null;
             /**
              * Reasoning Effort
-             * @description Enable model thinking/reasoning for the retried expertises at the given effort. Same semantics as the enrichment request field.
+             * @description Enable model thinking/reasoning for the retried expertises at the given effort. Same semantics as the enrichment request attribute.
              */
             reasoning_effort?: ("low" | "medium" | "high") | null;
             /**
@@ -21511,7 +22402,7 @@ export type components = {
         RubricCovernessDetail: {
             /**
              * Count
-             * @description This result's distinct leaf properties (arrays merged)
+             * @description This result's distinct leaf attributes (arrays merged)
              */
             count: number;
             /**
@@ -21527,7 +22418,7 @@ export type components = {
             max_trusted: number;
             /**
              * On Topic
-             * @description Judge-graded fraction of entity-relevant properties (v3 scores only)
+             * @description Judge-graded fraction of entity-relevant attributes (v3 scores only)
              */
             on_topic?: number | null;
             /**
@@ -21558,6 +22449,127 @@ export type components = {
              * @description Values the judge could not trace to the attached source (attachment path)
              */
             untraceable?: string[];
+        };
+        /** RuleObservation */
+        RuleObservation: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Designated
+             * @description What the model designated
+             */
+            designated?: unknown;
+            /**
+             * Given
+             * @description What the rule gave
+             */
+            given?: unknown;
+            /**
+             * Record Id
+             * @description The record of the enrichment, null once it is deleted
+             */
+            record_id?: string | null;
+            /**
+             * Source
+             * @description The value of the source, as stored
+             */
+            source?: unknown;
+        };
+        /**
+         * RuleTrial
+         * @description A source rule on trial (#306): written from a few samples, it is
+         *     verified by the enrichments until its confidence index settles it. A rule
+         *     with no trial is confirmed. The id follows the attribute through a rename
+         *     or a move; a rule edited gets another one, and counts from zero.
+         */
+        RuleTrial: {
+            /** Id */
+            id?: string;
+            /**
+             * Invalid
+             * @description Rows of the source database that contradicted it when it was written
+             * @default 0
+             */
+            invalid: number;
+            /**
+             * Replaces
+             * @description The trial of the withdrawn rule this one was rewritten from
+             */
+            replaces?: string | null;
+            /**
+             * Rule
+             * @description The rule on trial, as `source` holds it
+             */
+            rule: string;
+            /**
+             * Valid
+             * @description Rows of the source database that confirmed it when it was written
+             * @default 0
+             */
+            valid: number;
+        };
+        /** RuleTrialsResponse */
+        RuleTrialsResponse: {
+            /**
+             * Threshold
+             * @description The confidence a rule must reach to be confirmed
+             */
+            threshold: number;
+            /** Trials */
+            trials: components["schemas"]["RuleTrialStatus"][];
+        };
+        /**
+         * RuleTrialStatus
+         * @description Where a source rule on trial stands.
+         */
+        RuleTrialStatus: {
+            /**
+             * Confidence
+             * @description The confidence index: the lower bound at 95 % (Wilson) of the share of verifications that agreed; null before the first
+             */
+            confidence: number | null;
+            /** Counter Examples */
+            counter_examples?: components["schemas"]["RuleObservation"][];
+            /**
+             * From Rows
+             * @description Of these, the ones made on the rows of the source database at generation
+             */
+            from_rows: number;
+            /** Id */
+            id: string;
+            /** Invalid */
+            invalid: number;
+            /**
+             * Lost
+             * @description Parts of the values read that no attribute holds (`designated`)
+             */
+            lost?: components["schemas"]["RuleObservation"][];
+            /**
+             * Path
+             * @description `Type.property` the rule gives
+             */
+            path: string;
+            /** @description The withdrawn rule this one was rewritten from */
+            replaced?: components["schemas"]["RuleTrialStatus"] | null;
+            /**
+             * Rewritten
+             * @description The rule the saved schema now holds in place of this one, when an enrichment withdrew it after the schema posted was read
+             */
+            rewritten?: string | null;
+            /** Rule */
+            rule: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "trial" | "confirmed" | "withdrawn";
+            /** Valid */
+            valid: number;
+            /** @description The run whose verification withdrew the rule */
+            withdrawn_by?: components["schemas"]["RuleObservation"] | null;
         };
         /**
          * RunBenchmarkJobResponse
@@ -21617,7 +22629,7 @@ export type components = {
             commonality_errors: string[];
             /**
              * Errors
-             * @description Fatal messages: a sample whose root is a container of instances rather than one instance, and field-conformance failures (empty when none).
+             * @description Fatal messages: a sample whose root is a container of instances rather than one instance, and conformance failures of the attributes and relationships (empty when none).
              */
             errors: string[];
             /**
@@ -21633,7 +22645,8 @@ export type components = {
         };
         /**
          * SampleConformanceSite
-         * @description One parent object site whose field set is not identical everywhere.
+         * @description One parent object site whose set of attributes and relationships is not
+         *     identical everywhere.
          */
         SampleConformanceSite: {
             /** Always Present */
@@ -21642,12 +22655,12 @@ export type components = {
             array_item: boolean;
             /**
              * Drifting
-             * @description Fields missing from at least one observation.
+             * @description Attributes and relationships missing from at least one observation.
              */
             drifting: string[];
             /**
              * Fatal
-             * @description Array items sharing no field at all — no property can identify their rows. Blocks generation unless strict_field_conformance is false.
+             * @description Array items sharing no attribute at all — no attribute can identify their rows. Blocks generation unless strict_field_conformance is false.
              */
             fatal: boolean;
             /**
@@ -21662,7 +22675,7 @@ export type components = {
             path: string;
             /**
              * Shapes
-             * @description Distinct field sets, most frequent first.
+             * @description Distinct sets of attributes and relationships, most frequent first.
              */
             shapes: string[][];
         };
@@ -21791,19 +22804,19 @@ export type components = {
         SampleSetRequest: {
             /**
              * Entity Samples
-             * @description 1..N sample objects of the SAME entity type to analyze. The schema covers the union of their fields; a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
+             * @description 1..N sample objects of the SAME entity type to analyze. The schema covers the union of their attributes and relationships; an attribute or relationship missing or null in any sample becomes nullable, and distinct observed values seed the attribute examples. A bare object is accepted and treated as [object].
              */
             entity_samples: {
                 [key: string]: unknown;
             }[];
             /**
              * Sample Commonality Threshold
-             * @description Minimum share (0..1) of the combined field-path set every sample must cover (default 0.5) — mixed entity types hard-fail with HTTP 400 before any LLM call.
+             * @description Minimum share (0..1) of the combined set of attribute and relationship paths every sample must cover (default 0.5) — mixed entity types hard-fail with HTTP 400 before any LLM call.
              */
             sample_commonality_threshold?: number | null;
             /**
              * Strict Field Conformance
-             * @description Reject samples whose array-item objects share no field at all — a field-rename drift leaves such items with no always-present property, hence no possible row identity. Omitted means strict; set false to generate anyway (every drifting field then becomes nullable).
+             * @description Reject samples whose array-item objects share no attribute at all — an attribute-rename drift leaves such items with no always-present attribute, hence no possible row identity. Omitted means strict; set false to generate anyway (every drifting attribute or relationship then becomes nullable).
              */
             strict_field_conformance?: boolean | null;
         };
@@ -21928,6 +22941,11 @@ export type components = {
          */
         SavedSchemaListItem: {
             /**
+             * Attribute Count
+             * @description Top-level attributes and relationships of the root entity
+             */
+            attribute_count: number;
+            /**
              * Created At
              * Format: date-time
              */
@@ -21946,11 +22964,6 @@ export type components = {
             is_pinned: boolean;
             /** Name */
             name: string;
-            /**
-             * Property Count
-             * @description Top-level properties of the root entity
-             */
-            property_count: number;
             /**
              * Publish State
              * @default draft
@@ -21977,7 +22990,7 @@ export type components = {
         };
         /**
          * SavedSchemaResponse
-         * @description Full saved schema response with all fields.
+         * @description Full saved schema response with all its attributes.
          */
         SavedSchemaResponse: {
             /** Ai Suggestions */
@@ -22021,7 +23034,7 @@ export type components = {
             id: string;
             /**
              * Ignored Keywords
-             * @description Write responses only: every keyword of the posted schema_content the parser dropped, with the node path and a hint saying where it is read (issue #198). A conformant reader ignores unknown keywords rather than refusing them, so a property flag placed on a $defs entity lands here instead of in a 400 — diff nothing, read this.
+             * @description Write responses only: every keyword of the posted schema_content the parser dropped, with the node path and a hint saying where it is read (issue #198). A conformant reader ignores unknown keywords rather than refusing them, so an attribute flag placed on a $defs entity lands here instead of in a 400 — diff nothing, read this.
              */
             ignored_keywords?: components["schemas"]["IgnoredKeyword"][] | null;
             /** @description What an enrichment request must supply for this schema — the three gates that reject a request before any LLM spend. Derived from the contract enrichment actually runs against (published when linked, else the working copy), so a caller can build a valid entity_data up front instead of discovering each gate through an HTTP 400. */
@@ -22057,7 +23070,7 @@ export type components = {
             published_at?: string | null;
             /** Published By Id */
             published_by_id?: string | null;
-            /** @description The published contract enrichment and database sync run against (docs/ENTITY_LAYER.md → publish model). NULL while the schema is a draft (not linked to any database). schema_content stays the free working copy the editor autosaves. GET /saved/{id} omits it when publish_state is 'in_sync': the contract is then schema_content. */
+            /** @description The published contract enrichment and Database Sync run against (docs/ENTITY_LAYER.md → publish model). NULL while publish_state is 'draft' (not linked to any database). schema_content stays the free working copy the editor autosaves. GET /saved/{id} omits it when publish_state is 'in_sync': the contract is then schema_content. */
             published_content?: components["schemas"]["GeneratedJsonSchema-Output"] | null;
             /**
              * Reasoning Effort
@@ -22114,7 +23127,7 @@ export type components = {
             reasoning_effort?: ("low" | "medium" | "high") | null;
             /**
              * Remove Everywhere
-             * @description Entities (`Person`) and properties (`Person.email`) this edit removes from the linked schemas too. By default a removal concerns this schema only
+             * @description Entities (`Person`), attributes and relationships (`Person.email`) this edit removes from the linked schemas too. By default a removal concerns this schema only
              */
             remove_everywhere?: string[];
             schema_content?: components["schemas"]["GeneratedJsonSchema-Input"] | null;
@@ -22196,14 +23209,14 @@ export type components = {
         SchemaAnnotateRequest: {
             /**
              * Entity Samples
-             * @description Content mode only: sample objects the document was drawn from, so flat clusters (fields of one object describing another thing) can be nominated and judged. Saved mode reads the schema's own.
+             * @description Content mode only: sample objects the document was drawn from, so flat clusters (attributes of one object describing another thing) can be nominated and judged. Saved mode reads the schema's own.
              */
             entity_samples?: {
                 [key: string]: unknown;
             }[] | null;
             /**
              * Generate Semantic Ids
-             * @description Also inject a semantic_id property into each keyed object that lacks one (stable-keyed relationship targets excepted) and choose its identity participants — same rule as generation's checkbox.
+             * @description Also inject a semantic_id attribute into each keyed object that lacks one (stable-keyed relationship targets excepted) and choose its identity participants — same rule as generation's checkbox.
              * @default false
              */
             generate_semantic_ids: boolean;
@@ -22278,8 +23291,13 @@ export type components = {
          */
         SchemaAnnotationScopeResponse: {
             /**
+             * Attribute Count
+             * @description Distinct attributes and relationships any concern would touch — the badge count
+             */
+            attribute_count: number;
+            /**
              * Doc Paths
-             * @description Properties missing a description or their examples
+             * @description Attributes and relationships missing a description or their examples
              */
             doc_paths: string[];
             /**
@@ -22289,12 +23307,12 @@ export type components = {
             entity_paths: string[];
             /**
              * Expertise Paths
-             * @description Properties with no expertise assignment
+             * @description Attributes and relationships with no expertise assignment
              */
             expertise_paths: string[];
             /**
              * Flag Paths
-             * @description Properties whose behavioral flags were never judged
+             * @description Attributes and relationships whose behavioral flags were never judged
              */
             flag_paths: string[];
             /**
@@ -22307,11 +23325,6 @@ export type components = {
              * @description No entity map — regions and identity are unestablished
              */
             needs_regions: boolean;
-            /**
-             * Property Count
-             * @description Distinct properties any concern would touch — the badge count
-             */
-            property_count: number;
         };
         /**
          * SchemaComparisonDetail
@@ -22337,6 +23350,31 @@ export type components = {
             weights?: {
                 [key: string]: number;
             };
+        };
+        /**
+         * SchemaDatabaseChanges
+         * @description What the database holds that a schema generated from it never read (#263).
+         */
+        SchemaDatabaseChanges: {
+            /**
+             * Columns Added
+             * @description `table.column`
+             */
+            columns_added: string[];
+            /**
+             * Columns Gone
+             * @description `table.column`
+             */
+            columns_gone: string[];
+            /**
+             * Schema Id
+             * Format: uuid
+             */
+            schema_id: string;
+            /** Schema Name */
+            schema_name: string;
+            /** Tables Added */
+            tables_added: string[];
         };
         /**
          * SchemaDifference
@@ -22414,6 +23452,8 @@ export type components = {
              * @description Documents to add to the schema's: each is first read against the schema's model (which entities it describes, which new ones it brings), and it joins the schema's documents.
              */
             attachment_ids?: string[];
+            /** @description Read a connected database beside the schema's sources (#263). A schema generated from it with its structure kept is extended by code: the tables its root reaches that it lacks, the columns added since it read the database (its examples from the rows read), the links to the new types. Otherwise its tables are one more source of every reading. */
+            database?: components["schemas"]["DatabaseTablesSource"] | null;
             /**
              * Model
              * @description Model composite key. Omitted: the schema's own model. Another key becomes the schema's model, as the editor's setting does; 'auto' picks among the models able to read the documents and, for `web`, to search.
@@ -22431,10 +23471,10 @@ export type components = {
          */
         SchemaExtensionJobResult: {
             /**
-             * Added Properties
-             * @description Properties added to entities the schema held before
+             * Added Attributes
+             * @description Attributes and relationships added to entities the schema held before
              */
-            added_properties: number;
+            added_attributes: number;
             /**
              * Added Types
              * @description Entities the extension added to the schema
@@ -22445,8 +23485,17 @@ export type components = {
              * @description The extended schema was written to the working copy; false when nothing was added
              */
             applied: boolean;
+            /** @description Extended from a database: what it holds that the schema had not read */
+            catalog_changes?: components["schemas"]["DatabaseCatalogChanges"] | null;
             /** Cost Usd */
             cost_usd?: number | null;
+            /**
+             * Database Sample
+             * @description Extended from a database: the rows read of each table
+             */
+            database_sample?: {
+                [key: string]: components["schemas"]["DatabaseSampleTable"];
+            } | null;
             /**
              * Identity Changes
              * @description Types the schema held whose identity changed: review them before publishing to a linked database
@@ -22463,10 +23512,10 @@ export type components = {
             /** Record Id */
             record_id?: string | null;
             /**
-             * Replaced Properties
+             * Replaced Attributes
              * @description Plain values of the schema whose place a link to an added entity took
              */
-            replaced_properties: components["schemas"]["ReplacedProperty"][];
+            replaced_attributes: components["schemas"]["ReplacedAttribute"][];
             /** @description The working copy after the extension */
             schema_content?: components["schemas"]["GeneratedJsonSchema-Output"] | null;
             /** Schema Id */
@@ -22496,7 +23545,7 @@ export type components = {
          * @description The schemas linked together, and what they have in common.
          */
         SchemaGroupResponse: {
-            /** @description The database sync the group feeds, if any */
+            /** @description The Database Sync the group feeds, if any */
             database?: components["schemas"]["SchemaRef"] | null;
             /** Entities */
             entities?: components["schemas"]["GroupEntity"][];
@@ -22560,7 +23609,7 @@ export type components = {
         SchemaInventoryDetail: {
             /**
              * Column Groups
-             * @description Sibling properties that are the members of one list written as columns
+             * @description Sibling attributes that are the members of one list written as columns
              */
             column_groups?: string[][];
             /** Criteria */
@@ -22604,7 +23653,7 @@ export type components = {
             judgement_errors?: string[];
             /**
              * Missing From Inventory
-             * @description Value properties no fact lives in that the sources DO state: facts the inventory lacks, for its author to add
+             * @description Attributes no fact lives in that the sources DO state: facts the inventory lacks, for its author to add
              */
             missing_from_inventory?: string[];
             /**
@@ -22614,13 +23663,13 @@ export type components = {
             stability?: number | null;
             /**
              * Unasked
-             * @description Value properties left out of the unfounded check (its cap)
+             * @description Attributes left out of the unfounded check (its cap)
              * @default 0
              */
             unasked: number;
             /**
              * Unfounded
-             * @description Value properties no fact lives in and the sources do not state
+             * @description Attributes no fact lives in and the sources do not state
              */
             unfounded?: string[];
             /**
@@ -22633,7 +23682,7 @@ export type components = {
         SchemaLinkChoices: {
             /**
              * Choices
-             * @description For each difference, by path, the side whose description every linked schema keeps. A choice on an entity (`Person`) covers its properties with none of their own
+             * @description For each difference, by path, the side whose description every linked schema keeps. A choice on an entity (`Person`) covers its attributes and relationships with none of their own
              */
             choices?: {
                 [key: string]: "existing" | "arriving";
@@ -22704,7 +23753,7 @@ export type components = {
         SchemaLinkRequest: {
             /**
              * Choices
-             * @description For each difference, by path, the side whose description every linked schema keeps. A choice on an entity (`Person`) covers its properties with none of their own
+             * @description For each difference, by path, the side whose description every linked schema keeps. A choice on an entity (`Person`) covers its attributes and relationships with none of their own
              */
             choices?: {
                 [key: string]: "existing" | "arriving";
@@ -22729,7 +23778,7 @@ export type components = {
             classification_job_id?: string | null;
             /**
              * Classification Skipped
-             * @description Why no classification job runs — 'up_to_date' (the ledger already covers every property), 'already_running', 'no_default_model' / 'no_capable_default_model' (no pinned default and no scoring-source benchmark to pick one from: pass a model to the classify endpoint), or a quota/credit reason. The link still succeeded: the deterministic key ladder stamped the schema, and the pass can be re-run anytime from the Model tab (POST /api/schema/saved/{id}/classify-database-model).
+             * @description Why no classification job runs — 'no_schema' (a database connected without a schema), 'up_to_date' (the ledger already covers every attribute and relationship), 'already_running', 'no_default_model' / 'no_capable_default_model' (no pinned default and no scoring-source benchmark to pick one from: pass a model to the classify endpoint), or a quota/credit reason. The link still succeeded: the deterministic key ladder stamped the schema, and the pass can be re-run anytime from the Model tab (POST /api/schema/saved/{id}/classify-database-model).
              */
             classification_skipped?: string | null;
             group: components["schemas"]["SchemaGroupResponse"];
@@ -22811,91 +23860,10 @@ export type components = {
             /** Suggestions */
             suggestions?: string[] | null;
         };
-        /** SchemaPropertyAddRequest */
-        SchemaPropertyAddRequest: {
-            /**
-             * Definition
-             * @description {type|ref, description?, examples?, nullable?, flags?, properties?} — 'properties' nests the same shape for an inline object
-             */
-            definition: {
-                [key: string]: unknown;
-            };
-            /** Name */
-            name: string;
-            /**
-             * Parent Path
-             * @description '' = root, or an object path / '$defs.X'
-             * @default
-             */
-            parent_path: string;
-        };
-        /**
-         * SchemaPropertyMoveRequest
-         * @description Move one property into another container. The property keeps its flags
-         *     and expertise; only its parent changes.
-         */
-        SchemaPropertyMoveRequest: {
-            /**
-             * New Parent Path
-             * @description '' = root, or an object path / '$defs.X'
-             * @default
-             */
-            new_parent_path: string;
-            /**
-             * Path
-             * @description Property path, e.g. 'ceremonies[].ceremony_type'
-             */
-            path: string;
-        };
-        /**
-         * SchemaPropertyUpdateRequest
-         * @description One property edit. Only the fields passed are changed; `flags` values of
-         *     null CLEAR the flag. `remove: true` deletes the property instead.
-         */
-        SchemaPropertyUpdateRequest: {
-            /** Description */
-            description?: string | null;
-            /**
-             * Everywhere
-             * @description With `remove`: the schemas linked to this one lose the property too. By default they keep it
-             * @default false
-             */
-            everywhere: boolean;
-            /** Examples */
-            examples?: (string | number | boolean)[] | null;
-            /**
-             * Flags
-             * @description Flag updates; editable: database_key, db_name, db_name_absolute, db_type, db_type_length, expertise, format, identifying, index, judge_floor, language_discriminator, multilingual, nullable, ordered, pattern, preserve, semantic_concept_type, semantic_embedding_model, semantic_id, shared, shared_reason, unique_group
-             */
-            flags?: {
-                [key: string]: unknown;
-            } | null;
-            /** New Name */
-            new_name?: string | null;
-            /**
-             * Path
-             * @description Property path, e.g. 'ceremonies[].ceremony_type'
-             */
-            path: string;
-            /**
-             * Ref
-             * @description '#/$defs/X' or '#/$enums/X' (clears type)
-             */
-            ref?: string | null;
-            /**
-             * Remove
-             * @default false
-             */
-            remove: boolean;
-            /**
-             * Type
-             * @description New JSON type (clears $ref)
-             */
-            type?: string | null;
-        };
         /**
          * SchemaPropMatch
-         * @description One matched candidate↔reference property pair with its per-dimension scores.
+         * @description One matched candidate↔reference pair of attributes or relationships, with its
+         *     per-dimension scores.
          */
         SchemaPropMatch: {
             /** Cand Path */
@@ -22906,19 +23874,19 @@ export type components = {
             desc_verdict?: ("proven" | "proven_wrong" | "candidate_better" | "equivalent" | "reference_better" | "candidate_wrong" | "reference_wrong" | "agree" | "unjudged") | null;
             /**
              * Flag Diffs
-             * @description Attributes that disagree (nullable, multilingual, preserve, enum)
+             * @description Keywords that disagree (nullable, multilingual, private, enum)
              */
             flag_diffs?: string[];
             /**
              * Flag Verdicts
-             * @description Per disagreeing attribute: how it was settled
+             * @description Per disagreeing keyword: how it was settled
              */
             flag_verdicts?: {
                 [key: string]: "proven" | "proven_wrong" | "candidate_better" | "equivalent" | "reference_better" | "candidate_wrong" | "reference_wrong" | "agree" | "unjudged";
             };
             /**
              * Flags Score
-             * @description Mean of the judged attributes (nullable, multilingual, preserve, enum)
+             * @description Mean of the judged keywords (nullable, multilingual, private, enum)
              */
             flags_score: number;
             /**
@@ -22954,14 +23922,14 @@ export type components = {
             classification: "neutral" | "additive" | "transform";
             /**
              * Removed Columns
-             * @description Soft removals per entity type — the replica keeps these columns
+             * @description Soft removals per entity type — the user database keeps these columns
              */
             removed_columns?: {
                 [key: string]: string[];
             };
             /**
              * Removed Types
-             * @description Soft removals — the replica keeps these tables
+             * @description Soft removals — the user database keeps these tables
              */
             removed_types?: string[];
             /** Transforms */
@@ -23021,7 +23989,7 @@ export type components = {
             requires_confirm: boolean;
             /**
              * Requires Key Language
-             * @description The schema's database key is multilingual and NEITHER the schema nor any of its databases locks a key language yet — publish must be called with key_language. Normally answered at registration; this is the backstop for the case only the post-link classification pass can reveal
+             * @description The schema's database key is multilingual and NEITHER the schema nor any of its databases locks a key language yet — publish must be called with key_language. Normally answered when the Database Sync is created; this is the backstop for the case only the post-link classification pass can reveal
              * @default false
              */
             requires_key_language: boolean;
@@ -23037,7 +24005,7 @@ export type components = {
             unserved?: components["schemas"]["DatabaseUnservedIntents"][];
             /**
              * Warnings
-             * @description Non-blocking notices — a `renamed_from` marker that matches no published property (ignored), a concept type pinned to keep minted semantic ids converging across a rename
+             * @description Non-blocking notices — a `renamed_from` marker that matches no published attribute or relationship (ignored), a concept type pinned to keep minted semantic ids converging across a rename
              */
             warnings?: string[];
         };
@@ -23048,7 +24016,7 @@ export type components = {
         SchemaPublishRequest: {
             /**
              * Confirm Transforms
-             * @description Acknowledge that this publish ships a transform migration (re-key / type change) executed against the replicas' own data — a failing data guard quarantines the migration with the named problem, to re-drive once it is fixed. Required whenever the diff contains transforms.
+             * @description Acknowledge that this publish ships a transform migration (re-key / type change) executed against the user databases' own data — a failing data guard quarantines the migration with the named problem, to re-drive once it is fixed. Required whenever the diff contains transforms.
              * @default false
              */
             confirm_transforms: boolean;
@@ -23087,7 +24055,7 @@ export type components = {
          * SchemaQuery
          * @description A read in the schema's terms: one entity type, the paths to show, a filter, an order.
          *
-         *     With an aggregate among the fields (or a `having`), the query is grouped: one row per
+         *     With an aggregate among the `fields` (or a `having`), the query is grouped: one row per
          *     distinct combination of its plain paths, each aggregate computed over that group.
          */
         "SchemaQuery-Input": {
@@ -23098,7 +24066,7 @@ export type components = {
             entity_type: string;
             /**
              * Fields
-             * @description Columns: paths, and aggregates; empty = the type's own scalar properties
+             * @description Columns: paths, and aggregates; empty = the type's own scalar attributes
              */
             fields?: (string | components["schemas"]["Aggregate"])[];
             /**
@@ -23119,7 +24087,7 @@ export type components = {
          * SchemaQuery
          * @description A read in the schema's terms: one entity type, the paths to show, a filter, an order.
          *
-         *     With an aggregate among the fields (or a `having`), the query is grouped: one row per
+         *     With an aggregate among the `fields` (or a `having`), the query is grouped: one row per
          *     distinct combination of its plain paths, each aggregate computed over that group.
          */
         "SchemaQuery-Output": {
@@ -23130,7 +24098,7 @@ export type components = {
             entity_type: string;
             /**
              * Fields
-             * @description Columns: paths, and aggregates; empty = the type's own scalar properties
+             * @description Columns: paths, and aggregates; empty = the type's own scalar attributes
              */
             fields?: (string | components["schemas"]["Aggregate"])[];
             /**
@@ -23185,7 +24153,7 @@ export type components = {
             run_id?: string | null;
             /**
              * Text
-             * @description SELECT <Type> [(path | COUNT(*) | COUNT([DISTINCT] path) | SUM|AVG|MIN|MAX(path) [AS label], …)] [WHERE …] [HAVING …] [ORDER BY column [DESC], …] [LIMIT n] [OFFSET n], paths being the schema's property names joined by dots; an aggregate groups the rows by the plain paths
+             * @description SELECT <Type> [(path | COUNT(*) | COUNT([DISTINCT] path) | SUM|AVG|MIN|MAX(path) [AS label], …)] [WHERE …] [HAVING …] [ORDER BY column [DESC], …] [LIMIT n] [OFFSET n], paths being the schema's attribute and relationship names joined by dots; an aggregate groups the rows by the plain paths
              */
             text?: string | null;
             /**
@@ -23336,7 +24304,8 @@ export type components = {
         };
         /**
          * SchemaSemanticUsage
-         * @description Semantic-id usage of one saved schema, for cross-schema alignment of identifying properties.
+         * @description Semantic-id usage of one saved schema, for cross-schema alignment of identifying
+         *     attributes.
          */
         SchemaSemanticUsage: {
             /** Concepts */
@@ -23348,6 +24317,40 @@ export type components = {
             schema_id: string;
             /** Schema Name */
             schema_name: string;
+        };
+        /**
+         * SchemaSource
+         * @description The database a schema was generated from, as far as its source rules
+         *     read it (#286): the tables read, their keys, and the columns the user
+         *     decided no attribute holds. The rules themselves are on the attributes
+         *     (`PropertySchema.source`) and the entity types (`EntityDefinition.
+         *     source_tables`), so a rename or a move carries them along.
+         */
+        SchemaSource: {
+            /**
+             * Confidence
+             * @description The confidence a source rule on trial must reach to be confirmed (#306): the lower bound at 95 % of the share of verifications that agreed with it. Withdrawn when the upper bound falls under it. Absent = 0.9.
+             */
+            confidence?: number | null;
+            /**
+             * Database Id
+             * @description The database whose rows the rules read: a batch from it is built by them
+             */
+            database_id?: string | null;
+            /**
+             * Root Table
+             * @description The root table: each entity is one of its rows
+             */
+            root_table: string;
+            /**
+             * Set Aside
+             * @description `table.column` the user decided no attribute holds: neither lost nor read
+             */
+            set_aside?: string[];
+            /** Tables */
+            tables?: {
+                [key: string]: components["schemas"]["SourceTable"];
+            };
         };
         /**
          * ScoreBenchmarkJobResponse
@@ -23514,17 +24517,17 @@ export type components = {
         SemanticConceptUsage: {
             /**
              * All Key Paths
-             * @description Every candidate identifying path of the object incl. 1-1 nested descendants — the universe a selection may draw from, wider than what composes by default (a related entity's identifying property is a candidate but does not participate unless explicitly selected)
+             * @description Every candidate identifying path of the object incl. 1-1 nested descendants — the universe a selection may draw from, wider than what composes by default (a related entity's identifying attribute is a candidate but does not participate unless explicitly selected)
              */
             all_key_paths: string[];
             /**
              * Concept Type
-             * @description Effective concept type (semantic_concept_type override, or the humanized $def/entity/property name)
+             * @description Effective concept type (semantic_concept_type override, or the humanized $def/entity/relationship name)
              */
             concept_type: string;
             /**
              * Source Keys
-             * @description The identity participants actually composing this concept's text, IN COMPOSITION ORDER (relative dotted paths) — the semantic_source_keys selection when set, else the schema's default composition. Two schemas mint the same ids only when their lists match position by position. None only when the object has no usable identifying property at all
+             * @description The identity participants actually composing this concept's text, IN COMPOSITION ORDER (relative dotted paths) — the semantic_source_keys selection when set, else the schema's default composition. Two schemas mint the same ids only when their lists match position by position. None only when the object has no usable identifying attribute at all
              */
             source_keys?: string[] | null;
         };
@@ -23558,7 +24561,7 @@ export type components = {
             outcome: "exact" | "code" | "judge" | "new";
             /**
              * Path
-             * @description The semantic-ID property
+             * @description The semantic-ID attribute
              */
             path: string;
             /**
@@ -23611,6 +24614,20 @@ export type components = {
             /** Schemas */
             schemas: components["schemas"]["SchemaSemanticUsage"][];
         };
+        /** SetAsideRequest */
+        SetAsideRequest: {
+            /**
+             * Aside
+             * @description True: no attribute holds them, by choice; false: take them back
+             * @default true
+             */
+            aside: boolean;
+            /**
+             * Columns
+             * @description `table.column` of columns the schema read
+             */
+            columns: string[];
+        };
         /**
          * SetBenchmarkReferenceRequest
          * @description Save (or clear) a scenario's gold reference output.
@@ -23652,7 +24669,7 @@ export type components = {
         SharedEntityConflict: {
             /**
              * All Fields Disagreed
-             * @description Echo of the sibling identity_underidentifies verdict at this path (every compared field disagreed — likely a namesake object, not an update), denormalized so each stored conflict is self-contained; the sibling entry carries the detail (semantic_id, compared_fields)
+             * @description Echo of the sibling identity_underidentifies verdict at this path (every compared attribute disagreed — likely a namesake object, not an update), denormalized so each stored conflict is self-contained; the sibling entry carries the detail (semantic_id, compared_fields)
              * @default false
              */
             all_fields_disagreed: boolean;
@@ -23685,7 +24702,7 @@ export type components = {
         };
         /**
          * SharedEntityFieldConflict
-         * @description One property a cross-parent overwrite would change.
+         * @description One attribute a cross-parent overwrite would change.
          */
         SharedEntityFieldConflict: {
             /**
@@ -23716,7 +24733,7 @@ export type components = {
             cancelled: boolean;
             /** Cost Usd */
             cost_usd?: number | null;
-            /** @description Entity-layer outcome when the schema has a registered database (docs/ENTITY_LAYER.md): saved=true with entity/delta counts, or saved=false with the rejection reason and missing_fields. Absent when the schema has no database — a successful enrichment whose entity was NOT admitted must not look like a synced one. */
+            /** @description Entity-layer outcome when the schema has a Database Sync (docs/ENTITY_LAYER.md): saved=true with entity/delta counts, or saved=false with the rejection reason and missing_fields. Absent when the schema has no database — a successful enrichment whose entity was NOT admitted must not look like a synced one. */
             database?: components["schemas"]["DatabaseSyncOutcome"] | null;
             /**
              * Error Code
@@ -23764,7 +24781,7 @@ export type components = {
         SingleEnrichmentSyncResponse: {
             /** Cost Usd */
             cost_usd?: number | null;
-            /** @description Entity-layer outcome for the final (fused or best single-model) result — see SingleEnrichmentResponse.database. saved=false means the enrichment succeeded but the entity was rejected by the database's admission gate, so it will NOT appear in the replica. */
+            /** @description Entity-layer outcome for the final (fused or best single-model) result — see SingleEnrichmentResponse.database. saved=false means the enrichment succeeded but the entity was rejected by the database's admission gate, so it will NOT appear in the user database. */
             database?: components["schemas"]["DatabaseSyncOutcome"] | null;
             /**
              * Failed Models
@@ -23825,6 +24842,71 @@ export type components = {
             message: string;
         };
         /**
+         * SourceCheckResponse
+         * @description The rules run on real rows: what each attribute could not hold, and
+         *     what they read — the MAPPING tab's previews.
+         */
+        SourceCheckResponse: {
+            /**
+             * Column Values
+             * @description `table.column` → the first distinct values read in the rows built
+             */
+            column_values?: {
+                [key: string]: unknown[];
+            };
+            coverage: components["schemas"]["SourceRulesCoverage"];
+            /**
+             * Previews
+             * @description `Type.property` → the first values its rules read, and what it holds of each
+             */
+            previews?: {
+                [key: string]: components["schemas"]["ValuePreview"][];
+            };
+            /**
+             * Rows
+             * @description Root rows built
+             */
+            rows: number;
+            /** Statements */
+            statements: number;
+            /** Unfit */
+            unfit?: components["schemas"]["UnfitValues"][];
+        };
+        /**
+         * SourceColumn
+         * @description A column of a source table: its name and the family of its type
+         *     (`text`, `integer`, `number`, `boolean`, `date`, `datetime`, `time`,
+         *     `uuid`, `json`, `binary`, `other`).
+         */
+        SourceColumn: {
+            /** Name */
+            name: string;
+            /**
+             * Nullable
+             * @default true
+             */
+            nullable: boolean;
+            /**
+             * Type
+             * @default text
+             */
+            type: string;
+        };
+        /** SourceColumnModel */
+        SourceColumnModel: {
+            /**
+             * Has Default
+             * @description The database fills it when an INSERT leaves it out: a default or an identity
+             */
+            has_default: boolean;
+            /** Name */
+            name: string;
+            /** Nullable */
+            nullable: boolean;
+            /** Type */
+            type: string;
+        };
+        /**
          * SourceCoverage
          * @description Where a business-model generation departs from the model it proposed:
          *     what it read in its sources and did not put in the schema, and the
@@ -23847,6 +24929,93 @@ export type components = {
              * @description Content of the sources that is no business fact (layout, boilerplate)
              */
             left_out?: string[];
+        };
+        /** SourceCoverageRequest */
+        SourceCoverageRequest: {
+            /** @description The schema as it stands, unsaved edits included */
+            schema_content: components["schemas"]["GeneratedJsonSchema-Input"];
+        };
+        /** SourceExampleRequest */
+        SourceExampleRequest: {
+            /**
+             * Key
+             * @description The root row to build, by its primary-key columns; absent = the first
+             */
+            key?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The schema as it stands; absent = the saved working copy */
+            schema_content?: components["schemas"]["GeneratedJsonSchema-Input"] | null;
+        };
+        /** SourceExampleResponse */
+        SourceExampleResponse: {
+            /**
+             * Entity
+             * @description The entity the rules build from it, before any model
+             */
+            entity: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Key
+             * @description The row built
+             */
+            key: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Keys
+             * @description The first root rows of the database, by their primary-key columns
+             */
+            keys: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Statements
+             * @description Statements the client ran for it
+             */
+            statements: number;
+        };
+        /**
+         * SourceForeignKey
+         * @description A foreign key of a source table, as the catalog read it.
+         */
+        SourceForeignKey: {
+            /** Columns */
+            columns: string[];
+            /** Ref Columns */
+            ref_columns: string[];
+            /** Ref Table */
+            ref_table: string;
+        };
+        /** SourceForeignKeyModel */
+        SourceForeignKeyModel: {
+            /** Columns */
+            columns: string[];
+            /** Ref Table */
+            ref_table: string;
+        };
+        /** SourceReadRequest */
+        SourceReadRequest: {
+            /**
+             * Input
+             * @description An enrichment input: a JSON object, or a text read as the enrichment reads it (a JSON object, a CSV header line and one value line, or free text)
+             */
+            input: {
+                [key: string]: unknown;
+            } | string;
+            /** @description The schema as it stands, unsaved edits included */
+            schema_content: components["schemas"]["GeneratedJsonSchema-Input"];
+        };
+        /** SourceReadResponse */
+        SourceReadResponse: {
+            /**
+             * Entity
+             * @description The entity the enrichment is given, before any model: built by the rules when the schema was generated from samples
+             */
+            entity: {
+                [key: string]: unknown;
+            };
         };
         /**
          * SourceRowRaw
@@ -23895,6 +25064,30 @@ export type components = {
             supports_web_search?: boolean | null;
         };
         /**
+         * SourceRulesCoverage
+         * @description What a schema's source rules leave unsettled. Empty lists: every column
+         *     read has a destination or was set aside, and every rule applies.
+         */
+        SourceRulesCoverage: {
+            /**
+             * Broken
+             * @description Rules that no longer apply, and why
+             */
+            broken?: components["schemas"]["BrokenRule"][];
+            /**
+             * Lost
+             * @description Columns read that no rule reads and the user did not set aside
+             */
+            lost?: components["schemas"]["LostColumn"][];
+            /**
+             * Read By
+             * @description `table.column` → the `Type.property` whose rules read it
+             */
+            read_by?: {
+                [key: string]: string[];
+            };
+        };
+        /**
          * SourceSyncSummary
          * @description Per-source summary when multiple sources are synced in one call.
          */
@@ -23902,6 +25095,45 @@ export type components = {
             /** Source */
             source: string;
             summary: components["schemas"]["PricingSyncSummary"];
+        };
+        /**
+         * SourceTable
+         * @description A table the schema was generated from.
+         */
+        SourceTable: {
+            /**
+             * Bookkeeping
+             * @description Columns recording something about the row itself (its position, creation or change time, revision): never a fact, never lost
+             */
+            bookkeeping?: string[];
+            /** Columns */
+            columns?: components["schemas"]["SourceColumn"][];
+            /** Foreign Keys */
+            foreign_keys?: components["schemas"]["SourceForeignKey"][];
+            /**
+             * Position
+             * @description The bookkeeping column holding a row's place in its list: a list read from this table keeps that order
+             */
+            position?: string | null;
+            /** Primary Key */
+            primary_key?: string[];
+        };
+        /** SourceTableModel */
+        SourceTableModel: {
+            /**
+             * Columns
+             * @description In the table's own order
+             */
+            columns: components["schemas"]["SourceColumnModel"][];
+            /**
+             * Foreign Keys
+             * @description Those to a table of the same schema
+             */
+            foreign_keys: components["schemas"]["SourceForeignKeyModel"][];
+            /** Name */
+            name: string;
+            /** Primary Key */
+            primary_key: string[];
         };
         /**
          * SpecExport
@@ -25205,7 +26437,7 @@ export type components = {
         };
         /**
          * SSEFusionCompleted
-         * @description Fusion finished: its FusionResponse fields, flat.
+         * @description Fusion finished: its FusionResponse attributes, flat.
          */
         SSEFusionCompleted: {
             /**
@@ -25224,7 +26456,7 @@ export type components = {
              * @description Cost of LLM arbitration (None if rule-based)
              */
             cost_usd?: number | null;
-            /** @description Entity-layer outcome for the merged result (docs/ENTITY_LAYER.md). saved=false carries the admission-gate rejection reason — a fused result can validate yet still be refused by a strict-on_gaps database because merging left required fields null. */
+            /** @description Entity-layer outcome for the merged result (docs/ENTITY_LAYER.md). saved=false carries the admission-gate rejection reason — a fused result can validate yet still be refused by a strict-on_gaps database because merging left required attributes or relationships null. */
             database?: components["schemas"]["DatabaseSyncOutcome"] | null;
             /**
              * Entity Index
@@ -25910,9 +27142,9 @@ export type components = {
         };
         /**
          * SSEModelCompleted
-         * @description A model finished: its SingleEnrichmentResponse fields, flat. A staged job
+         * @description A model finished: its SingleEnrichmentResponse attributes, flat. A staged job
          *     (schema / sample generation, annotation, database-model classification) adds
-         *     its terminal payload as extra fields — typed on its `completed` event.
+         *     its terminal payload as extra attributes — typed on its `completed` event.
          */
         SSEModelCompleted: {
             /** Cancelled */
@@ -25924,7 +27156,7 @@ export type components = {
             completed_models?: number;
             /** Cost Usd */
             cost_usd?: number | null;
-            /** @description Entity-layer outcome when the schema has a registered database (docs/ENTITY_LAYER.md): saved=true with entity/delta counts, or saved=false with the rejection reason and missing_fields. Absent when the schema has no database — a successful enrichment whose entity was NOT admitted must not look like a synced one. */
+            /** @description Entity-layer outcome when the schema has a Database Sync (docs/ENTITY_LAYER.md): saved=true with entity/delta counts, or saved=false with the rejection reason and missing_fields. Absent when the schema has no database — a successful enrichment whose entity was NOT admitted must not look like a synced one. */
             database?: components["schemas"]["DatabaseSyncOutcome"] | null;
             /**
              * Entity Index
@@ -26031,7 +27263,7 @@ export type components = {
             just_added: boolean;
             /**
              * Linked
-             * @description A record reaches it from the root. False: the sources link it to nothing the root reaches, and it is left out of the schema whatever the answer
+             * @description Reached from the root. False: the sources link it to nothing the root reaches, and it is left out of the schema whatever the answer
              */
             linked: boolean;
             /**
@@ -26045,8 +27277,13 @@ export type components = {
              */
             pages: components["schemas"]["SSEModelPage"][];
             /**
+             * Role Options
+             * @description The `role:column` pairs the answer `roles:<entity>` may give this table (`option_ids`, the whole set of its roles; an empty list removes them all)
+             */
+            role_options?: string[];
+            /**
              * Root
-             * @description The entity one record is about
+             * @description The root: the entity each enrichment is about
              */
             root: boolean;
             /**
@@ -26054,6 +27291,13 @@ export type components = {
              * @description Ids (see the payload's `sources`) of the sources the entity was read in
              */
             sources: string[];
+            /**
+             * Technical Roles
+             * @description Generated from a database with its structure kept (#263): the bookkeeping roles given to columns of this entity's table, `{role: column}` — position, created_at, updated_at, revision; a role absent is one the table does not keep
+             */
+            technical_roles?: {
+                [key: string]: string;
+            };
         };
         /**
          * SSEModelExtension
@@ -26126,7 +27370,7 @@ export type components = {
         };
         /**
          * SSEModelRelationship
-         * @description One link of the business model: a property of `source` holding `target`.
+         * @description One link of the business model: a relationship of `source` holding `target`.
          */
         SSEModelRelationship: {
             /**
@@ -26136,23 +27380,23 @@ export type components = {
             many: boolean;
             /**
              * Name
-             * @description Property name
+             * @description Relationship name
              */
             name: string;
             /**
              * Source
-             * @description Entity holding the property
+             * @description Entity holding the relationship
              */
             source: string;
             /**
              * Target
-             * @description Entity the property holds
+             * @description Entity the relationship holds
              */
             target: string;
         };
         /**
          * SSEModelRoot
-         * @description One entity a record could be about, offered as the root.
+         * @description One entity that could be the root, the entity each enrichment is about.
          */
         SSEModelRoot: {
             /**
@@ -26173,12 +27417,12 @@ export type components = {
         SSEModelSource: {
             /**
              * Id
-             * @description `D1`…`Dn` for a document, `records` for pasted records
+             * @description `D1`…`Dn` for a document, `samples` for the samples handed in
              */
             id: string;
             /**
              * Label
-             * @description The document's file name, or `pasted records`
+             * @description The document's file name, or `pasted samples`
              */
             label: string;
         };
@@ -26395,6 +27639,22 @@ export type components = {
              * @description When the event was emitted (Unix epoch milliseconds)
              */
             ts?: number;
+        };
+        /**
+         * SSEQuestionAnswer
+         * @description The answer a question takes: the options chosen and the user's own words.
+         */
+        SSEQuestionAnswer: {
+            /**
+             * Option Ids
+             * @description Ids of the options chosen
+             */
+            option_ids: string[];
+            /**
+             * Text
+             * @description The user's own words; null when none
+             */
+            text: string | null;
         };
         /**
          * SSEQueued
@@ -26886,19 +28146,35 @@ export type components = {
          *     with an `extension`; `text` may say what to add — each extension is a
          *     reading of its own taking that entity as its root, and the model is shown
          *     again with what it added), `remark` (free text asking for a change — the
-         *     model is read and shown again) and `structure` with option `keep`
-         *     (generate from the structure of the records handed in instead). The
-         *     schema gets the entities a record reaches from the root through entities
+         *     model is read and shown again), `question:<id>` (one per question of
+         *     `questions` answered again, shaped as `answers` holds it) and `root`
+         *     (`option_ids` = one entity of `roots`) — an answer that differs from the
+         *     one in force has the model read and shown again, only the answers changed
+         *     being told to the reading — and `structure` with option `keep`
+         *     (generate from the structure of the samples handed in instead). The
+         *     schema gets the entities reached from the root through entities
          *     that are not excluded; an association left with none of the entities it
          *     linked goes too. Nobody answering proceeds with the model as shown: every
          *     linked entity, `excluded` aside.
          */
         SSESchemaModelPause: {
             /**
+             * Answers
+             * @description The answer in force of each question of `questions`, by id: the user's, or the default the reading applied
+             */
+            answers: {
+                [key: string]: components["schemas"]["SSEQuestionAnswer"];
+            };
+            /**
              * Can Keep Structure
-             * @description True when records were handed in, whose own structure can be kept instead
+             * @description True when samples were handed in, whose own structure can be kept instead
              */
             can_keep_structure: boolean;
+            /**
+             * Database
+             * @description Set when the run reads a database (#263): its id. With its structure kept, every entity is a table, named as the table is, and the pause takes no `remark` and no `structure`; `roles:<entity>` corrects the bookkeeping roles of its table (see `role_options`)
+             */
+            database?: string;
             /** Entities */
             entities: components["schemas"]["SSEModelEntity"][];
             /**
@@ -26933,6 +28209,8 @@ export type components = {
              * @description What the last answer could not do: an extension that found nothing to add or failed, an answer ignored
              */
             notes: string[];
+            /** Questions */
+            questions: components["schemas"]["SSESampleQuestion"][];
             /** Relationships */
             relationships: components["schemas"]["SSEModelRelationship"][];
             /**
@@ -26940,6 +28218,11 @@ export type components = {
              * @description The changes asked on the earlier pauses of this run, oldest first — in free text, or what an extension was asked to add; each reached the calls that read the entities, the links and the facts
              */
             remarks: string[];
+            /**
+             * Roots
+             * @description The root, then the entities offered as the root on the run's first questions pause that the model still holds; empty when none was offered or none remains
+             */
+            roots: components["schemas"]["SSEModelRoot"][];
             /**
              * Round
              * @description Zero-based number of the pause in this run, both kinds counted
@@ -26952,7 +28235,7 @@ export type components = {
             seq?: number;
             /**
              * Source Fields
-             * @description Top-level field names of the records handed in — the structure `keep` would generate from
+             * @description Top-level attribute and relationship names of the samples handed in — the structure `keep` would generate from
              */
             source_fields: string[];
             /**
@@ -26976,8 +28259,8 @@ export type components = {
          * @description A business-model schema generation asks its questions before any entity
          *     is shown (status `paused`): choices on the structure and the level of
          *     abstraction of the model, each with the default the reading already
-         *     applies, and — after the run's first reading only — the entities one
-         *     record could be about (`roots`, the root proposed first). The questions
+         *     applies, and — after the run's first reading only — the entities that
+         *     could be the root (`roots`, the root proposed first). The questions
          *     of a reading that extends the model from one entity name it in
          *     `extending`. The answer goes to `POST /api/llm/continue/{job_id}`, keyed
          *     by question id, plus `root` (`option_ids` = one entity of `roots`). A
@@ -27015,7 +28298,7 @@ export type components = {
             questions: components["schemas"]["SSESampleQuestion"][];
             /**
              * Roots
-             * @description The root proposed, then the other entities one record could be about, most plausible first. Empty except after the run's first reading
+             * @description The root proposed, then the other entities that could be the root, most plausible first. Empty except after the run's first reading
              */
             roots: components["schemas"]["SSEModelRoot"][];
             /**
@@ -27818,6 +29101,12 @@ export type components = {
              */
             database_sync: boolean;
             /**
+             * Enable Model Knowledge
+             * @description Let the models' own knowledge complete a value the input lacks. Off, an attribute is asked only when web search or the attachments may complete it (its knowledge kind: general or recent → model knowledge or web, private → attachments only)
+             * @default true
+             */
+            enable_model_knowledge: boolean;
+            /**
              * Enable Response Schema
              * @description Use the provider response-schema channel (NativeOutput / JSON-schema enforcement) for selected models that support it. Defaults true; when false, even capable models fall back to tool-call or text output.
              * @default true
@@ -27837,11 +29126,11 @@ export type components = {
             enable_web_search: boolean;
             /**
              * Entity Data
-             * @description Entity data to enrich
+             * @description The entity to enrich: a JSON object, or a text — a JSON object, a CSV header line and one line of as many values, or free text the model reads as written. Several entities in one text are refused: batch enrichment takes them.
              */
             entity_data: {
                 [key: string]: unknown;
-            };
+            } | string;
             /**
              * Languages
              * @default [
@@ -27851,12 +29140,12 @@ export type components = {
             languages: string[];
             /**
              * Models
-             * @description Model composite keys. Optional: omit the field (or use the literal 'auto' entry) to let the server pick the organization's default model — the pinned per-task default if set, else the model with the best blended overall score from scoring-source benchmarks. Auto always resolves to a single model, so it never triggers fusion.
+             * @description Model composite keys. Optional: omit the attribute (or use the literal 'auto' entry) to let the server pick the organization's default model — the pinned per-task default if set, else the model with the best blended overall score from scoring-source benchmarks. Auto always resolves to a single model, so it never triggers fusion.
              */
             models?: string[];
             /**
              * Reasoning Effort
-             * @description Enable model thinking/reasoning for this run at the given effort. Translated per provider (effort field, or the Qwen-style enable_thinking switch where levels collapse to on); silently dropped for models the app cannot control. None (default) keeps each model's default behavior.
+             * @description Enable model thinking/reasoning for this run at the given effort. Translated per provider (effort parameter, or the Qwen-style enable_thinking switch where levels collapse to on); silently dropped for models the app cannot control. None (default) keeps each model's default behavior.
              */
             reasoning_effort?: ("low" | "medium" | "high") | null;
             /** Schema Id */
@@ -27896,9 +29185,11 @@ export type components = {
              * @description Optional uploaded attachments (UUIDs from POST /api/attachments).
              */
             attachment_ids?: string[] | null;
+            /** @description Generate from the tables and rows of a database the organization connected (#263), read through its ee-database client: with keep_structure (the default here) one type per table reached from `database.root`, keyed and linked as the tables are; with keep_structure=false the business model the tables describe. The result reports `database_sample`. */
+            database?: components["schemas"]["GenerationDatabaseSource"] | null;
             /**
              * Detect Multilingual
-             * @description true (default): the generation marks as multilingual the text properties whose value changes with the language (prose, labels each language has its own word for); an enrichment asked for several languages returns them once per language. false: no property is multilingual — every text property holds one value — and the generation is not asked the question.
+             * @description true (default): the generation marks as multilingual the text attributes whose value changes with the language (prose, labels each language has its own word for); an enrichment asked for several languages returns them once per language. false: no attribute is multilingual — every text attribute holds one value — and the generation is not asked the question.
              * @default true
              */
             detect_multilingual: boolean;
@@ -27910,14 +29201,14 @@ export type components = {
             enable_web_search: boolean;
             /**
              * Entity Samples
-             * @description 0..N sample objects (records) to read. Optional when attachment_ids is given, or when instructions describes the subject to model. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their fields, a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
+             * @description 0..N sample objects to read. Optional when attachment_ids is given, or when instructions describes the subject to model. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their attributes and relationships, an attribute or relationship missing or null in any sample becomes nullable, and distinct observed values seed the attribute examples. A bare object is accepted and treated as [object]. The samples are the schema's source: its rules copy an attribute of an enrichment input in their shape, value as written.
              */
             entity_samples?: {
                 [key: string]: unknown;
             }[];
             /**
              * Generate Semantic Ids
-             * @description If true, add a semantic_id string property to every object that has an identifying source — the root entity, 1-1 nested objects, and array items alike (enables embedding-based entity resolution).
+             * @description If true, add a semantic_id string attribute to every object that has an identifying source — the root entity, 1-1 nested objects, and array items alike (enables embedding-based entity resolution).
              * @default false
              */
             generate_semantic_ids: boolean;
@@ -27928,12 +29219,12 @@ export type components = {
             instructions?: string | null;
             /**
              * Keep Structure
-             * @description true: the schema mirrors the structure of the samples, field for field. false: the schema is the business model read in the samples and/or the attached documents. Omitted: true when sample_record_id is given (samples the platform generated already carry a settled shape), false otherwise.
+             * @description true: the schema mirrors the structure of the samples, attribute for attribute. false: the schema is the business model read in the samples and/or the attached documents. Omitted: true when sample_record_id is given (samples the platform generated already carry a settled shape), false otherwise.
              */
             keep_structure?: boolean | null;
             /**
              * Language
-             * @description Language the schema describes ITSELF in — type names, entity and property descriptions, expertise names/descriptions and enum value descriptions. Property names come from the samples and are never translated. Omitted (default) means follow the language the sample's property names are written in, so a French sample yields a French schema without stating it. Unrelated to the enrichment output languages and to key_language.
+             * @description Language the schema describes ITSELF in — type names, entity, attribute and relationship descriptions, expertise names/descriptions and enum value descriptions. Attribute and relationship names come from the samples and are never translated. Omitted (default) means follow the language the sample's attribute names are written in, so a French sample yields a French schema without stating it. Unrelated to the enrichment output languages and to key_language.
              */
             language?: string | null;
             /**
@@ -27944,7 +29235,7 @@ export type components = {
             model: string;
             /**
              * Naming Convention
-             * @description Business-model generation only: spelling of the property names. auto follows the field names of the samples when there are some, snake_case otherwise.
+             * @description Business-model generation only: spelling of the attribute and relationship names. auto follows the names in the samples when there are some, snake_case otherwise.
              * @default auto
              * @enum {string}
              */
@@ -27956,7 +29247,7 @@ export type components = {
             reasoning_effort?: ("low" | "medium" | "high") | null;
             /**
              * Sample Commonality Threshold
-             * @description Minimum share (0..1) of the combined field-path set every sample must cover (default 0.5) — mixed entity types hard-fail with HTTP 400 before any LLM call.
+             * @description Minimum share (0..1) of the combined set of attribute and relationship paths every sample must cover (default 0.5) — mixed entity types hard-fail with HTTP 400 before any LLM call.
              */
             sample_commonality_threshold?: number | null;
             /**
@@ -27968,18 +29259,18 @@ export type components = {
             } | null;
             /**
              * Sample Record Id
-             * @description The sample_generation record the samples came from (the record_id of its result). Linked to the saved schema, so the schema's Monitor timeline starts with the run that seeded it; 400 when it is not a sample-generation record of the organization.
+             * @description The sample_generation record the samples came from (the record_id of its result). Linked to the saved schema, so the schema's Monitor timeline starts with the run that seeded it; 400 when it is not a sample-generation record of the organization. The samples sent are read like any others: they are the schema's source, as edited.
              */
             sample_record_id?: string | null;
             /**
              * Save Schema
-             * @description Auto-save the generated schema as a saved schema (default). False skips the save AND the ambiguity post-pass — used when the schema is a throwaway draft, e.g. generating a benchmark gold reference.
+             * @description Auto-save the generated schema as a saved schema (default). False skips the save AND the ambiguity post-pass — used when the schema is a throwaway, e.g. generating a benchmark gold reference.
              * @default true
              */
             save_schema: boolean;
             /**
              * Strict Field Conformance
-             * @description Reject samples whose array-item objects share no field at all — a field-rename drift leaves such items with no always-present property, hence no possible row identity. Omitted means strict; set false to generate anyway (every drifting field then becomes nullable).
+             * @description Reject samples whose array-item objects share no attribute at all — an attribute-rename drift leaves such items with no always-present attribute, hence no possible row identity. Omitted means strict; set false to generate anyway (every drifting attribute or relationship then becomes nullable).
              */
             strict_field_conformance?: boolean | null;
         };
@@ -27992,6 +29283,24 @@ export type components = {
             job_id: string;
             /** Message */
             message: string;
+        };
+        /**
+         * StructureKeyModel
+         * @description What a foreign key between two tables kept makes of the table holding it.
+         */
+        StructureKeyModel: {
+            /** Columns */
+            columns: string[];
+            /**
+             * Kind
+             * @description `owner`: the rows of `table` are keyed under those of `ref_table`, which holds them as a list. `link_source` / `link_target`: `table` only pairs two tables, a many-to-many link the source holds as a list of the target. A foreign key not listed is a reference to a shared row
+             * @enum {string}
+             */
+            kind: "owner" | "link_source" | "link_target";
+            /** Ref Table */
+            ref_table: string;
+            /** Table */
+            table: string;
         };
         /** SubscriptionCheckoutRequest */
         SubscriptionCheckoutRequest: {
@@ -28312,7 +29621,7 @@ export type components = {
          *     resolves them itself and forwards only inline content to the relay, never an id,
          *     a path or a URL. ``page`` is the SPA route the user is on — a path only, so Rupert
          *     can answer in the context of the screen being looked at. ``assistant`` chooses who
-         *     a NEW thread is with; a thread keeps its assistant, so the field is ignored when
+         *     a NEW thread is with; a thread keeps its assistant, so the attribute is ignored when
          *     ``conversation_id`` names one. The needs advisor takes no attachment.
          */
         SupportChatRequest: {
@@ -28338,7 +29647,7 @@ export type components = {
          * SupportConversation
          * @description A thread's header row, as both the user's history and the admin inbox list it.
          *
-         *     The owner fields are null on a ``need`` conversation no account has claimed: it
+         *     The owner attributes are null on a ``need`` conversation no account has claimed: it
          *     belongs to an anonymous visitor of the public site.
          */
         SupportConversation: {
@@ -28502,7 +29811,7 @@ export type components = {
             host_report?: components["schemas"]["HostRegistrationReport"] | null;
             /**
              * Hosts
-             * @description The connected hosts able to serve it: those that could be assigned (unassigned_host_available), or take it over from its manual client (client_disconnected, client_never_connected)
+             * @description The connected hosts able to serve it: those that could be assigned (unassigned_host_available), or take it over from its manual client (client_disconnected, client_never_connected, client_not_paired)
              */
             hosts?: components["schemas"]["ConnectedHostRef"][];
             /**
@@ -28512,10 +29821,10 @@ export type components = {
             minimum_version?: string | null;
             /**
              * Reason
-             * @description connected · host_revoked: the assigned host was revoked · host_wrong_dialect: the assigned host serves another database type · host_outdated: the assigned host's ee-database is too old for this sync · host_offline: the assigned host is not running · host_failed: the host tried and reported host_report · host_silent: the host runs an ee-database older than 1.9.0, which reports no reason · host_pending: the host is connected and has not started it yet · client_disconnected / client_never_connected: a manually paired client is not connected · unassigned_host_available: no host assigned while hosts able to serve it are connected (hosts) · no_host_for_dialect: the org's hosts all serve another database type · unpaired: no client and no host
+             * @description connected · host_revoked: the assigned host was revoked · host_wrong_dialect: the assigned host serves another database type · host_outdated: the assigned host's ee-database is too old for this sync · host_offline: the assigned host is not running · host_failed: the host tried and reported host_report · host_silent: the host runs an ee-database older than 1.9.0, which reports no reason · host_pending: the host is connected and has not started it yet · client_disconnected / client_never_connected: a manually paired client is not connected · client_not_paired: a credential was issued but no machine has used its token yet · unassigned_host_available: no host assigned while hosts able to serve it are connected (hosts) · no_host_for_dialect: the org's hosts all serve another database type · unpaired: no client and no host
              * @enum {string}
              */
-            reason: "connected" | "host_revoked" | "host_wrong_dialect" | "host_outdated" | "host_offline" | "host_failed" | "host_silent" | "host_pending" | "client_disconnected" | "client_never_connected" | "unassigned_host_available" | "no_host_for_dialect" | "unpaired";
+            reason: "connected" | "host_revoked" | "host_wrong_dialect" | "host_outdated" | "host_offline" | "host_failed" | "host_silent" | "host_pending" | "client_disconnected" | "client_never_connected" | "client_not_paired" | "unassigned_host_available" | "no_host_for_dialect" | "unpaired";
         };
         /**
          * SyncEnrichRequest
@@ -28544,6 +29853,12 @@ export type components = {
              */
             database_sync: boolean;
             /**
+             * Enable Model Knowledge
+             * @description Let the models' own knowledge complete a value the input lacks. Off, an attribute is asked only when web search or the attachments may complete it (its knowledge kind: general or recent → model knowledge or web, private → attachments only)
+             * @default true
+             */
+            enable_model_knowledge: boolean;
+            /**
              * Enable Response Schema
              * @description Use the provider response-schema channel (NativeOutput / JSON-schema enforcement) for selected models that support it. Defaults true; when false, even capable models fall back to tool-call or text output.
              * @default true
@@ -28563,11 +29878,11 @@ export type components = {
             enable_web_search: boolean;
             /**
              * Entity Data
-             * @description Entity data to enrich
+             * @description The entity to enrich: a JSON object, or a text — a JSON object, a CSV header line and one line of as many values, or free text the model reads as written. Several entities in one text are refused: batch enrichment takes them.
              */
             entity_data: {
                 [key: string]: unknown;
-            };
+            } | string;
             /**
              * Include Per Model Results
              * @description When True, include the full per-model result list alongside the fused/best result. Useful for downstream debugging or analytics
@@ -28589,12 +29904,12 @@ export type components = {
             languages: string[];
             /**
              * Models
-             * @description Model composite keys. Optional: omit the field (or use the literal 'auto' entry) to let the server pick the organization's default model — the pinned per-task default if set, else the model with the best blended overall score from scoring-source benchmarks. Auto always resolves to a single model, so it never triggers fusion.
+             * @description Model composite keys. Optional: omit the attribute (or use the literal 'auto' entry) to let the server pick the organization's default model — the pinned per-task default if set, else the model with the best blended overall score from scoring-source benchmarks. Auto always resolves to a single model, so it never triggers fusion.
              */
             models?: string[];
             /**
              * Reasoning Effort
-             * @description Enable model thinking/reasoning for this run at the given effort. Translated per provider (effort field, or the Qwen-style enable_thinking switch where levels collapse to on); silently dropped for models the app cannot control. None (default) keeps each model's default behavior.
+             * @description Enable model thinking/reasoning for this run at the given effort. Translated per provider (effort parameter, or the Qwen-style enable_thinking switch where levels collapse to on); silently dropped for models the app cannot control. None (default) keeps each model's default behavior.
              */
             reasoning_effort?: ("low" | "medium" | "high") | null;
             /** Schema Id */
@@ -28623,9 +29938,11 @@ export type components = {
              * @description Optional uploaded attachments (UUIDs from POST /api/attachments).
              */
             attachment_ids?: string[] | null;
+            /** @description Generate from the tables and rows of a database the organization connected (#263), read through its ee-database client: with keep_structure (the default here) one type per table reached from `database.root`, keyed and linked as the tables are; with keep_structure=false the business model the tables describe. The result reports `database_sample`. */
+            database?: components["schemas"]["GenerationDatabaseSource"] | null;
             /**
              * Detect Multilingual
-             * @description true (default): the generation marks as multilingual the text properties whose value changes with the language (prose, labels each language has its own word for); an enrichment asked for several languages returns them once per language. false: no property is multilingual — every text property holds one value — and the generation is not asked the question.
+             * @description true (default): the generation marks as multilingual the text attributes whose value changes with the language (prose, labels each language has its own word for); an enrichment asked for several languages returns them once per language. false: no attribute is multilingual — every text attribute holds one value — and the generation is not asked the question.
              * @default true
              */
             detect_multilingual: boolean;
@@ -28637,14 +29954,14 @@ export type components = {
             enable_web_search: boolean;
             /**
              * Entity Samples
-             * @description 0..N sample objects (records) to read. Optional when attachment_ids is given, or when instructions describes the subject to model. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their fields, a field missing or null in any sample becomes nullable, and distinct observed values seed the property examples. A bare object is accepted and treated as [object].
+             * @description 0..N sample objects to read. Optional when attachment_ids is given, or when instructions describes the subject to model. With keep_structure they must be 1..N samples of the SAME entity type: the schema covers the union of their attributes and relationships, an attribute or relationship missing or null in any sample becomes nullable, and distinct observed values seed the attribute examples. A bare object is accepted and treated as [object]. The samples are the schema's source: its rules copy an attribute of an enrichment input in their shape, value as written.
              */
             entity_samples?: {
                 [key: string]: unknown;
             }[];
             /**
              * Generate Semantic Ids
-             * @description If true, add a semantic_id string property to every object that has an identifying source — the root entity, 1-1 nested objects, and array items alike (enables embedding-based entity resolution).
+             * @description If true, add a semantic_id string attribute to every object that has an identifying source — the root entity, 1-1 nested objects, and array items alike (enables embedding-based entity resolution).
              * @default false
              */
             generate_semantic_ids: boolean;
@@ -28655,12 +29972,12 @@ export type components = {
             instructions?: string | null;
             /**
              * Keep Structure
-             * @description true: the schema mirrors the structure of the samples, field for field. false: the schema is the business model read in the samples and/or the attached documents. Omitted: true when sample_record_id is given (samples the platform generated already carry a settled shape), false otherwise.
+             * @description true: the schema mirrors the structure of the samples, attribute for attribute. false: the schema is the business model read in the samples and/or the attached documents. Omitted: true when sample_record_id is given (samples the platform generated already carry a settled shape), false otherwise.
              */
             keep_structure?: boolean | null;
             /**
              * Language
-             * @description Language the schema describes ITSELF in — type names, entity and property descriptions, expertise names/descriptions and enum value descriptions. Property names come from the samples and are never translated. Omitted (default) means follow the language the sample's property names are written in, so a French sample yields a French schema without stating it. Unrelated to the enrichment output languages and to key_language.
+             * @description Language the schema describes ITSELF in — type names, entity, attribute and relationship descriptions, expertise names/descriptions and enum value descriptions. Attribute and relationship names come from the samples and are never translated. Omitted (default) means follow the language the sample's attribute names are written in, so a French sample yields a French schema without stating it. Unrelated to the enrichment output languages and to key_language.
              */
             language?: string | null;
             /**
@@ -28671,7 +29988,7 @@ export type components = {
             model: string;
             /**
              * Naming Convention
-             * @description Business-model generation only: spelling of the property names. auto follows the field names of the samples when there are some, snake_case otherwise.
+             * @description Business-model generation only: spelling of the attribute and relationship names. auto follows the names in the samples when there are some, snake_case otherwise.
              * @default auto
              * @enum {string}
              */
@@ -28683,7 +30000,7 @@ export type components = {
             reasoning_effort?: ("low" | "medium" | "high") | null;
             /**
              * Sample Commonality Threshold
-             * @description Minimum share (0..1) of the combined field-path set every sample must cover (default 0.5) — mixed entity types hard-fail with HTTP 400 before any LLM call.
+             * @description Minimum share (0..1) of the combined set of attribute and relationship paths every sample must cover (default 0.5) — mixed entity types hard-fail with HTTP 400 before any LLM call.
              */
             sample_commonality_threshold?: number | null;
             /**
@@ -28695,18 +30012,18 @@ export type components = {
             } | null;
             /**
              * Sample Record Id
-             * @description The sample_generation record the samples came from (the record_id of its result). Linked to the saved schema, so the schema's Monitor timeline starts with the run that seeded it; 400 when it is not a sample-generation record of the organization.
+             * @description The sample_generation record the samples came from (the record_id of its result). Linked to the saved schema, so the schema's Monitor timeline starts with the run that seeded it; 400 when it is not a sample-generation record of the organization. The samples sent are read like any others: they are the schema's source, as edited.
              */
             sample_record_id?: string | null;
             /**
              * Save Schema
-             * @description Auto-save the generated schema as a saved schema (default). False skips the save AND the ambiguity post-pass — used when the schema is a throwaway draft, e.g. generating a benchmark gold reference.
+             * @description Auto-save the generated schema as a saved schema (default). False skips the save AND the ambiguity post-pass — used when the schema is a throwaway, e.g. generating a benchmark gold reference.
              * @default true
              */
             save_schema: boolean;
             /**
              * Strict Field Conformance
-             * @description Reject samples whose array-item objects share no field at all — a field-rename drift leaves such items with no always-present property, hence no possible row identity. Omitted means strict; set false to generate anyway (every drifting field then becomes nullable).
+             * @description Reject samples whose array-item objects share no attribute at all — an attribute-rename drift leaves such items with no always-present attribute, hence no possible row identity. Omitted means strict; set false to generate anyway (every drifting attribute or relationship then becomes nullable).
              */
             strict_field_conformance?: boolean | null;
             /**
@@ -28736,14 +30053,14 @@ export type components = {
             enable_web_search: boolean;
             /**
              * Existing Samples
-             * @description Extend a set of samples the caller already holds: every new sample reproduces the first existing sample's exact field set (pinned on the wire, no ambiguity check or restructuring — the shape is yours), and the instances already in the set are excluded from the new ones. Only the new samples are returned. Knowledge path only: refused with attachment_ids; request becomes optional context. Refused when the first sample is too large or too deep to pin (400).
+             * @description Extend a set of samples the caller already holds: every new sample reproduces the first existing sample's exact attributes and relationships (pinned on the wire, no ambiguity check or restructuring — the shape is yours), and the instances already in the set are excluded from the new ones. Only the new samples are returned. Knowledge path only: refused with attachment_ids; request becomes optional context. Refused when the first sample is too large or too deep to pin (400).
              */
             existing_samples?: {
                 [key: string]: unknown;
             }[] | null;
             /**
              * Language
-             * @description Output language code for generated sample values AND field names (e.g. 'en', 'fr'); an explicit code applies even when the attachment is in another language. Omitted (or 'auto', the default) → the generator follows the language the request itself is written in (the request text and named typical instances), else the attached document's language, else English.
+             * @description Output language code for generated sample values AND attribute names (e.g. 'en', 'fr'); an explicit code applies even when the attachment is in another language. Omitted (or 'auto', the default) → the generator follows the language the request itself is written in (the request text and named typical instances), else the attached document's language, else English.
              */
             language?: string | null;
             /**
@@ -28754,7 +30071,7 @@ export type components = {
             model: string;
             /**
              * Naming Convention
-             * @description Field naming convention: 'auto', 'snake_case', or 'camelCase'
+             * @description Naming convention of the attributes and relationships: 'auto', 'snake_case', or 'camelCase'
              * @default auto
              */
             naming_convention: string;
@@ -28765,13 +30082,13 @@ export type components = {
             reasoning_effort?: ("low" | "medium" | "high") | null;
             /**
              * Request
-             * @description What the sample should contain, in free text: the kind of entity (optionally a specific instance), the properties it must include, size/depth budgets, structural preferences. Binding for the generation — it overrides the generator's default choices; only the output contract (JSON-only, naming convention, quantity units, single-language samples, one instance per sample) cannot be overridden. The NUMBER of samples is sample_count, never part of this text: a request for 'three samples' does not produce three — each sample is exactly one instance. When the request is materially ambiguous the job may pause on clarification questions (see auto_answer). Required unless attachment_ids is set, where the attached document is the request and this text only narrows it.
+             * @description What the sample should contain, in free text: the kind of entity (optionally a specific instance), the attributes and relationships it must include, size/depth budgets, structural preferences. Binding for the generation — it overrides the generator's default choices; only the output contract (JSON-only, naming convention, quantity units, single-language samples, one instance per sample) cannot be overridden. The NUMBER of samples is sample_count, never part of this text: a request for 'three samples' does not produce three — each sample is exactly one instance. When the request is materially ambiguous the job may pause on clarification questions (see auto_answer). Required unless attachment_ids is set, where the attached document is the request and this text only narrows it.
              * @default
              */
             request: string;
             /**
              * Sample Count
-             * @description How many samples of this entity type to generate in one job. Sample 1 defines the field set (full pipeline incl. the ambiguity check) and names the instances for the remaining slots; samples 2..N are parallel follow-up turns that keep the same fields and fill values for their named instance. Forced to 1 whenever attachment_ids is set. With existing_samples it is the number of NEW samples, and the set may not exceed 20.
+             * @description How many samples of this entity type to generate in one job. Sample 1 defines the attributes and relationships (full pipeline incl. the ambiguity check) and names the instances for the remaining slots; samples 2..N are parallel follow-up turns that keep the same attributes and relationships and fill values for their named instance. Forced to 1 whenever attachment_ids is set. With existing_samples it is the number of NEW samples, and the set may not exceed 20.
              * @default 1
              */
             sample_count: number;
@@ -28835,7 +30152,7 @@ export type components = {
         SyncHostResponse: {
             /**
              * Assigned Databases
-             * @description Registrations currently assigned to this host
+             * @description Database Syncs currently assigned to this host
              * @default 0
              */
             assigned_databases: number;
@@ -28923,6 +30240,47 @@ export type components = {
             sample_generation?: string | null;
             /** Schema Generation */
             schema_generation?: string | null;
+        };
+        /**
+         * TechnicalColumns
+         * @description The columns a table keeps for the sync, each held by a column the
+         *     database names, or absent (docs/ENTITY_LAYER.md → Technical roles).
+         *
+         *     A table whose definition carries none has the sync's own columns
+         *     (`_ordinal`, `_created_at`, `_updated_at`, `_sync_revision`). One that
+         *     carries this object has exactly these: a role left null is absent — nothing
+         *     is written for it, and what it guards is not guarded. Read from the catalog
+         *     when a schema is generated from a database the customer already has, and
+         *     fixed when the Database Sync is created, like the key shape.
+         */
+        TechnicalColumns: {
+            /**
+             * Created At
+             * @description The column set when a row is inserted, never after
+             */
+            created_at?: string | null;
+            /**
+             * Position
+             * @description The column holding an item's place in its ordered list. Absent: an ordered list whose items have keys of their own keeps no order, and a list identified by position alone cannot be written
+             */
+            position?: string | null;
+            /**
+             * Position Base
+             * @description The place of a list's first item: 0 or 1
+             * @default 0
+             * @enum {integer}
+             */
+            position_base: 0 | 1;
+            /**
+             * Revision
+             * @description The column counting a row's changes, which guards a row against an older delta. Absent: replay safety rests on the order of the feed
+             */
+            revision?: string | null;
+            /**
+             * Updated At
+             * @description The column set when a row's values change
+             */
+            updated_at?: string | null;
         };
         /**
          * TestConnectionResponse
@@ -29048,25 +30406,34 @@ export type components = {
              */
             version: string;
         };
+        /** UnfitValues */
+        UnfitValues: {
+            /** Count */
+            count: number;
+            /** Examples */
+            examples: unknown[];
+            /** Path */
+            path: string;
+        };
         /**
          * UnifyProposal
-         * @description A cross-site identity the model asserted but the field surfaces cannot
-         *     prove — never applied, always decided by the user (issue #181).
+         * @description A cross-site identity the model asserted but the attribute surfaces
+         *     cannot prove — never applied, always decided by the user (issue #181).
          *
-         *     Two regions whose sites share NO property names may still be one thing
+         *     Two regions whose sites share NO attribute names may still be one thing
          *     (a `chip_supplier` spelled `supplier_name`/`supplier_country` beside a
          *     `manufacturer` spelled `company_name`/`country` — issue #174). Applying
          *     such a merge automatically forces `_relax_partial_coverage` to demote the
-         *     winner's identifying properties, so the pipeline records the claim here
+         *     winner's identifying attributes, so the pipeline records the claim here
          *     instead: the regions stay separate, each keeping its own identity, and the
          *     editor turns the proposal into a one-click unification whose rename map
-         *     was supplied by the model (a field correspondence is a name-meaning
+         *     was supplied by the model (an attribute correspondence is a name-meaning
          *     judgment code never makes).
          */
         UnifyProposal: {
             /**
              * Field Map
-             * @description Loser field name → winner field name, model-supplied. Fields absent here stay site-local; an empty map leaves the pairing entirely to the user.
+             * @description Loser attribute name → winner attribute name, model-supplied. Attributes absent here stay site-local; an empty map leaves the pairing entirely to the user.
              */
             field_map?: {
                 [key: string]: string;
@@ -29129,7 +30496,7 @@ export type components = {
             dry_run: boolean;
             /**
              * Field Map
-             * @description Override of the proposal's loser→winner field correspondence (accept only) — the editor's adjusted mapping
+             * @description Override of the proposal's loser→winner correspondence of attributes and relationships (accept only) — the editor's adjusted mapping
              */
             field_map?: {
                 [key: string]: string;
@@ -29173,7 +30540,7 @@ export type components = {
          * UnservedIntent
          * @description Something the linked schemas ask for that the database's dialect does
          *     not create. The data is delivered all the same; the index or constraint is
-         *     simply absent from the replica.
+         *     simply absent from the user database.
          */
         UnservedIntent: {
             /**
@@ -29372,6 +30739,19 @@ export type components = {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** ValuePreview */
+        ValuePreview: {
+            /**
+             * Read
+             * @description The column's value in the row
+             */
+            read: unknown;
+            /**
+             * Value
+             * @description What the attribute holds once the rule ran on it
+             */
+            value: unknown;
         };
         /** VatValidationRequest */
         VatValidationRequest: {
@@ -29605,7 +30985,7 @@ export type components = {
         };
         /**
          * WebhookEndpointUpdateRequest
-         * @description Partial update — only the fields present are written.
+         * @description Partial update — only the attributes present are written.
          */
         WebhookEndpointUpdateRequest: {
             /**
@@ -29829,6 +31209,7 @@ export type AttachmentUploadResponse = components['schemas']['AttachmentUploadRe
 export type AttachmentVerifyRequest = components['schemas']['AttachmentVerifyRequest'];
 export type AttachmentVerifyResponse = components['schemas']['AttachmentVerifyResponse'];
 export type AuthConfig = components['schemas']['AuthConfig'];
+export type BatchDatabaseSource = components['schemas']['BatchDatabaseSource'];
 export type BatchDeleteResponse = components['schemas']['BatchDeleteResponse'];
 export type BatchDeleteSkip = components['schemas']['BatchDeleteSkip'];
 export type BatchEnrichmentJobResponse = components['schemas']['BatchEnrichmentJobResponse'];
@@ -29855,6 +31236,7 @@ export type BillingPortalResponse = components['schemas']['BillingPortalResponse
 export type BillingSettingsUpdate = components['schemas']['BillingSettingsUpdate'];
 export type BodyAttachDocumentApiAdminDemoSchemasSlugDocumentPost = components['schemas']['Body_attach_document_api_admin_demo_schemas__slug__document_post'];
 export type BodyUploadAttachmentsApiAttachmentsPost = components['schemas']['Body_upload_attachments_api_attachments_post'];
+export type BrokenRule = components['schemas']['BrokenRule'];
 export type BulkDeleteRequest = components['schemas']['BulkDeleteRequest'];
 export type BulkDeleteResult = components['schemas']['BulkDeleteResult'];
 export type BulkModelDeleteRequest = components['schemas']['BulkModelDeleteRequest'];
@@ -29875,10 +31257,11 @@ export type CleanupDeactivatedModelInfo = components['schemas']['CleanupDeactiva
 export type CleanupDeactivatedRequest = components['schemas']['CleanupDeactivatedRequest'];
 export type CleanupDeactivatedResponse = components['schemas']['CleanupDeactivatedResponse'];
 export type CleanupSpecInfo = components['schemas']['CleanupSpecInfo'];
-export type ClearPromptHistoryResponse = components['schemas']['ClearPromptHistoryResponse'];
+export type ClearPlaygroundHistoryResponse = components['schemas']['ClearPlaygroundHistoryResponse'];
 export type ColumnAnnotationModel = components['schemas']['ColumnAnnotationModel'];
 export type CommonTypeCompare = components['schemas']['CommonTypeCompare'];
 export type Comparison = components['schemas']['Comparison'];
+export type CompatibilityCheck = components['schemas']['CompatibilityCheck'];
 export type ConceptAlias = components['schemas']['ConceptAlias'];
 export type ConceptCreateRequest = components['schemas']['ConceptCreateRequest'];
 export type ConceptDeleteImpact = components['schemas']['ConceptDeleteImpact'];
@@ -29920,16 +31303,17 @@ export type CronRunsPage = components['schemas']['CronRunsPage'];
 export type CronRunSummary = components['schemas']['CronRunSummary'];
 export type CronSettingsResponse = components['schemas']['CronSettingsResponse'];
 export type CronSettingsUpdate = components['schemas']['CronSettingsUpdate'];
-export type CustomPromptRecord = components['schemas']['CustomPromptRecord'];
-export type CustomPromptRequest = components['schemas']['CustomPromptRequest'];
-export type CustomPromptResponse = components['schemas']['CustomPromptResponse'];
 export type DatabaseAccessTokenResponse = components['schemas']['DatabaseAccessTokenResponse'];
+export type DatabaseCatalogChanges = components['schemas']['DatabaseCatalogChanges'];
 export type DatabaseCatalogResponse = components['schemas']['DatabaseCatalogResponse'];
+export type DatabaseConnectRequest = components['schemas']['DatabaseConnectRequest'];
 export type DatabaseCredentialCreateResponse = components['schemas']['DatabaseCredentialCreateResponse'];
 export type DatabaseCredentialResponse = components['schemas']['DatabaseCredentialResponse'];
 export type DatabaseCredentialState = components['schemas']['DatabaseCredentialState'];
+export type DatabaseDestinationRequest = components['schemas']['DatabaseDestinationRequest'];
 export type DatabaseDeviceCodeConfirmRequest = components['schemas']['DatabaseDeviceCodeConfirmRequest'];
 export type DatabaseDevicePollResponse = components['schemas']['DatabaseDevicePollResponse'];
+export type DatabaseLinkResponse = components['schemas']['DatabaseLinkResponse'];
 export type DatabaseMigrationPreview = components['schemas']['DatabaseMigrationPreview'];
 export type DatabaseModelClassifyRequest = components['schemas']['DatabaseModelClassifyRequest'];
 export type DatabasePreflightReport = components['schemas']['DatabasePreflightReport'];
@@ -29938,6 +31322,10 @@ export type DatabaseQueryResponse = components['schemas']['DatabaseQueryResponse
 export type DatabaseQueryTranslation = components['schemas']['DatabaseQueryTranslation'];
 export type DatabaseQuestionRequest = components['schemas']['DatabaseQuestionRequest'];
 export type DatabaseQuestionResponse = components['schemas']['DatabaseQuestionResponse'];
+export type DatabaseSampleTable = components['schemas']['DatabaseSampleTable'];
+export type DatabaseSourceTablesResponse = components['schemas']['DatabaseSourceTablesResponse'];
+export type DatabaseStructureRequest = components['schemas']['DatabaseStructureRequest'];
+export type DatabaseStructureResponse = components['schemas']['DatabaseStructureResponse'];
 export type DatabaseSync = components['schemas']['DatabaseSync'];
 export type DatabaseSyncChecksumResponse = components['schemas']['DatabaseSyncChecksumResponse'];
 export type DatabaseSyncCreateRequest = components['schemas']['DatabaseSyncCreateRequest'];
@@ -29949,6 +31337,7 @@ export type DatabaseSyncRetargetRequest = components['schemas']['DatabaseSyncRet
 export type DatabaseSyncRetargetResponse = components['schemas']['DatabaseSyncRetargetResponse'];
 export type DatabaseSyncUpdateRequest = components['schemas']['DatabaseSyncUpdateRequest'];
 export type DatabaseSyncValidationResult = components['schemas']['DatabaseSyncValidationResult'];
+export type DatabaseTablesSource = components['schemas']['DatabaseTablesSource'];
 export type DatabaseUnservedIntents = components['schemas']['DatabaseUnservedIntents'];
 export type DbModelClassificationJobResult = components['schemas']['DbModelClassificationJobResult'];
 export type DbModelFlagChange = components['schemas']['DbModelFlagChange'];
@@ -30021,6 +31410,9 @@ export type EnrichmentInputContract = components['schemas']['EnrichmentInputCont
 export type EnrichmentOptionsResponse = components['schemas']['EnrichmentOptionsResponse'];
 export type EnrichmentPromptSummary = components['schemas']['EnrichmentPromptSummary'];
 export type EnrichmentPromptTexts = components['schemas']['EnrichmentPromptTexts'];
+export type EntityAttributeAddRequest = components['schemas']['EntityAttributeAddRequest'];
+export type EntityAttributeMoveRequest = components['schemas']['EntityAttributeMoveRequest'];
+export type EntityAttributeUpdateRequest = components['schemas']['EntityAttributeUpdateRequest'];
 export type EntityChangePreview = components['schemas']['EntityChangePreview'];
 export type EntityDefinitionInput = components['schemas']['EntityDefinition-Input'];
 export type EntityDefinitionOutput = components['schemas']['EntityDefinition-Output'];
@@ -30068,6 +31460,7 @@ export type GeneratedJsonSchemaInput = components['schemas']['GeneratedJsonSchem
 export type GeneratedJsonSchemaOutput = components['schemas']['GeneratedJsonSchema-Output'];
 export type GenerateSampleRequest = components['schemas']['GenerateSampleRequest'];
 export type GenerateSchemaResponse = components['schemas']['GenerateSchemaResponse'];
+export type GenerationDatabaseSource = components['schemas']['GenerationDatabaseSource'];
 export type GroupEntity = components['schemas']['GroupEntity'];
 export type HostClaimRequest = components['schemas']['HostClaimRequest'];
 export type HostClaimResponse = components['schemas']['HostClaimResponse'];
@@ -30107,6 +31500,7 @@ export type LiteralValue = components['schemas']['LiteralValue'];
 export type LlmModel = components['schemas']['LLMModel'];
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type LoginResponse = components['schemas']['LoginResponse'];
+export type LostColumn = components['schemas']['LostColumn'];
 export type ManualLimitRequest = components['schemas']['ManualLimitRequest'];
 export type MigrationCollisionPair = components['schemas']['MigrationCollisionPair'];
 export type MigrationPreviewResponse = components['schemas']['MigrationPreviewResponse'];
@@ -30173,12 +31567,19 @@ export type OwnModelBillingUpdate = components['schemas']['OwnModelBillingUpdate
 export type OwnModelBillingView = components['schemas']['OwnModelBillingView'];
 export type ParamValue = components['schemas']['ParamValue'];
 export type PendingUserResponse = components['schemas']['PendingUserResponse'];
+export type PerformanceStatsByAttributeCount = components['schemas']['PerformanceStatsByAttributeCount'];
 export type PerformanceStatsByInputTokenRange = components['schemas']['PerformanceStatsByInputTokenRange'];
 export type PerformanceStatsByLanguageCount = components['schemas']['PerformanceStatsByLanguageCount'];
 export type PerformanceStatsByModel = components['schemas']['PerformanceStatsByModel'];
-export type PerformanceStatsByPropertyCount = components['schemas']['PerformanceStatsByPropertyCount'];
 export type PerformanceStatsResponse = components['schemas']['PerformanceStatsResponse'];
+export type PkShapesResponse = components['schemas']['PkShapesResponse'];
 export type PlansWithContext = components['schemas']['PlansWithContext'];
+export type PlaygroundHistoryItem = components['schemas']['PlaygroundHistoryItem'];
+export type PlaygroundHistoryModel = components['schemas']['PlaygroundHistoryModel'];
+export type PlaygroundHistoryResponse = components['schemas']['PlaygroundHistoryResponse'];
+export type PlaygroundRequest = components['schemas']['PlaygroundRequest'];
+export type PlaygroundResponse = components['schemas']['PlaygroundResponse'];
+export type PlaygroundRun = components['schemas']['PlaygroundRun'];
 export type PricingSourceInfo = components['schemas']['PricingSourceInfo'];
 export type PricingSyncJobResponse = components['schemas']['PricingSyncJobResponse'];
 export type PricingSyncRequest = components['schemas']['PricingSyncRequest'];
@@ -30187,9 +31588,6 @@ export type PricingSyncSummary = components['schemas']['PricingSyncSummary'];
 export type ProjectedConcept = components['schemas']['ProjectedConcept'];
 export type ProjectionMigrationRequest = components['schemas']['ProjectionMigrationRequest'];
 export type ProjectionMigrationResponse = components['schemas']['ProjectionMigrationResponse'];
-export type PromptHistoryItem = components['schemas']['PromptHistoryItem'];
-export type PromptHistoryModel = components['schemas']['PromptHistoryModel'];
-export type PromptHistoryResponse = components['schemas']['PromptHistoryResponse'];
 export type PropertySchemaInput = components['schemas']['PropertySchema-Input'];
 export type PropertySchemaOutput = components['schemas']['PropertySchema-Output'];
 export type ProviderChange = components['schemas']['ProviderChange'];
@@ -30247,11 +31645,15 @@ export type RelationalMapResponse = components['schemas']['RelationalMapResponse
 export type RelationalRef = components['schemas']['RelationalRef'];
 export type RelationalTable = components['schemas']['RelationalTable'];
 export type RemovedHereOnly = components['schemas']['RemovedHereOnly'];
-export type ReplacedProperty = components['schemas']['ReplacedProperty'];
+export type ReplacedAttribute = components['schemas']['ReplacedAttribute'];
 export type RetryExpertisesRequest = components['schemas']['RetryExpertisesRequest'];
 export type ReviewDismissRequest = components['schemas']['ReviewDismissRequest'];
 export type RubricCovernessDetail = components['schemas']['RubricCovernessDetail'];
 export type RubricJudgeDetail = components['schemas']['RubricJudgeDetail'];
+export type RuleObservation = components['schemas']['RuleObservation'];
+export type RuleTrial = components['schemas']['RuleTrial'];
+export type RuleTrialsResponse = components['schemas']['RuleTrialsResponse'];
+export type RuleTrialStatus = components['schemas']['RuleTrialStatus'];
 export type RunBenchmarkJobResponse = components['schemas']['RunBenchmarkJobResponse'];
 export type RunBenchmarkRequest = components['schemas']['RunBenchmarkRequest'];
 export type SampleConformanceResponse = components['schemas']['SampleConformanceResponse'];
@@ -30273,6 +31675,7 @@ export type SchemaAnnotationResult = components['schemas']['SchemaAnnotationResu
 export type SchemaAnnotationScopeRequest = components['schemas']['SchemaAnnotationScopeRequest'];
 export type SchemaAnnotationScopeResponse = components['schemas']['SchemaAnnotationScopeResponse'];
 export type SchemaComparisonDetail = components['schemas']['SchemaComparisonDetail'];
+export type SchemaDatabaseChanges = components['schemas']['SchemaDatabaseChanges'];
 export type SchemaDifference = components['schemas']['SchemaDifference'];
 export type SchemaEnrichmentDataPurgeResponse = components['schemas']['SchemaEnrichmentDataPurgeResponse'];
 export type SchemaExpertiseDetail = components['schemas']['SchemaExpertiseDetail'];
@@ -30291,9 +31694,6 @@ export type SchemaPromptRequest = components['schemas']['SchemaPromptRequest'];
 export type SchemaPromptResponse = components['schemas']['SchemaPromptResponse'];
 export type SchemaPromptStreamRequest = components['schemas']['SchemaPromptStreamRequest'];
 export type SchemaPromptStreamResponse = components['schemas']['SchemaPromptStreamResponse'];
-export type SchemaPropertyAddRequest = components['schemas']['SchemaPropertyAddRequest'];
-export type SchemaPropertyMoveRequest = components['schemas']['SchemaPropertyMoveRequest'];
-export type SchemaPropertyUpdateRequest = components['schemas']['SchemaPropertyUpdateRequest'];
 export type SchemaPropMatch = components['schemas']['SchemaPropMatch'];
 export type SchemaPublishDiff = components['schemas']['SchemaPublishDiff'];
 export type SchemaPublishPreviewResponse = components['schemas']['SchemaPublishPreviewResponse'];
@@ -30307,6 +31707,7 @@ export type SchemaRef = components['schemas']['SchemaRef'];
 export type SchemaRegionMatch = components['schemas']['SchemaRegionMatch'];
 export type SchemaRegionsDetail = components['schemas']['SchemaRegionsDetail'];
 export type SchemaSemanticUsage = components['schemas']['SchemaSemanticUsage'];
+export type SchemaSource = components['schemas']['SchemaSource'];
 export type ScoreBenchmarkJobResponse = components['schemas']['ScoreBenchmarkJobResponse'];
 export type ScoreBenchmarkRequest = components['schemas']['ScoreBenchmarkRequest'];
 export type SemanticConceptDetail = components['schemas']['SemanticConceptDetail'];
@@ -30318,15 +31719,29 @@ export type SemanticConceptUsage = components['schemas']['SemanticConceptUsage']
 export type SemanticIdChange = components['schemas']['SemanticIdChange'];
 export type SemanticIdentityMerge = components['schemas']['SemanticIdentityMerge'];
 export type SemanticKeyUsageResponse = components['schemas']['SemanticKeyUsageResponse'];
+export type SetAsideRequest = components['schemas']['SetAsideRequest'];
 export type SetBenchmarkReferenceRequest = components['schemas']['SetBenchmarkReferenceRequest'];
 export type SharedEntityConflict = components['schemas']['SharedEntityConflict'];
 export type SharedEntityFieldConflict = components['schemas']['SharedEntityFieldConflict'];
 export type SingleEnrichmentResponse = components['schemas']['SingleEnrichmentResponse'];
 export type SingleEnrichmentSyncResponse = components['schemas']['SingleEnrichmentSyncResponse'];
 export type SnapshotApplyErrorRequest = components['schemas']['SnapshotApplyErrorRequest'];
+export type SourceCheckResponse = components['schemas']['SourceCheckResponse'];
+export type SourceColumn = components['schemas']['SourceColumn'];
+export type SourceColumnModel = components['schemas']['SourceColumnModel'];
 export type SourceCoverage = components['schemas']['SourceCoverage'];
+export type SourceCoverageRequest = components['schemas']['SourceCoverageRequest'];
+export type SourceExampleRequest = components['schemas']['SourceExampleRequest'];
+export type SourceExampleResponse = components['schemas']['SourceExampleResponse'];
+export type SourceForeignKey = components['schemas']['SourceForeignKey'];
+export type SourceForeignKeyModel = components['schemas']['SourceForeignKeyModel'];
+export type SourceReadRequest = components['schemas']['SourceReadRequest'];
+export type SourceReadResponse = components['schemas']['SourceReadResponse'];
 export type SourceRowRaw = components['schemas']['SourceRowRaw'];
+export type SourceRulesCoverage = components['schemas']['SourceRulesCoverage'];
 export type SourceSyncSummary = components['schemas']['SourceSyncSummary'];
+export type SourceTable = components['schemas']['SourceTable'];
+export type SourceTableModel = components['schemas']['SourceTableModel'];
 export type SpecExport = components['schemas']['SpecExport'];
 export type SqlProblem = components['schemas']['SqlProblem'];
 export type SqlValidateRequest = components['schemas']['SqlValidateRequest'];
@@ -30381,6 +31796,7 @@ export type SseModelStarted = components['schemas']['SSEModelStarted'];
 export type SseModelValidated = components['schemas']['SSEModelValidated'];
 export type SseModelValidationJobCompleted = components['schemas']['SSEModelValidationJobCompleted'];
 export type SsePricingSyncJobCompleted = components['schemas']['SSEPricingSyncJobCompleted'];
+export type SseQuestionAnswer = components['schemas']['SSEQuestionAnswer'];
 export type SseQueued = components['schemas']['SSEQueued'];
 export type SseQueuedBehind = components['schemas']['SSEQueuedBehind'];
 export type SseQueueMerged = components['schemas']['SSEQueueMerged'];
@@ -30415,6 +31831,7 @@ export type StreamEnrichRequest = components['schemas']['StreamEnrichRequest'];
 export type StreamEnrichResponse = components['schemas']['StreamEnrichResponse'];
 export type StreamGenerateRequest = components['schemas']['StreamGenerateRequest'];
 export type StreamGenerateResponse = components['schemas']['StreamGenerateResponse'];
+export type StructureKeyModel = components['schemas']['StructureKeyModel'];
 export type SubscriptionCheckoutRequest = components['schemas']['SubscriptionCheckoutRequest'];
 export type SubscriptionPlan = components['schemas']['SubscriptionPlan'];
 export type SubscriptionPlanAdmin = components['schemas']['SubscriptionPlanAdmin'];
@@ -30438,12 +31855,14 @@ export type SyncHostListResponse = components['schemas']['SyncHostListResponse']
 export type SyncHostResponse = components['schemas']['SyncHostResponse'];
 export type TableAnnotationModel = components['schemas']['TableAnnotationModel'];
 export type TaskModelDefaults = components['schemas']['TaskModelDefaults'];
+export type TechnicalColumns = components['schemas']['TechnicalColumns'];
 export type TestConnectionResponse = components['schemas']['TestConnectionResponse'];
 export type TunnelAccessTokenResponse = components['schemas']['TunnelAccessTokenResponse'];
 export type TunnelCredentialCreate = components['schemas']['TunnelCredentialCreate'];
 export type TunnelCredentialCreateResponse = components['schemas']['TunnelCredentialCreateResponse'];
 export type TunnelCredentialResponse = components['schemas']['TunnelCredentialResponse'];
 export type TunnelEngine = components['schemas']['TunnelEngine'];
+export type UnfitValues = components['schemas']['UnfitValues'];
 export type UnifyProposal = components['schemas']['UnifyProposal'];
 export type UnifyResolveRequest = components['schemas']['UnifyResolveRequest'];
 export type UnifyResolveResponse = components['schemas']['UnifyResolveResponse'];
@@ -30455,6 +31874,7 @@ export type UserRoleUpdate = components['schemas']['UserRoleUpdate'];
 export type UserSessionResponse = components['schemas']['UserSessionResponse'];
 export type UserWithOrganization = components['schemas']['UserWithOrganization'];
 export type ValidationError = components['schemas']['ValidationError'];
+export type ValuePreview = components['schemas']['ValuePreview'];
 export type VatValidationRequest = components['schemas']['VatValidationRequest'];
 export type VatValidationResult = components['schemas']['VatValidationResult'];
 export type VerifyCheckoutRequest = components['schemas']['VerifyCheckoutRequest'];
@@ -34863,156 +36283,6 @@ export interface operations {
             };
         };
     };
-    execute_custom_prompt_api_custom_prompt_execute_post: {
-        parameters: {
-            query?: {
-                /** @description JWT token for SSE (EventSource doesn't support headers) */
-                token?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-                "X-API-Key"?: string | null;
-                "X-Client-Origin"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CustomPromptRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CustomPromptResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_prompt_history_api_custom_prompt_history_get: {
-        parameters: {
-            query?: {
-                model?: string | null;
-                page?: number;
-                page_size?: number;
-                /** @description JWT token for SSE (EventSource doesn't support headers) */
-                token?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PromptHistoryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    clear_prompt_history_api_custom_prompt_history_delete: {
-        parameters: {
-            query?: {
-                /** @description JWT token for SSE (EventSource doesn't support headers) */
-                token?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClearPromptHistoryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_prompt_history_run_api_custom_prompt_history__record_id__get: {
-        parameters: {
-            query?: {
-                /** @description JWT token for SSE (EventSource doesn't support headers) */
-                token?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                record_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CustomPromptRecord"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     report_snapshot_apply_error_api_database_sync_apply_error_post: {
         parameters: {
             query?: never;
@@ -35331,6 +36601,45 @@ export interface operations {
             };
         };
     };
+    connect_database_api_databases_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatabaseConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseSyncCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_database_api_databases__database_id__get: {
         parameters: {
             query?: {
@@ -35371,7 +36680,7 @@ export interface operations {
     delete_database_api_databases__database_id__delete: {
         parameters: {
             query?: {
-                /** @description Also clear the database model the schema carries: database_key, db_type, index, unique_group, shared, ordered and db_name/db_name_absolute on every property, plus its query-shaped indexes, the classification ledger and the key-language lock. Deleting a database, it implies delete_entity_state — entity identity is derived from those flags, so state surviving them would never converge again. */
+                /** @description Also clear the database model the schema carries: database_key, db_type, index, unique_group, shared, ordered and db_name/db_name_absolute on every attribute and relationship, plus its query-shaped indexes, the classification ledger and the key-language lock. Deleting a database, it implies delete_entity_state — entity identity is derived from those flags, so state surviving them would never converge again. */
                 clear_database_model?: boolean;
                 /** @description Also hard-delete the entity state of the database's schemas — the stored current state of their entities, which only a linked database ever writes to. Enrichment records are untouched. */
                 delete_entity_state?: boolean;
@@ -35554,6 +36863,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObjectDdlResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    database_source_structure_api_databases__database_id__catalog_structure_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatabaseStructureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseStructureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    database_source_tables_api_databases__database_id__catalog_tables_get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseSourceTablesResponse"];
                 };
             };
             /** @description Validation Error */
@@ -35896,6 +37283,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeltaSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_destination_api_databases__database_id__destination_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+                "X-Client-Origin"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatabaseDestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseLinkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -37119,7 +38548,7 @@ export interface operations {
     unlink_schema_from_database_api_databases__database_id__schemas__schema_id__delete: {
         parameters: {
             query?: {
-                /** @description Also clear the database model the schema carries: database_key, db_type, index, unique_group, shared, ordered and db_name/db_name_absolute on every property, plus its query-shaped indexes, the classification ledger and the key-language lock. Deleting a database, it implies delete_entity_state — entity identity is derived from those flags, so state surviving them would never converge again. */
+                /** @description Also clear the database model the schema carries: database_key, db_type, index, unique_group, shared, ordered and db_name/db_name_absolute on every attribute and relationship, plus its query-shaped indexes, the classification ledger and the key-language lock. Deleting a database, it implies delete_entity_state — entity identity is derived from those flags, so state surviving them would never converge again. */
                 clear_database_model?: boolean;
                 /** @description JWT token for SSE (EventSource doesn't support headers) */
                 token?: string | null;
@@ -39381,6 +40810,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TunnelCredentialCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    execute_playground_prompt_api_playground_execute_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+                "X-Client-Origin"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaygroundRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaygroundResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_playground_history_api_playground_history_get: {
+        parameters: {
+            query?: {
+                model?: string | null;
+                page?: number;
+                page_size?: number;
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaygroundHistoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_playground_history_api_playground_history_delete: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearPlaygroundHistoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_playground_run_api_playground_history__record_id__get: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaygroundRun"];
                 };
             };
             /** @description Validation Error */
@@ -41847,6 +43426,135 @@ export interface operations {
             };
         };
     };
+    add_entity_attribute_api_schema_saved__schema_id__attribute_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityAttributeAddRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_entity_attribute_api_schema_saved__schema_id__attribute_patch: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityAttributeUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_entity_attribute_api_schema_saved__schema_id__attribute_move_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityAttributeMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_database_model_classification_api_schema_saved__schema_id__classify_database_model_post: {
         parameters: {
             query?: {
@@ -42477,135 +44185,6 @@ export interface operations {
             };
         };
     };
-    add_schema_property_api_schema_saved__schema_id__property_post: {
-        parameters: {
-            query?: {
-                /** @description JWT token for SSE (EventSource doesn't support headers) */
-                token?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                schema_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SchemaPropertyAddRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_schema_property_api_schema_saved__schema_id__property_patch: {
-        parameters: {
-            query?: {
-                /** @description JWT token for SSE (EventSource doesn't support headers) */
-                token?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                schema_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SchemaPropertyUpdateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    move_schema_property_api_schema_saved__schema_id__property_move_post: {
-        parameters: {
-            query?: {
-                /** @description JWT token for SSE (EventSource doesn't support headers) */
-                token?: string | null;
-            };
-            header?: {
-                authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                schema_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SchemaPropertyMoveRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     publish_schema_api_schema_saved__schema_id__publish_post: {
         parameters: {
             query?: {
@@ -42721,6 +44300,170 @@ export interface operations {
             };
         };
     };
+    source_check_api_schema_saved__schema_id__source_check_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SourceCoverageRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceCheckResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_example_api_schema_saved__schema_id__source_example_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceExampleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceExampleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_columns_aside_api_schema_saved__schema_id__source_set_aside_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAsideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRulesCoverage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_trials_api_schema_saved__schema_id__source_trials_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SourceCoverageRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleTrialsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_deleted_schemas_api_schema_saved_deleted_get: {
         parameters: {
             query?: {
@@ -42778,6 +44521,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SemanticKeyUsageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_coverage_api_schema_source_coverage_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceCoverageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRulesCoverage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_read_api_schema_source_read_post: {
+        parameters: {
+            query?: {
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceReadResponse"];
                 };
             };
             /** @description Validation Error */
@@ -42896,6 +44717,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatabaseSyncCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pk_shapes_api_schemas__schema_id__databases_pk_shapes_get: {
+        parameters: {
+            query?: {
+                dialect?: "postgres" | "sqlserver";
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PkShapesResponse"];
                 };
             };
             /** @description Validation Error */

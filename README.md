@@ -9,14 +9,14 @@ An [n8n](https://n8n.io/) community node that integrates with [Entity Enricher](
 
 The package ships **two nodes** covering the whole loop, not just the enrichment call:
 
-- **Entity Enricher** — enrich one entity or a whole batch; author schemas from generated samples; attach documents and images; pull the SQL delta feed of a database sync.
+- **Entity Enricher** — enrich one entity or a whole batch; author schemas from generated samples; attach documents and images; pull the SQL delta feed of a Database Sync.
 - **Entity Enricher Trigger** — fire a workflow on completed enrichments, on enrichments the database refused, or when new database deltas are ready.
 
 ### Enrichments become a real database — yours
 
-The enrichment is the easy half. What you normally end up building yourself — the tables to hold the results, the DDL, the migration when the shape changes, and a loader that keeps it consistent — is what a **database sync** does for you:
+The enrichment is the easy half. What you normally end up building yourself — the tables to hold the results, the DDL, the migration when the shape changes, and a loader that keeps it consistent — is what a **Database Sync** does for you:
 
-- **A designed schema, not a JSON dump.** Register a database on a schema and Entity Enricher derives the relational model from it: a table per entity type, `PRIMARY KEY`s, real `FOREIGN KEY`s, child tables for the parts an entity owns, junction tables for entities it merely references (one row many parents point at, not a copy per parent), typed columns, and indexes on what a list screen actually filters and sorts on. An LLM classification pass proposes each column's SQL contract at link time; you curate it in the Model tab.
+- **A designed schema, not a JSON dump.** Create a Database Sync on a schema and Entity Enricher derives the relational model from it: a table per entity type, `PRIMARY KEY`s, real `FOREIGN KEY`s, child tables for the parts an entity owns, junction tables for entities it merely references (one row many parents point at, not a copy per parent), typed columns, and indexes on what a list screen actually filters and sorts on. An LLM classification pass proposes each column's SQL contract at link time; you curate it in the Model tab.
 - **Migrations you don't write.** Edit the schema and publish: the change is diffed against what each database has actually shipped and travels down the same feed as the data — additive DDL applied silently, riskier transforms (a re-key, a type change, a renamed column) held for your confirmation. No hand-written `ALTER`, no drift between the schema and the database.
 - **Synced by an open-source client you run.** [`ee-database`](https://github.com/TOT-Concept/ee-database) is an MIT-licensed Go binary that lives next to *your* PostgreSQL or SQL Server. It connects **outward** over WSS — no inbound firewall hole — and **your connection string never leaves the machine**: Entity Enricher never holds a credential to your database. It bootstraps from a `.sql` snapshot, applies each leased batch transactionally and acknowledges it; a batch the database refuses is rolled back and set aside in quarantine, never skipped silently. Releases are **Sigstore-signed** and the installer verifies that signature against the publishing workflow's identity before the binary is ever executable.
 
@@ -35,7 +35,7 @@ The enrichment is the easy half. What you normally end up building yourself — 
 
 n8n reaches the same feed without a CLI, and without polling: the **Entity Enricher Trigger** fires the moment new deltas exist and hands them over already leased, so a workflow can apply them with n8n's own Postgres or Microsoft SQL node and acknowledge — see [Database Sync](#database-sync).
 
-**Ready-made workflows:** see [`examples/`](examples/) — six importable workflows, including PDF-in, photo-in, and the full schema → database-sync arc.
+**Ready-made workflows:** see [`examples/`](examples/) — six importable workflows, including PDF-in, photo-in, and the full schema → Database Sync arc.
 
 ## Installation
 
@@ -94,16 +94,16 @@ The flow is OAuth 2.1 authorization code + PKCE with rotating refresh tokens. On
 | **Enrichment** | Batch Enrich | Enrich all input items as a single batch — automatic model and strategy |
 | **Enrichment** | Batch Enrich Advanced | Enrich all input items as a single batch with the full parameter set |
 | **Schema** | List Schemas | List available saved schemas |
-| **Schema** | Get Schema Details | Get full schema content with extracted search key properties |
+| **Schema** | Get Schema Details | Get full schema content with extracted search key attributes |
 | **Schema** | Generate Sample | Generate 1..N realistic sample objects of one entity type — the entry point of schema authoring |
 | **Schema** | Generate Schema | Generate and auto-save a JSON schema from the input items — every item is one sample of the same entity type |
 | **Record** | List Records | Query enrichment records with pagination and filters |
 | **Record** | Get Record | Retrieve a specific enrichment result by ID |
-| **Record** | Sync Records to Database | Send a stored (or transformed) enrichment output to its schema's database sync — re-validated against the published contract, then the admission gate |
+| **Record** | Sync Records to Database | Send a stored (or transformed) enrichment output to its schema's Database Sync — re-validated against the published contract, then the admission gate |
 | **Fusion** | Merge Results | Merge multiple model results with optional LLM arbitration |
-| **Attachment** | Add Attachment | Upload one or more binary properties from the input item (single multipart request) and return one item per attachment ID |
+| **Attachment** | Add Attachment | Upload one or more binary fields from the input item (single multipart request) and return one item per attachment ID |
 | **Attachment** | Delete Attachment | Delete an attachment by ID — a handy post-enrichment cleanup step |
-| **Database Sync** | List Database Syncs | List the database syncs registered on a schema, with pending delta counts |
+| **Database Sync** | List Database Syncs | List the Database Syncs of a schema, with pending delta counts |
 | **Database Sync** | Fetch Deltas | Fetch the next FIFO window of SQL deltas, optionally leasing them |
 | **Database Sync** | Acknowledge Deltas | Acknowledge applied deltas up to an ID (releases the lease; may purge per sync options) |
 | **Configuration** | Get Options | Get available models, languages, and strategies |
@@ -123,11 +123,14 @@ Enrich a single entity against a schema with one or more LLM models.
 **Enrich Entity** and **Batch Enrich** (the defaults) show only the essentials:
 
 - **Schema**
+- **Entity Text** (optional: the entity as a text, instead of the input item — see below)
 - **Upload Input Binary Files** (all binary files on the input, cleaned up after the run)
 - **Languages**
 - **Web Search**
 
 With these operations, Entity Enricher automatically runs with your organization's best model (the pinned per-task default, else the top benchmark-scored model — manage it in *Settings → Organization Defaults*) and the `auto` strategy, and outputs clean enriched data without metadata. If your organization has neither a pinned default nor a scoring benchmark, the node fails with instructions — pin a default or use an Advanced operation.
+
+**Entity Text.** Left empty, the node sends the input item's JSON as the entity. Filled, it sends that text instead: a JSON object, a CSV header line and its value line, or a free text the model reads as written (an email body, a page's text). For Batch Enrich it is evaluated for each item. A text holding several records is refused: give each record its own item.
 
 **Enrich Entity Advanced** and **Batch Enrich Advanced** expose the full parameter set described below. Workflows created before this split keep the full parameter set and their exact behavior.
 
@@ -198,7 +201,7 @@ Feed source documents (PDF, image, audio, office/text) into an enrichment so the
 HTTP Request (file) ──▶ Edit Fields (entity JSON) ──▶ Enrich Entity
 ```
 
-- **Binary Fields to Upload** limits which binary properties are uploaded (comma-separated); leave empty to upload every binary file on the item — merge several files onto one item to attach multiple documents
+- **Binary Fields to Upload** limits which binary fields are uploaded (comma-separated); leave empty to upload every binary file on the item — merge several files onto one item to attach multiple documents
 - The upstream node must pass binary data through to the enrich node — on an Edit Fields node, enable *Include Other Input Fields* (otherwise it strips binary data)
 - Fetch the file **as a file**: the HTTP Request node's *Response ▸ Format* must be **File**, or the bytes get parsed into JSON and never reach the node
 - On **Batch Enrich**, files are gathered from all input items and apply to **every entity in the job**
@@ -218,11 +221,11 @@ Example workflow: [`03-document-to-enrichment.json`](examples/03-document-to-enr
 Generate Sample (Sample Count = 3) ──▶ Code (unwrap) ──▶ Generate Schema ──▶ Enrich Entity
 ```
 
-- **Several samples, one field set.** `Sample Count = 3` returns three *distinct instances of the same type* in one job: the first defines the fields and names the remaining instances, the rest fill those fields for their own instance. The schema then covers the union — a field missing or null in **any** sample becomes `nullable` instead of required, and the distinct observed values become the property `examples`. Mixed entity types fail with a clear error before any LLM call (tune with **Commonality Threshold**).
+- **Several samples, one attribute set.** `Sample Count = 3` returns three *distinct instances of the same type* in one job: the first defines the attributes and names the remaining instances, the rest fill those attributes for their own instance. The schema then covers the union — an attribute missing or null in **any** sample becomes `nullable` instead of required, and the distinct observed values become the attribute's `examples`. Mixed entity types fail with a clear error before any LLM call (tune with **Commonality Threshold**).
 - **Anchor the instances** with **Typical Instances** (comma-separated). Slots you leave empty are named by the model itself, all in one pass, so they stay distinct.
 - **From a document or photo instead.** Set **Attachment IDs** and Generate Sample switches to source mode — transcribe the document, or describe visible photo attributes only — and generates a single sample. With 2+ attachments the first output item carries an `attachment_coherence` verdict, so a set mixing two different objects is caught before it becomes a schema.
-- **Semantic IDs are a before-generation decision.** Turn **Generate Semantic IDs** on when the schema will feed a database sync or any relational target: without them every table keys on whatever `identifying` property generation picked, which drifts between runs and mints duplicate rows. Requires an organization embedding model.
-- **Schema Language** pins the language the schema describes *itself* in (type names, descriptions, expertise labels). Property names always come from the samples and are never translated.
+- **Semantic IDs are a before-generation decision.** Turn **Generate Semantic IDs** on when the schema will feed a Database Sync or any relational target: without them every table keys on whatever `identifying` attribute generation picked, which drifts between runs and mints duplicate rows. Requires an organization embedding model.
+- **Schema Language** pins the language the schema describes *itself* in (type names, descriptions, expertise labels). Attribute and relationship names always come from the samples and are never translated.
 
 **Chaining the two operations needs an unwrap step.** Generate Sample emits `{ success, sample: {…}, sample_index, … }` per sample, while Generate Schema treats **every input item as one sample object**. Put a Code node between them:
 
@@ -234,11 +237,11 @@ Example workflows: [`05-samples-to-schema.json`](examples/05-samples-to-schema.j
 
 ## Database Sync
 
-Register a **database sync** on a schema (in the app, or over MCP / the REST API) and every enrichment queues SQL deltas for it — the designed tables, their migrations, and the rows, in one ordered feed ([what that gives you](#enrichments-become-a-real-database--yours)). The node drains it into *your own* PostgreSQL or SQL Server (2022 or later) — the SQL is that of the database type the sync was registered with:
+Create a **Database Sync** on a schema (in the app, or over MCP / the REST API) and every enrichment queues SQL deltas for it — the designed tables, their migrations, and the rows, in one ordered feed ([what that gives you](#enrichments-become-a-real-database--yours)). The node drains it into *your own* PostgreSQL or SQL Server (2022 or later) — the SQL is that of the database type the Database Sync was created with:
 
 | Operation | Role |
 |---|---|
-| **List Database Syncs** | The databases registered on a schema, with their type (`dialect`: `postgres` or `sqlserver`), pending delta counts, linked schemas and `snapshot_required` |
+| **List Database Syncs** | The Database Syncs of a schema, with their type (`dialect`: `postgres` or `sqlserver`), pending delta counts, linked schemas and `snapshot_required` |
 | **Fetch Deltas** | The next FIFO window, one item per delta (`id`, `sql`, `kind`, `op`, `entity_type`, `revision`). **Claim** leases the window; disable it for a replayable read |
 | **Acknowledge Deltas** | Releases the lease up to a delta id, and purges delivered rows per the sync's options |
 
@@ -278,8 +281,8 @@ Example workflow: [`06-delta-sync-to-postgres.json`](examples/06-delta-sync-to-p
 - **What else differs from a PostgreSQL replica.**
   - A required column outside the keys is enforced by a check `nn_<table>_<column>`; the catalog lists the column as nullable.
   - Key and indexed text holds 400 characters, each item of a text list included, and a key (or an item of an unordered text list) cannot end with a space: a value that does not fit refuses the whole enrichment, with the table and column named. This limit and declared lengths count UTF-16 units, so an emoji counts as two.
-  - Numeric columns keep 10 decimals; a property whose database type is `double` is not limited to them.
-  - An indexed multilingual field has one column per language, `<field>_<language>` (its first 400 characters). Filter on that column: a filter on `JSON_VALUE` does not use the index.
+  - Numeric columns keep 10 decimals; an attribute whose database type is `double` is not limited to them.
+  - An indexed multilingual attribute has one column per language, `<field>_<language>` (its first 400 characters). Filter on that column: a filter on `JSON_VALUE` does not use the index.
   - Index names starting with `idx_` or `uq_` are reserved for the sync: a migration may drop an index with such a name, so give yours another prefix.
 
 ### When the target database of a sync changes
@@ -299,8 +302,8 @@ A webhook trigger — no polling — with three events:
 | Event | Fires on | Emits |
 |---|---|---|
 | **Enrichment Result** | Every completed enrichment of a schema | One item per enrichment |
-| **Rejected for Database Save** | Enrichments the database sync's admission gate refused (required fields empty) | One item per rejection, with the missing fields — a ready-made review queue |
-| **Database Deltas Available** | New SQL deltas are ready for a database sync | With **Fetch Deltas on Fire** (default), it fetches and **leases** the next window and emits one item per delta; disable to receive only the notification |
+| **Rejected for Database Save** | Enrichments the Database Sync's admission gate refused (required attributes or relationships empty) | One item per rejection, with the missing attributes or relationships — a ready-made review queue |
+| **Database Deltas Available** | New SQL deltas are ready for a Database Sync | With **Fetch Deltas on Fire** (default), it fetches and **leases** the next window and emits one item per delta; disable to receive only the notification |
 
 The trigger registers itself automatically when the workflow is activated, and deregisters when it is deactivated. Delta webhooks are registered **per linked schema**, not per database: a database aggregating several schemas has one endpoint each, so each drives its own workflow. With a single linked schema there is nothing to disambiguate; a multi-schema database asks you to pick one in **Schema (Multi-Schema Databases)**.
 
@@ -310,7 +313,7 @@ The trigger registers itself automatically when the workflow is activated, and d
 - **SSE streaming** — Uses server-sent events internally to wait for job completion with automatic lifecycle management (pause/continue/cancel)
 - **Auto-continue** — Automatically continues past classification mismatch pauses (non-interactive)
 - **Search key validation** — Validates that input entities contain the required search keys from the schema
-- **Multi-model fusion** — When using 2+ models, results are automatically merged with field-level conflict detection. Conflicts are resolved via **rule-based merging** (majority vote, median, union) by default, or via **LLM arbitration** when an arbitration model is selected. Fusion can also be triggered manually on existing records with the **Merge Results** operation
+- **Multi-model fusion** — When using 2+ models, results are automatically merged with attribute-level conflict detection. Conflicts are resolved via **rule-based merging** (majority vote, median, union) by default, or via **LLM arbitration** when an arbitration model is selected. Fusion can also be triggered manually on existing records with the **Merge Results** operation
 - **Inactivity timeout** — The timeout resets on each progress event, so large batches won't time out as long as entities keep completing. The job is automatically cancelled if no event arrives within the configured period (default: 5 minutes)
 - **Usable as an AI Agent tool** — both nodes declare `usableAsTool`, so an agent can enrich entities, author schemas, or drain a delta feed on its own
 
@@ -324,7 +327,7 @@ The trigger registers itself automatically when the workflow is activated, and d
 | **Photo Intake** | Webhook with a photo > Generate Sample + Generate Schema the first time, Enrich Entity every time after |
 | **Waterfall Enrichment** | Enrich with cheap model > Check quality > Re-enrich failures with premium model |
 | **Replica Keeper** | Delta trigger > aggregate the window > apply in one transaction > Acknowledge Deltas |
-| **Rejection Review Queue** | *Rejected for Database Save* trigger > post the missing fields to Slack/Linear for a schema fix |
+| **Rejection Review Queue** | *Rejected for Database Save* trigger > post the missing attributes or relationships to Slack/Linear for a schema fix |
 | **Scheduled Refresh** | Cron trigger > Fetch stale records > Batch re-enrich > Update database |
 | **Webhook-Driven** | HTTP webhook > Validate input > Enrich > Return result in response |
 

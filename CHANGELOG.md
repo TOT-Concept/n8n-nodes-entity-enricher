@@ -1,5 +1,27 @@
 # Changelog
 
+## 7.0.0 (2026-12-28)
+
+### Changed — outputs name attributes, not properties (breaking)
+
+The API calls an entity's values *attributes* everywhere, and the node returns its answers as they are: `property_count` is now `attribute_count` (*List Schemas*, *Get Schema*), `sample_property_count` is `sample_attribute_count` and `schema_property_count` is `schema_attribute_count` (*Generate Schema*, *Get Record*). A schema's `preserve` flag is gone: `knowledge: "private"` takes its place, and the input contract lists those attributes under `private`. An expression that reads one of the former names returns nothing: point it at the new name.
+
+### Added — Entity Text on enrichment
+
+*Enrich Entity* and *Batch Enrich* gain **Entity Text**: a text sent instead of the input item's JSON — a JSON object, a CSV header line and its value line, or a free text the model reads as written (an email body, a page's text). Left empty, the item's JSON is sent as before. A text holding several records is refused: batch them as several items. When the schema was generated from records, a record in their shape is built by the schema's source rules, and the model is asked only what no rule gave.
+
+### Changed — property names a model accepts
+
+A schema whose property names are not ASCII identifiers of at most 64 characters is refused at save (HTTP 400): every property is a key of the output a model fills. Generated schemas already follow the rule — a field named otherwise keeps its name in the property's source rule.
+
+### Added — Model Knowledge switch on enrichment
+
+*Enrich Entity* and *Batch Enrich* gain **Model Knowledge** (on by default). Turned off, the models fill only what web search or the attached documents can give; a property marked private is filled from attachments only.
+
+### Changed — regenerated API types
+
+Regenerated from the backend OpenAPI schema: source rules on a schema (`source` and `knowledge` on a property, `source_tables` on an entity type, `x-source`), the `/api/schema/.../source/*` routes, `enable_model_knowledge` on an enrichment request, and the existing-database schema generation.
+
 ## 6.0.0 (2026-12-13)
 
 ### Changed — Generate Schema builds a business model by default (breaking)

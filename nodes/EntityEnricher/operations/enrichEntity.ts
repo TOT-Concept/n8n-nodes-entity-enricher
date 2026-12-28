@@ -64,6 +64,9 @@ export async function execute(
 	const enableWebSearch = context.getNodeParameter(
 		'enableWebSearch', itemIndex, 'off',
 	) as 'on' | 'off';
+	const enableModelKnowledge = context.getNodeParameter(
+		'enableModelKnowledge', itemIndex, true,
+	) as boolean;
 	// Structured-output controls live under the collapsed "Advanced Options" collection.
 	const advancedOptions = simpleMode ? {} : context.getNodeParameter(
 		'advancedOptions', itemIndex, {},
@@ -94,16 +97,17 @@ export async function execute(
 		'deleteUploadedAttachments', itemIndex, true,
 	) as boolean);
 
-	// Entity data comes from input item JSON
+	// Entity data: the Entity Text when given (the server reads it), else the input item JSON
+	const entityText = (context.getNodeParameter('entityText', itemIndex, '') as string).trim();
 	const inputItem = context.getInputData()[itemIndex];
-	if (!inputItem?.json || Object.keys(inputItem.json).length === 0) {
+	if (!entityText && (!inputItem?.json || Object.keys(inputItem.json).length === 0)) {
 		throw new NodeOperationError(
 			context.getNode(),
-			'No entity data: the input item is empty. Connect a previous node that provides entity data.',
+			'No entity data: the input item is empty and no Entity Text is given. Connect a previous node that provides entity data.',
 			{ itemIndex },
 		);
 	}
-	const parsedEntityData = inputItem.json as Record<string, unknown>;
+	const parsedEntityData = (entityText ? {} : inputItem.json) as Record<string, unknown>;
 
 	if (!schemaId) {
 		throw new NodeOperationError(context.getNode(), 'Schema is required', { itemIndex });
@@ -114,7 +118,7 @@ export async function execute(
 
 	// Refuse an item with nothing in it; field names that differ from the
 	// schema's are fine (see validateEntityInput).
-	const inputError = validateEntityInput(parsedEntityData, searchKeys ?? []);
+	const inputError = entityText ? null : validateEntityInput(parsedEntityData, searchKeys ?? []);
 	if (inputError) {
 		throw new NodeOperationError(context.getNode(), inputError, { itemIndex });
 	}
@@ -143,7 +147,7 @@ export async function execute(
 
 	// Build request body
 	const body: Record<string, unknown> = {
-		entity_data: parsedEntityData,
+		entity_data: entityText || parsedEntityData,
 		schema_id: schemaId,
 		models,
 		languages: languages.length ? languages : ['en'],
@@ -153,6 +157,7 @@ export async function execute(
 	if (arbitrationModel) body.arbitration_model = arbitrationModel;
 	if (allAttachmentIds.length) body.attachment_ids = allAttachmentIds;
 	if (enableWebSearch === 'on') body.enable_web_search = true;
+	if (!enableModelKnowledge) body.enable_model_knowledge = false;
 	// Send both booleans explicitly so an "off" choice is honoured regardless of
 	// the backend default (response schema defaults on, strict defaults off).
 	body.enable_response_schema = enableResponseSchema === 'on';
@@ -180,7 +185,7 @@ export async function execute(
 				);
 			}
 			// Enhance error with search key context for 400 errors
-			if (searchKeys?.length && (error as Error).message?.includes('400')) {
+			if (!entityText && searchKeys?.length && (error as Error).message?.includes('400')) {
 				const inputKeys = Object.keys(parsedEntityData).join(', ');
 				throw new NodeOperationError(
 					context.getNode(),

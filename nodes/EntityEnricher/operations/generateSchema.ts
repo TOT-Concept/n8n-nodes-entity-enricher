@@ -8,7 +8,7 @@ interface GenerateSchemaSyncResponse {
 	success: boolean;
 	schema?: IDataObject;
 	suggestions?: string[];
-	sample_property_count?: number;
+	sample_attribute_count?: number;
 	expertise_count?: number;
 	record_id?: string;
 	schema_id?: string;
@@ -34,9 +34,9 @@ interface GenerateSchemaSyncResponse {
  * does not — the entities left out because nothing links them to the root
  * (`excluded`), the content that is no business fact (`left_out`), and the entities the
  * schema holds although the first reading of the entities did not name them (`added`). With "Keep the Structure of the Samples", every item is one sample
- * of the SAME entity type (the schema covers the union of their fields, a field
+ * of the SAME entity type (the schema covers the union of their attributes, one
  * missing/null in any item becomes nullable, and distinct observed values seed
- * the property examples), and items whose field sets diverge below the
+ * the attribute examples), and items whose attribute sets diverge below the
  * commonality threshold fail with HTTP 400 before any LLM call.
  */
 export async function execute(
@@ -87,7 +87,7 @@ export async function execute(
 			schema_id: response.schema_id,
 			schema: response.schema,
 			suggestions: response.suggestions,
-			sample_property_count: response.sample_property_count,
+			sample_attribute_count: response.sample_attribute_count,
 			expertise_count: response.expertise_count,
 			samples_used: entitySamples.length,
 			record_id: response.record_id,

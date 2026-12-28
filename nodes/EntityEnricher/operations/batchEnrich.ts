@@ -71,6 +71,9 @@ export async function execute(
 	const enableWebSearch = context.getNodeParameter(
 		'enableWebSearch', 0, 'off',
 	) as 'on' | 'off';
+	const enableModelKnowledge = context.getNodeParameter(
+		'enableModelKnowledge', 0, true,
+	) as boolean;
 	// Structured-output controls live under the collapsed "Advanced Options" collection.
 	const advancedOptions = simpleMode ? {} : context.getNodeParameter(
 		'advancedOptions', 0, {},
@@ -105,8 +108,11 @@ export async function execute(
 		throw new NodeOperationError(context.getNode(), 'At least one model is required');
 	}
 
-	// Collect entities from input items
-	const entities = items.map((item) => item.json);
+	// Collect entities from input items: each item's Entity Text when given (the
+	// server reads it), else its JSON
+	const entities: Array<Record<string, unknown> | string> = items.map((item, i) => (
+		(context.getNodeParameter('entityText', i, '') as string).trim() || item.json
+	));
 	if (!entities.length) {
 		throw new NodeOperationError(context.getNode(), 'No input entities provided');
 	}
@@ -114,10 +120,9 @@ export async function execute(
 	// Refuse items with nothing in them; field names that differ from the
 	// schema's are fine (see validateEntityInput).
 	for (let i = 0; i < entities.length; i++) {
-		const error = validateEntityInput(
-			entities[i] as Record<string, unknown>,
-			searchKeys ?? [],
-		);
+		const entity = entities[i];
+		if (typeof entity === 'string') continue;
+		const error = validateEntityInput(entity, searchKeys ?? []);
 		if (error) {
 			throw new NodeOperationError(
 				context.getNode(),
@@ -166,6 +171,7 @@ export async function execute(
 	if (arbitrationModel) body.arbitration_model = arbitrationModel;
 	if (allAttachmentIds.length) body.attachment_ids = allAttachmentIds;
 	if (enableWebSearch === 'on') body.enable_web_search = true;
+	if (!enableModelKnowledge) body.enable_model_knowledge = false;
 	// Send both booleans explicitly so an "off" choice is honoured regardless of
 	// the backend default (response schema defaults on, strict defaults off).
 	body.enable_response_schema = enableResponseSchema === 'on';
@@ -192,8 +198,9 @@ export async function execute(
 				);
 			}
 			// Enhance error with search key context for 400 errors
-			if (searchKeys?.length && (error as Error).message?.includes('400')) {
-				const sampleKeys = Object.keys(entities[0] as Record<string, unknown>).join(', ');
+			const first = entities[0];
+			if (searchKeys?.length && typeof first !== 'string' && (error as Error).message?.includes('400')) {
+				const sampleKeys = Object.keys(first).join(', ');
 				throw new NodeOperationError(
 					context.getNode(),
 					`${(error as Error).message}. Schema expects search keys: [${searchKeys.join(', ')}]. First entity has: [${sampleKeys}]`,
