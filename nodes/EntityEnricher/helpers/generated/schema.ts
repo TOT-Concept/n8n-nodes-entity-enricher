@@ -2700,7 +2700,16 @@ export type paths = {
          *     check passes.
          */
         post: operations["link_destination_api_databases__database_id__destination_post"];
-        delete?: never;
+        /**
+         * Unlink Destination
+         * @description A database the customer already had stops being the destination of its
+         *     schemas (#263) and stays connected, as before its first link: its client
+         *     still reads it, nothing is written into it, and its tables and rows stay.
+         *     The schemas stay linked to one another and feed no database. Refused for a
+         *     database the sync created, which has no use without a schema: delete that
+         *     Database Sync instead.
+         */
+        delete: operations["unlink_destination_api_databases__database_id__destination_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5901,7 +5910,7 @@ export type paths = {
          *     Blocked with 409 when the schema is used by a benchmark scenario, linked to
          *     other schemas or to a database, unless `cascade=true` — which first deletes
          *     those benchmark scenarios, unlinks the schema, and deletes a database no
-         *     other schema feeds.
+         *     other schema feeds, or keeps it connected with `keep_databases`.
          */
         delete: operations["delete_saved_schema_api_schema_saved__schema_id__delete"];
         options?: never;
@@ -6275,8 +6284,8 @@ export type paths = {
          *     one and changed in the other, and they feed one database. Refused with 409
          *     when they have no root or shared entity in common, when both already have a
          *     database, and, with the differences listed (`choices_required`), when they
-         *     describe something differently and no choice was sent. Takes the owner role
-         *     when one of them syncs to a database.
+         *     describe something differently and no choice was sent. Takes a plan that
+         *     includes Database Sync when one of them syncs to a database.
          */
         post: operations["link_schemas_api_schema_saved__schema_id__links__other_id__post"];
         delete?: never;
@@ -10453,6 +10462,11 @@ export type components = {
              * @description The shape the check was run for
              */
             specs_hash?: string | null;
+            /**
+             * Statements
+             * @description The SQL that adds each column `blocking` reports missing, for the customer to run on the database: the sync alters no table it has
+             */
+            statements?: string[];
         };
         /**
          * ConceptAlias
@@ -11696,6 +11710,49 @@ export type components = {
             target_generation: number;
         };
         /**
+         * DatabaseLinkOutcome
+         * @description What became of the link between a schema generated from a database, its
+         *     structure kept, and that database (`database.link`).
+         */
+        DatabaseLinkOutcome: {
+            /**
+             * Classification Job Id
+             * @description Linked: the classification job the link started
+             */
+            classification_job_id?: string | null;
+            /**
+             * Classification Skipped
+             * @description Linked: why no classification job was started
+             */
+            classification_skipped?: string | null;
+            /**
+             * Code
+             * @description Why it is not linked: `database_has_schemas` (it already is the destination of schemas and `replace_linked` was false), `not_an_existing_database` (a database the sync created), else the code of the refusal of the link
+             */
+            code?: string | null;
+            /** @description Linked: the check of the schema against the tables */
+            compatibility?: components["schemas"]["CompatibilityCheck"] | null;
+            /** Database Id */
+            database_id: string;
+            /** Database Name */
+            database_name: string;
+            /**
+             * Linked
+             * @description True: the database is the destination of the schema, not published yet
+             */
+            linked: boolean;
+            /**
+             * Reason
+             * @description The same, in words
+             */
+            reason?: string | null;
+            /**
+             * Replaced Schemas
+             * @description Names of the schemas that stopped feeding the database (`replace_linked`)
+             */
+            replaced_schemas?: string[];
+        };
+        /**
          * DatabaseLinkResponse
          * @description The first schema linked to a database connected without one: it
          *     becomes that database's destination.
@@ -12071,6 +12128,12 @@ export type components = {
              * @default filterable
              */
             index_scalars: string;
+            /**
+             * Keep Tables Structure
+             * @description Existing databases only. True: an edit that changes the tables of a schema feeding this database is refused at the save (409 structure_locked) — descriptions, examples, expertise, value sets and source rules stay editable. False: the structure can be edited; the check of the tables then gives the statements to run on the database
+             * @default true
+             */
+            keep_tables_structure: boolean;
             /**
              * Key Language
              * @description Language every multilingual database key of THIS database is keyed in (docs/ENTITY_LAYER.md → multilingual database keys). Chosen when the Database Sync is created, adopted by every schema linked afterwards; NULL while nothing language-locked ships
@@ -12501,6 +12564,11 @@ export type components = {
         DatabaseSyncUpdateRequest: {
             /** Index Scalars */
             index_scalars?: ("none" | "keys" | "filterable" | "all") | null;
+            /**
+             * Keep Tables Structure
+             * @description Of a database the organization already had (400 for any other): false lets the structure of its schemas be edited, true locks it again
+             */
+            keep_tables_structure?: boolean | null;
             /** Max Threshold Timeout S */
             max_threshold_timeout_s?: number | null;
             /** Name */
@@ -14549,7 +14617,7 @@ export type components = {
             description: string;
             /**
              * Indexes
-             * @description Query-shaped composite indexes on this entity's table, several allowed. Declared here (not per attribute) because a plain btree's value lies in its ordered column list — the shape of the query it serves. Proposed by the link-time classification pass, curated in the Database Sync page's Model tab, stripped from every enrichment prompt.
+             * @description Query-shaped composite indexes on this entity's table and on the tables of the lists of inline objects it holds, several allowed. Declared here (not per attribute) because a plain btree's value lies in its ordered column list — the shape of the query it serves. Proposed by the link-time classification pass, curated in the Database Sync page's Model tab, stripped from every enrichment prompt.
              */
             indexes?: components["schemas"]["EntityIndexSpec"][] | null;
             /**
@@ -14606,7 +14674,7 @@ export type components = {
             description: string;
             /**
              * Indexes
-             * @description Query-shaped composite indexes on this entity's table, several allowed. Declared here (not per attribute) because a plain btree's value lies in its ordered column list — the shape of the query it serves. Proposed by the link-time classification pass, curated in the Database Sync page's Model tab, stripped from every enrichment prompt.
+             * @description Query-shaped composite indexes on this entity's table and on the tables of the lists of inline objects it holds, several allowed. Declared here (not per attribute) because a plain btree's value lies in its ordered column list — the shape of the query it serves. Proposed by the link-time classification pass, curated in the Database Sync page's Model tab, stripped from every enrichment prompt.
              */
             indexes?: components["schemas"]["EntityIndexSpec"][] | null;
             /**
@@ -14686,8 +14754,8 @@ export type components = {
          * EntityIndexSpec
          * @description One query-shaped (composite) index declared on an entity type.
          *
-         *     `properties` is the ordered column list of one multi-column btree on the
-         *     entity's table — ordered like the query it serves (equality/facet columns
+         *     `properties` is the ordered column list of one multi-column btree on one
+         *     table — ordered like the query it serves (equality/facet columns
          *     first, the range-or-sort column last; PostgreSQL 18 skip scan lets a
          *     well-ordered composite also serve a FILTER on a trailing column, while a
          *     sort on it alone stays the column's own single btree). Members are dot
@@ -14695,7 +14763,9 @@ export type components = {
          *     an owned flattened 1-1 object (`engine.thrust_kn`) — anything that lands
          *     on the entity's own physical row, multilingual included (the shape then
          *     ships once per language the database has received, as an expression
-         *     composite). Order is part of the index identity: reordering ships as
+         *     composite) — or, all of them, attributes of one list of inline objects
+         *     the entity holds (`medalists.nation_code`): the index is then on the
+         *     list's table. Order is part of the index identity: reordering ships as
          *     DROP + CREATE. Ships under index class 'explicit' (each Database Sync's
          *     index_scalars policy decides), never migration-grade.
          */
@@ -14707,7 +14777,7 @@ export type components = {
             name?: string | null;
             /**
              * Properties
-             * @description Ordered member attribute paths, relative to the entity. Order is significant (leftmost-prefix rule) and part of the index identity.
+             * @description Ordered member attribute paths, relative to the entity, all columns of one table: the entity's own row, or one list of inline objects it holds. Order is significant (leftmost-prefix rule) and part of the index identity.
              */
             properties: string[];
             /**
@@ -15869,6 +15939,8 @@ export type components = {
             cost_usd?: number | null;
             /** @description Business-model runs only: what the sources hold and the schema does not. */
             coverage?: components["schemas"]["SourceCoverage"] | null;
+            /** @description Generated from a database with its structure kept and `database.link`: whether the database became the destination of the schema */
+            database_link?: components["schemas"]["DatabaseLinkOutcome"] | null;
             /**
              * Database Sample
              * @description Generated from a database (#263): the rows read of each table, and the columns some of them hold a value in
@@ -15937,6 +16009,18 @@ export type components = {
              * @description Columns left out, as `table.column`: never sampled, so their values never reach the model provider, and no attribute carries them. A primary-key column, and a column of a foreign key to a table read, cannot be left out — the structure is read from them
              */
             excluded_columns?: string[];
+            /**
+             * Link
+             * @description With the structure kept, of a database the organization already had: at the end of the run the database becomes the destination of the generated schema, as `POST /databases/{id}/destination` does — the schema is linked, checked against the tables, its classification started. Nothing is written into the database before the schema is published. The result reports `database_link`; a link that cannot be made leaves the schema saved, and says why there. Not read for a business model, whose tables differ from the database's
+             * @default true
+             */
+            link: boolean;
+            /**
+             * Replace Linked
+             * @description With `link`, when the database is already the destination of schemas: true takes their place — they stop feeding it, and it receives nothing until the generated schema is published. false saves the generated schema without a link (`database_link.code`: `database_has_schemas`)
+             * @default false
+             */
+            replace_linked: boolean;
             /**
              * Root
              * @description With the structure kept: the root table, each entity one of its rows. It must be a possible root of the tables read — no table read owns its rows, and it does not only pair two others (`POST /databases/{id}/catalog/structure` lists them). Omitted = the one holding the most lists, then the one reaching the most tables. Only the tables a row of the root reaches are read
@@ -16495,7 +16579,7 @@ export type components = {
             kind: string;
             /**
              * Many
-             * @description The sources describe several of that kind for one record
+             * @description The sources describe several of that kind for one sample
              * @default false
              */
             many: boolean;
@@ -16519,13 +16603,13 @@ export type components = {
             id: string;
             /**
              * Many
-             * @description One record holds several values of it, so its home must sit under a list
+             * @description One sample holds several values of it, so its home must sit under a list
              * @default false
              */
             many: boolean;
             /**
              * Rubric
-             * @description The subject area the fact belongs to; facts are covered per rubric
+             * @description The subject area the fact belongs to; facts are covered per subject area
              */
             rubric: string;
             /**
@@ -19848,7 +19932,7 @@ export type components = {
             identity_scoping?: components["schemas"]["IdentityScopingInfo"] | null;
             /**
              * Index
-             * @description Why this attribute's column should be indexed in consumer databases, stated as intent — never as a physical index type (btree/GiST is the renderer's per-dialect call; docs/ENTITY_LAYER.md → indexing). 'search': a consumer app substring-searches this text column (%text% in a search box) — string attributes only; projects as a pg_trgm trigram index on PostgreSQL (per language on localized columns, uncapped), nothing on SQL Server; policy tier 'explicit'. Plain filter/sort btrees are NOT a per-attribute role: they are declared as entity-level query-shaped indexes (EntityDefinition.indexes), ordered like the query they serve. 'lat'/'lon' (+ optional 'alt'): one role of a geographic position — a complete pair under one parent object projects as one spatial index; a lone role emits nothing. 'range_start'/'range_end': one bound of an interval (validity period, band) — a complete pair projects as one overlap-queryable range index. None = no explicit request; identity attributes (identifying/database_key are indexed by identity) and date-ish columns (indexed by type) keep their own derived classes. Every index is paid on each write, so this is a deliberate read/write trade, not a default. Proposed by the link-time classification pass — roles seeded from obvious names, bounded against the samples (coordinates in range, start <= end) — and curated in the Database Sync page's Model tab. Stripped from every enrichment prompt.
+             * @description Why this attribute's column should be indexed in consumer databases, stated as intent — never as a physical index type (btree/GiST is the renderer's per-dialect call; docs/ENTITY_LAYER.md → indexing). 'search': a consumer app substring-searches this text column (%text% in a search box) — string attributes only; projects as a pg_trgm trigram index on PostgreSQL (per language on localized columns, uncapped), nothing on SQL Server; policy tier 'explicit'. Plain filter/sort btrees are NOT a per-attribute role: they are declared as entity-level query-shaped indexes (EntityDefinition.indexes), ordered like the query they serve. 'lat'/'lon' (+ optional 'alt'): one role of a geographic position — a complete pair under one parent object projects as one spatial index; a lone role emits nothing. 'range_start'/'range_end': one bound of an interval (validity period, band) — a complete pair projects as one overlap-queryable range index, beside the index each bound keeps for a sort or a filter on it. None = no explicit request; identity attributes (identifying/database_key are indexed by identity) and date-ish columns (indexed by type) keep their own derived classes, to which 'search' adds its own index. Every index is paid on each write, so this is a deliberate read/write trade, not a default. Proposed by the link-time classification pass — roles seeded from obvious names, bounded against the samples (coordinates in range, start <= end) — and curated in the Database Sync page's Model tab. Stripped from every enrichment prompt.
              */
             index?: ("search" | "lat" | "lon" | "alt" | "range_start" | "range_end") | null;
             /** @description For array types: schema of array items */
@@ -19986,7 +20070,7 @@ export type components = {
             shared_reason?: string | null;
             /**
              * Source
-             * @description Where code copies the value of this attribute or relationship from the database the schema was generated from (#286), one rule per table whose rows make entities of the type holding it. A value: a pipe chain over a column of the row, `table.column | function(args) | ...` (functions: number, unit, trim, split, part, lookup), or a quoted constant. A relationship: the rows it points at, `table` (the same row), `table.fk_column` (the row a foreign key points at), `child_table` (the rows pointing at this one), `link_table.fk_column` (through a link table), or a value chain ending in `lookup(Type, property)`. A value a rule gives is the entity's own: never asked of a model, never overwritten.
+             * @description Where code copies the value of this attribute or relationship from the database the schema was generated from (#286), one rule per table whose rows make entities of the type holding it. A value: a pipe chain over a column of the row, `table.column | function(args) | ...` (functions: number, unit, trim, split, part, lookup), or a quoted constant. A relationship: the rows it points at, `table` (the same row), `table.fk_column` (the row a foreign key points at), `child_table` (the rows pointing at this one), `link_table.fk_column` (through a link table), or a value chain ending in `lookup(Type, attribute)`. A value a rule gives is the entity's own: never asked of a model, never overwritten.
              */
             source?: string[] | null;
             /**
@@ -20133,7 +20217,7 @@ export type components = {
             identity_scoping?: components["schemas"]["IdentityScopingInfo"] | null;
             /**
              * Index
-             * @description Why this attribute's column should be indexed in consumer databases, stated as intent — never as a physical index type (btree/GiST is the renderer's per-dialect call; docs/ENTITY_LAYER.md → indexing). 'search': a consumer app substring-searches this text column (%text% in a search box) — string attributes only; projects as a pg_trgm trigram index on PostgreSQL (per language on localized columns, uncapped), nothing on SQL Server; policy tier 'explicit'. Plain filter/sort btrees are NOT a per-attribute role: they are declared as entity-level query-shaped indexes (EntityDefinition.indexes), ordered like the query they serve. 'lat'/'lon' (+ optional 'alt'): one role of a geographic position — a complete pair under one parent object projects as one spatial index; a lone role emits nothing. 'range_start'/'range_end': one bound of an interval (validity period, band) — a complete pair projects as one overlap-queryable range index. None = no explicit request; identity attributes (identifying/database_key are indexed by identity) and date-ish columns (indexed by type) keep their own derived classes. Every index is paid on each write, so this is a deliberate read/write trade, not a default. Proposed by the link-time classification pass — roles seeded from obvious names, bounded against the samples (coordinates in range, start <= end) — and curated in the Database Sync page's Model tab. Stripped from every enrichment prompt.
+             * @description Why this attribute's column should be indexed in consumer databases, stated as intent — never as a physical index type (btree/GiST is the renderer's per-dialect call; docs/ENTITY_LAYER.md → indexing). 'search': a consumer app substring-searches this text column (%text% in a search box) — string attributes only; projects as a pg_trgm trigram index on PostgreSQL (per language on localized columns, uncapped), nothing on SQL Server; policy tier 'explicit'. Plain filter/sort btrees are NOT a per-attribute role: they are declared as entity-level query-shaped indexes (EntityDefinition.indexes), ordered like the query they serve. 'lat'/'lon' (+ optional 'alt'): one role of a geographic position — a complete pair under one parent object projects as one spatial index; a lone role emits nothing. 'range_start'/'range_end': one bound of an interval (validity period, band) — a complete pair projects as one overlap-queryable range index, beside the index each bound keeps for a sort or a filter on it. None = no explicit request; identity attributes (identifying/database_key are indexed by identity) and date-ish columns (indexed by type) keep their own derived classes, to which 'search' adds its own index. Every index is paid on each write, so this is a deliberate read/write trade, not a default. Proposed by the link-time classification pass — roles seeded from obvious names, bounded against the samples (coordinates in range, start <= end) — and curated in the Database Sync page's Model tab. Stripped from every enrichment prompt.
              */
             index?: ("search" | "lat" | "lon" | "alt" | "range_start" | "range_end") | null;
             /** @description For array types: schema of array items */
@@ -20271,7 +20355,7 @@ export type components = {
             shared_reason?: string | null;
             /**
              * Source
-             * @description Where code copies the value of this attribute or relationship from the database the schema was generated from (#286), one rule per table whose rows make entities of the type holding it. A value: a pipe chain over a column of the row, `table.column | function(args) | ...` (functions: number, unit, trim, split, part, lookup), or a quoted constant. A relationship: the rows it points at, `table` (the same row), `table.fk_column` (the row a foreign key points at), `child_table` (the rows pointing at this one), `link_table.fk_column` (through a link table), or a value chain ending in `lookup(Type, property)`. A value a rule gives is the entity's own: never asked of a model, never overwritten.
+             * @description Where code copies the value of this attribute or relationship from the database the schema was generated from (#286), one rule per table whose rows make entities of the type holding it. A value: a pipe chain over a column of the row, `table.column | function(args) | ...` (functions: number, unit, trim, split, part, lookup), or a quoted constant. A relationship: the rows it points at, `table` (the same row), `table.fk_column` (the row a foreign key points at), `child_table` (the rows pointing at this one), `link_table.fk_column` (through a link table), or a value chain ending in `lookup(Type, attribute)`. A value a rule gives is the entity's own: never asked of a model, never overwritten.
              */
             source?: string[] | null;
             /**
@@ -22049,7 +22133,8 @@ export type components = {
          *     that truly locks (pk_strategy) from one changeable later at migration cost
          *     (propagate_not_null, option 3). A `dialect` notice counts one kind of index
          *     or foreign key the schema declares that the chosen database type does not
-         *     create.
+         *     create. An `entity_values` notice lists the attributes that name an entity
+         *     and are kept as plain values, its `value` their count (issue #216).
          */
         RegistrationNotice: {
             /**
@@ -29214,7 +29299,7 @@ export type components = {
             generate_semantic_ids: boolean;
             /**
              * Instructions
-             * @description Business-model generation only: what the schema should cover, in the user's own words (scope, level of detail, entities to favour). Given without entity_samples and attachment_ids, it is the description of the subject itself: the schema is the business model the model knows of that subject.
+             * @description The user's request, in their own words. A business-model generation reads in it what the schema should cover (scope, level of detail, entities to favour); given without entity_samples and attachment_ids, it is the description of the subject itself: the schema is the business model the model knows of that subject. Whatever the structure, what it states of the entities binds the generation's judgements: which attributes identify one, which values every one has, what a list holds, which related entities belong to one parent. Omitted with sample_record_id: the request those samples were generated from is read as such.
              */
             instructions?: string | null;
             /**
@@ -29259,7 +29344,7 @@ export type components = {
             } | null;
             /**
              * Sample Record Id
-             * @description The sample_generation record the samples came from (the record_id of its result). Linked to the saved schema, so the schema's Monitor timeline starts with the run that seeded it; 400 when it is not a sample-generation record of the organization. The samples sent are read like any others: they are the schema's source, as edited.
+             * @description The sample_generation record the samples came from (the record_id of its result). Linked to the saved schema, so the schema's Monitor timeline starts with the run that seeded it; 400 when it is not a sample-generation record of the organization. The samples sent are read like any others: they are the schema's source, as edited. The request they were generated from is read as the user's request when instructions is omitted.
              */
             sample_record_id?: string | null;
             /**
@@ -29967,7 +30052,7 @@ export type components = {
             generate_semantic_ids: boolean;
             /**
              * Instructions
-             * @description Business-model generation only: what the schema should cover, in the user's own words (scope, level of detail, entities to favour). Given without entity_samples and attachment_ids, it is the description of the subject itself: the schema is the business model the model knows of that subject.
+             * @description The user's request, in their own words. A business-model generation reads in it what the schema should cover (scope, level of detail, entities to favour); given without entity_samples and attachment_ids, it is the description of the subject itself: the schema is the business model the model knows of that subject. Whatever the structure, what it states of the entities binds the generation's judgements: which attributes identify one, which values every one has, what a list holds, which related entities belong to one parent. Omitted with sample_record_id: the request those samples were generated from is read as such.
              */
             instructions?: string | null;
             /**
@@ -30012,7 +30097,7 @@ export type components = {
             } | null;
             /**
              * Sample Record Id
-             * @description The sample_generation record the samples came from (the record_id of its result). Linked to the saved schema, so the schema's Monitor timeline starts with the run that seeded it; 400 when it is not a sample-generation record of the organization. The samples sent are read like any others: they are the schema's source, as edited.
+             * @description The sample_generation record the samples came from (the record_id of its result). Linked to the saved schema, so the schema's Monitor timeline starts with the run that seeded it; 400 when it is not a sample-generation record of the organization. The samples sent are read like any others: they are the schema's source, as edited. The request they were generated from is read as the user's request when instructions is omitted.
              */
             sample_record_id?: string | null;
             /**
@@ -31313,6 +31398,7 @@ export type DatabaseCredentialState = components['schemas']['DatabaseCredentialS
 export type DatabaseDestinationRequest = components['schemas']['DatabaseDestinationRequest'];
 export type DatabaseDeviceCodeConfirmRequest = components['schemas']['DatabaseDeviceCodeConfirmRequest'];
 export type DatabaseDevicePollResponse = components['schemas']['DatabaseDevicePollResponse'];
+export type DatabaseLinkOutcome = components['schemas']['DatabaseLinkOutcome'];
 export type DatabaseLinkResponse = components['schemas']['DatabaseLinkResponse'];
 export type DatabaseMigrationPreview = components['schemas']['DatabaseMigrationPreview'];
 export type DatabaseModelClassifyRequest = components['schemas']['DatabaseModelClassifyRequest'];
@@ -37338,6 +37424,45 @@ export interface operations {
             };
         };
     };
+    unlink_destination_api_databases__database_id__destination_delete: {
+        parameters: {
+            query?: {
+                /** @description Also clear the database model the schema carries: database_key, db_type, index, unique_group, shared, ordered and db_name/db_name_absolute on every attribute and relationship, plus its query-shaped indexes, the classification ledger and the key-language lock. Deleting a database, it implies delete_entity_state — entity identity is derived from those flags, so state surviving them would never converge again. */
+                clear_database_model?: boolean;
+                /** @description Also hard-delete the entity state of the database's schemas — the stored current state of their entities, which only a linked database ever writes to. Enrichment records are untouched. */
+                delete_entity_state?: boolean;
+                /** @description JWT token for SSE (EventSource doesn't support headers) */
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                database_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ask_database_api_databases__database_id__entities_ask_post: {
         parameters: {
             query?: {
@@ -43231,6 +43356,8 @@ export interface operations {
         parameters: {
             query?: {
                 cascade?: boolean;
+                /** @description With `cascade`: a database the organization already had, which no other schema feeds, is not deleted — it stays connected, the destination of no schema, its client pairing kept. A database the sync created is deleted either way. */
+                keep_databases?: boolean;
                 /** @description JWT token for SSE (EventSource doesn't support headers) */
                 token?: string | null;
             };
@@ -44068,6 +44195,8 @@ export interface operations {
         parameters: {
             query?: {
                 cascade?: boolean;
+                /** @description With `cascade`: a database the organization already had, which no other schema feeds, is not deleted — it stays connected, the destination of no schema, its client pairing kept. A database the sync created is deleted either way. */
+                keep_databases?: boolean;
                 /** @description JWT token for SSE (EventSource doesn't support headers) */
                 token?: string | null;
             };
